@@ -286,6 +286,19 @@ MOUSE_TEXT = {"left": (40, 72, "Left"), "right": (120, 72, "Right"), "middle": (
 MOUSE_BODY = [(0, 96), (0, 46), (20, 6), (80, 0), (140, 6), (160, 46), (160, 96), (160, 236), (140, 296), (80, 312),
               (20, 296), (0, 236)]
 MOUSE_HOTKEY_NAMES = {"middle": "Middle mouse", "back": "Mouse side button 1", "forward": "Mouse side button 2"}
+# Key swaps: "from" is any key or mouse button a hotkey can be (never left or right click, so the mouse always
+# works); "to" can also be a left or right click.
+SWAP_CLICKS = {"Left click": "left", "Right click": "right"}
+SWAP_MOUSE = {**{name: button for button, name in MOUSE_HOTKEY_NAMES.items()}, **SWAP_CLICKS}
+HOT_TO_PRESS = {}
+for _entry in KEYBOARD:
+    if _entry[5] and _entry[6]:
+        HOT_TO_PRESS.setdefault(_entry[6], _entry[5])
+SWAP_TARGETS = set(HOT_TO_PRESS) | set(SWAP_MOUSE)
+
+
+def swap_label(name):
+    return name if name in SWAP_CLICKS else key_label(name, "hotkey")
 DEFAULT_HOTKEYS = {"start": "F6", "snip": "F7", "test": "F8", "zone": "F9", "record": "F7"}
 SHARED_HOTKEYS = {"snip", "record"}  # these may share a key: Record works in Classic and Hybrid, Snip elsewhere
 user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
@@ -573,6 +586,130 @@ class Recorder:
         for hook in (keyboard, mouse):
             if hook:
                 user32.UnhookWindowsHookEx(hook)
+
+
+class SwapRules:
+    """Which key presses which, and in which app. Shared by the Windows hook and the Mac event tap."""
+
+    def __init__(self):
+        self.rules = {}  # virtual key of the key you press -> name of the key or click it becomes
+        self.exe = ""  # "" means any app except MacroEZ
+        self.held = {}  # swapped keys held down right now -> what they're holding, so letting go always lets go
+
+    def set(self, swaps, exe):
+        self.rules = {HOTKEY_KEYS[s["from"]]: s["to"] for s in swaps
+                      if s.get("on", True) and HOTKEY_KEYS.get(s["from"]) and s["to"] in SWAP_TARGETS}
+        self.exe = (exe or "").lower()
+
+    def app_ok(self):
+        if foreground_is_ours():
+            return False  # MacroEZ itself is never swapped, so its key pickers still hear the real key
+        return not self.exe or (foreground_exe() or "").lower() == self.exe
+
+    def decide(self, vk, up):
+        """What to press instead (or None to leave the real press alone)."""
+        if up:
+            return self.held.pop(vk, None)
+        if vk in self.held:
+            return self.held[vk]  # a held key repeating
+        target = self.rules.get(vk)
+        if target is None or not self.app_ok():
+            return None
+        self.held[vk] = target
+        return target
+
+    def output(self, name, up):
+        try:
+            if name in SWAP_MOUSE:
+                mouse_button(SWAP_MOUSE[name], up)
+            elif name in HOT_TO_PRESS:
+                send_key(HOT_TO_PRESS[name], up)
+        except Exception:
+            pass
+
+    def release_all(self):
+        held, self.held = self.held, {}
+        for target in held.values():
+            self.output(target, True)
+
+
+class KeySwapper:
+    """Runs the swaps: a low-level keyboard and mouse hook that swallows the real press and sends the new one.
+    Only on while swaps are switched on; presses MacroEZ sends itself are never swapped."""
+
+    def __init__(self, rules):
+        self.rules = rules
+        self.thread_id = None
+        self.running = False
+        self.ready = threading.Event()
+        self.error = None
+
+    def start(self):
+        if self.running:
+            return
+        self.ready.clear()
+        self.error = None
+        self.running = True
+        threading.Thread(target=self._run, daemon=True).start()
+        self.ready.wait(2)
+        if self.error:
+            self.running = False
+            raise OSError(self.error)
+
+    def stop(self):
+        if self.running and self.thread_id:
+            user32.PostThreadMessageW(self.thread_id, 0x0012, 0, 0)
+        self.running = False
+        self.rules.release_all()
+
+    def _swap(self, vk, up):
+        target = self.rules.decide(vk, up)
+        if target is None:
+            return False
+        self.rules.output(target, up)
+        return True
+
+    def _on_key(self, code, message, data):
+        try:
+            if code == 0 and message in KEY_MESSAGES:
+                info = ctypes.cast(data, ctypes.POINTER(KBDLLHOOKSTRUCT)).contents
+                if not info.flags & 0x10 and self._swap(info.vkCode, KEY_MESSAGES[message]):
+                    return 1
+        except Exception:
+            pass
+        return user32.CallNextHookEx(None, code, message, data)
+
+    def _on_mouse(self, code, message, data):
+        try:
+            if code == 0 and message in (0x207, 0x208, 0x20B, 0x20C):
+                info = ctypes.cast(data, ctypes.POINTER(MSLLHOOKSTRUCT)).contents
+                if not info.flags & 0x01:
+                    if message in (0x207, 0x208):
+                        vk, up = 0x04, message == 0x208
+                    else:
+                        vk, up = (0x05 if (info.mouseData >> 16) == 1 else 0x06), message == 0x20C
+                    if self._swap(vk, up):
+                        return 1
+        except Exception:
+            pass
+        return user32.CallNextHookEx(None, code, message, data)
+
+    def _run(self):
+        self.thread_id = kernel32.GetCurrentThreadId()
+        keyboard_proc, mouse_proc = HOOKPROC(self._on_key), HOOKPROC(self._on_mouse)  # must stay alive
+        module = kernel32.GetModuleHandleW(None)
+        keyboard = user32.SetWindowsHookExW(13, ctypes.cast(keyboard_proc, ctypes.c_void_p), module, 0)
+        mouse = user32.SetWindowsHookExW(14, ctypes.cast(mouse_proc, ctypes.c_void_p), module, 0)
+        if not keyboard or not mouse:
+            self.error = "Windows didn't let MacroEZ swap keys (error %d)." % ctypes.get_last_error()
+        self.ready.set()
+        message = wintypes.MSG()
+        while not self.error and user32.GetMessageW(ctypes.byref(message), None, 0, 0) > 0:
+            pass
+        for hook in (keyboard, mouse):
+            if hook:
+                user32.UnhookWindowsHookEx(hook)
+        self.rules.release_all()
 
 
 MOVE_LEAD = 0.08  # how long move_to takes before a button goes down
@@ -1066,6 +1203,8 @@ DEFAULT_SETTINGS = {
     "mode": "image",  # image, classic, hybrid, reaction or autoclick
     "classic_loops": 0,  # 0 repeats forever
     "hybrid_loops": 0,
+    "classic_speed": 1.0,  # playback speed: 2 plays everything twice as fast, 0.5 at half speed
+    "hybrid_speed": 1.0,
     "spam_enabled": True,
     "spam_key": "space",
     "spam_min_ms": 120,
@@ -1096,6 +1235,8 @@ DEFAULT_SETTINGS = {
     "ac_trigger": AC_TOGGLE,
     "ac_max_clicks": 0,  # 0 means no limit
     "ac_max_minutes": 0.0,
+    "swaps": [],  # [{"from": hotkey name, "to": hotkey name or "Left click"/"Right click", "on": bool}]
+    "swaps_on": False,
 }
 
 
@@ -1104,6 +1245,22 @@ MODES = ("image", "classic", "hybrid", "reaction", "autoclick")
 SIMPLE_HIDDEN = {"hybrid", "reaction", "profiles"}  # what Simple mode hides
 DEFAULT_PREFS = {"simple": False, "asked_simple": False, "snip_shape": "box"}  # app-wide, shared by every profile
 ANY_APP = "Any app"
+
+
+SPEED_RANGE = (0.1, 20.0)
+SPEED_PRESETS = (0.5, 1, 2, 4, 10)
+SPEED_STEPS = ("0.1", "0.25", "0.5", "0.75", "1", "1.25", "1.5", "2", "2.5", "3", "4", "5", "6", "8", "10", "15",
+               "20")
+
+
+def clamp_speed(value):
+    try:
+        speed = float(value)
+    except (TypeError, ValueError):
+        return 1.0
+    if speed != speed:  # not a number
+        return 1.0
+    return round(min(max(speed, SPEED_RANGE[0]), SPEED_RANGE[1]), 2)
 
 
 def run_in(settings, mode=None):
@@ -1191,7 +1348,8 @@ class State:
         if self.settings["mode"] not in MODES:
             self.settings["mode"] = "image"
         chosen = self.settings.get("run_in")  # a fresh dict, so profiles never share one
-        self.settings["run_in"] = {m: v for m, v in chosen.items() if m in MODES and isinstance(v, str)} \
+        self.settings["run_in"] = {m: v for m, v in chosen.items() if (m in MODES or m == "swaps")
+                                   and isinstance(v, str)} \
             if isinstance(chosen, dict) else {}
         keys = self.settings.get("mode_keys")
         self.settings["mode_keys"] = {
@@ -1199,6 +1357,16 @@ class State:
             for m, v in keys.items() if m in MODES and isinstance(v, dict)} if isinstance(keys, dict) else {}
         if self.settings["profile_key"] not in HOTKEY_KEYS or self.settings["profile_key"] == "None":
             self.settings["profile_key"] = ""
+        swaps, seen = [], set()
+        for swap in self.settings["swaps"] if isinstance(self.settings["swaps"], list) else []:
+            if (isinstance(swap, dict) and swap.get("from") in HOTKEY_KEYS and swap.get("from") != "None"
+                    and swap.get("to") in SWAP_TARGETS and swap["from"] != swap["to"] and swap["from"] not in seen):
+                seen.add(swap["from"])
+                swaps.append({"from": swap["from"], "to": swap["to"], "on": bool(swap.get("on", True))})
+        self.settings["swaps"] = swaps
+        self.settings["swaps_on"] = bool(self.settings["swaps_on"])
+        for key in ("classic_speed", "hybrid_speed"):
+            self.settings[key] = clamp_speed(self.settings[key])
         try:  # fresh lists, never the shared defaults, and only sensible values
             self.settings["ac_spots"] = [[int(x), int(y)] for x, y in self.settings["ac_spots"]]
             self.settings["ac_rhythm"] = [min(max(int(ms), 10), 10000) for ms in self.settings["ac_rhythm"]]
@@ -1795,6 +1963,7 @@ class Engine:
         settings = self.state.settings
         steps_list = self.state.classic if mode == "classic" else self.state.hybrid
         loops = int(settings[f"{mode}_loops"])
+        self.play_mode = mode
         done = 0
         self.held = set()  # keys and buttons a step pressed down and hasn't let go of yet
         fine_timer(True)
@@ -1809,8 +1978,10 @@ class Engine:
                     for index, step in enumerate(steps):
                         if not self._wait_for_game(flag):
                             return
+                        speed = self._speed()
                         self.status = f"STEP {index + 1}/{len(steps)}" + (
-                            f"  LOOP {done + 1}/{loops}" if loops > 0 else "")
+                            f"  LOOP {done + 1}/{loops}" if loops > 0 else "") + (
+                            f"  {speed:g}x" if speed != 1 else "")
                         following = steps[index + 1] if index + 1 < len(steps) else steps[0]
                         self._play(flag, step, sct, following)
                         if flag.is_set():
@@ -1842,7 +2013,13 @@ class Engine:
                 mouse_button(item[1], up=True)
         self.held = set()
 
+    def _speed(self):
+        """Classic or Hybrid playback speed, read fresh so a change takes effect on the next step."""
+        mode = getattr(self, "play_mode", None)
+        return clamp_speed(self.state.settings.get(f"{mode}_speed", 1.0)) if mode else 1.0
+
     def _play(self, flag, step, sct, following=None):
+        speed = self._speed()
         started = time.perf_counter()
         planned = 0.0  # how long the step is meant to take; anything beyond that is made up in the next wait
         if step.kind in KEY_ACTIONS:
@@ -1851,7 +2028,7 @@ class Engine:
                 return
             if step.kind == "key":
                 send_scan(*code)
-                planned = max(step.hold_ms, 1) / 1000
+                planned = max(step.hold_ms / speed, 1) / 1000
                 try:
                     wait_exact(flag, planned)
                 finally:
@@ -1872,7 +2049,7 @@ class Engine:
                 self.log(f"Skipped a click at {step.x}, {step.y}: it's inside a safe zone.")
                 return
             if step.kind == "click":
-                hold = max(step.hold_ms, 1) / 1000
+                hold = max(step.hold_ms / speed, 1) / 1000
                 planned = hold + MOVE_LEAD
                 click_at(x, y, step.button, hold, flag)
                 self.clicks += 1
@@ -1887,13 +2064,13 @@ class Engine:
                 mouse_button(step.button, up=True)
                 self.held.discard(("mouse", step.button))
         elif step.kind == "scroll":
-            planned = self._scroll(flag, step, sct)
+            planned = self._scroll(flag, step, sct, speed)
             if planned is None:
                 return
             self.clicks += 1
         elif step.kind == "wait":
             low, high = sorted((max(step.ms, 0), max(step.ms_max, step.ms, 0)))
-            wanted = random.uniform(low, high) / 1000
+            wanted = random.uniform(low, high) / 1000 / speed
             if following is not None and (following.kind in ("click", "mouse_down") or (
                     following.kind == "scroll" and following.scroll_at == SCROLL_AT_SPOT)):
                 wanted = max(wanted - MOVE_LEAD, 0.0)  # moving the mouse there takes this long; start it early
@@ -1907,12 +2084,12 @@ class Engine:
             return
         self.late += max(time.perf_counter() - started - planned, 0.0)
 
-    def _scroll(self, flag, step, sct):
+    def _scroll(self, flag, step, sct, speed=1.0):
         """Turn the wheel, spaced out over the step's time. Returns how long that should take, or None if skipped."""
         total = round(max(step.notches, 0) * WHEEL_NOTCH)
         if not total:
             return None
-        planned = max(step.spread_ms, 0) / 1000
+        planned = max(step.spread_ms, 0) / 1000 / speed
         if step.scroll_at == SCROLL_AT_SPOT:
             monitor = pick_monitor(sct, self.state.settings["monitor"])
             if self.in_safe_zone(Hit(1.0, step.x, step.y, 1, 1, 1.0), (monitor["height"], monitor["width"])):
@@ -2006,6 +2183,8 @@ MODE_INFO = {  # title, icon (Segoe Fluent Icons), what it does
     "reaction": ("Reaction", "", "Presses a key the moment something shows up, like a popup or a finished export."),
     "autoclick": ("Autoclicker", "", "Clicks for you at any speed or rhythm, and can stop itself when something "
                                            "shows up."),
+    "swaps": ("Key swaps", "\ue895", "Make one key or mouse button press another, like Mouse 5 as Numpad 2, "
+                                      "only in the app you pick."),
     "presets": ("Presets", "\ue8f1", "Ready-made macros shared by other people. Preview one, add it as a profile, "
                                      "and share your own."),
     "profiles": ("Profiles", "\ue716", "Run several profiles at once. Give each one its own key, then press it "
@@ -2035,7 +2214,8 @@ PRESET_SITE = "https://macroez.com"
 PRESET_REPO = "aveeragoni/macroez"
 PRESET_LIMITS = {"bytes": 15_000_000, "images": 200, "steps": 5000, "pixels": 4000}
 # settings that belong to one PC, not to the macro: they're never shared and never taken from a preset
-PRESET_PRIVATE_SETTINGS = {"run_in", "only_process", "monitor", "profile_key", "mode_keys", "safe_zones"}
+PRESET_PRIVATE_SETTINGS = {"run_in", "only_process", "monitor", "profile_key", "mode_keys", "safe_zones", "swaps",
+                           "swaps_on"}
 PRESET_ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,79}$")
 PENDING_PRESET = APP_DIR / "open-preset.txt"  # a macroez:// link handed over to the copy that's already open
 WIN_SCANS = {(0x5B, True), (0x5C, True)}
@@ -3357,9 +3537,12 @@ class App:
         self.root.geometry("1320x880")
         self.root.minsize(1160, 780)
         self.root.configure(bg=BG)
+        self.swap_rules = SwapRules()
+        self.swapper = KeySwapper(self.swap_rules)
         self._load_logo()
         self._style()
         self._build()
+        self._apply_swaps(quiet=True)
         threading.Thread(target=self._hotkey_loop, daemon=True).start()
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.bind_all("<MouseWheel>", wheel_scroll, add="+")
@@ -3623,6 +3806,7 @@ class App:
         self.hybrid = self._build_steps_page(self.pages["hybrid"], "hybrid")
         self._build_reaction_page(self.pages["reaction"])
         self._build_autoclick_page(self.pages["autoclick"])
+        self._build_swaps_page(self.pages["swaps"])
         self._build_settings(self.pages["settings"])
         self._build_profiles_page(self.pages["profiles"])
         self._build_presets_page(self.pages["presets"])
@@ -3647,6 +3831,8 @@ class App:
         self.v_backup_every = tk.BooleanVar(value=s["backup_every_scan"])
         self.v_classic_loops = tk.StringVar(value=str(s["classic_loops"]))
         self.v_hybrid_loops = tk.StringVar(value=str(s["hybrid_loops"]))
+        self.v_classic_speed = tk.StringVar(value=f"{s['classic_speed']:g}")
+        self.v_hybrid_speed = tk.StringVar(value=f"{s['hybrid_speed']:g}")
         self.v_ac_button = tk.StringVar(value=s["ac_button"])
         self.v_ac_double = tk.BooleanVar(value=s["ac_double"])
         self.v_ac_cps = tk.StringVar(value=f"{s['ac_cps']:g}")
@@ -3670,7 +3856,8 @@ class App:
             "multiscale": self.v_multi, "reconnect_enabled": self.v_reconnect, "farm_in_order": self.v_order,
             "order_timeout": self.v_order_timeout, "backup_enabled": self.v_backup,
             "backup_every_scan": self.v_backup_every, "classic_loops": self.v_classic_loops,
-            "hybrid_loops": self.v_hybrid_loops, "ac_button": self.v_ac_button, "ac_double": self.v_ac_double,
+            "hybrid_loops": self.v_hybrid_loops, "classic_speed": self.v_classic_speed,
+            "hybrid_speed": self.v_hybrid_speed, "ac_button": self.v_ac_button, "ac_double": self.v_ac_double,
             "ac_cps": self.v_ac_cps, "ac_variation": self.v_ac_variation, "ac_use_rhythm": self.v_ac_rhythm_on,
             "ac_where": self.v_ac_where, "ac_per_spot": self.v_ac_per_spot, "ac_wobble": self.v_ac_wobble,
             "ac_trigger": self.v_ac_trigger, "ac_max_clicks": self.v_ac_max_clicks,
@@ -3844,6 +4031,10 @@ class App:
         self.v_run[mode].set(self._app_label(exe))
         self.state.save()
         where = exe or "any app"
+        if mode == "swaps":
+            self._apply_swaps()
+            self.log(f"Key swaps now work in {where}.")
+            return
         self.log(f"{MODE_INFO[mode][0]} mode now runs in {where}.")
 
     def _show_run_in(self):
@@ -4299,6 +4490,30 @@ class App:
             p, from_=0, to=100000, increment=1, textvariable=variable))
         ttk.Label(playback, text="0 repeats forever, until you stop it.", style="Muted.TLabel").grid(
             row=2, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        speed = self.v_classic_speed if mode == "classic" else self.v_hybrid_speed
+        self._field(playback, 3, "Speed (x)", lambda p: ttk.Spinbox(p, values=SPEED_STEPS, textvariable=speed,
+                                                                 wrap=False))
+        presets = ttk.Frame(playback, style="Inner.TFrame")
+        presets.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        buttons = {}
+
+        def show(*_a):
+            current = clamp_speed(speed.get().strip().rstrip("x×") or 1)
+            for value, button in buttons.items():
+                button.configure(style="Accent.TButton" if value == current else "TButton")
+
+        for column, value in enumerate(SPEED_PRESETS):
+            presets.columnconfigure(column, weight=1, uniform="speed")
+            text = "½×" if value == 0.5 else f"{value:g}×"
+            buttons[value] = ttk.Button(presets, text=text, style="TButton", takefocus=False,
+                                        command=lambda v=value: speed.set(f"{v:g}"))
+            buttons[value].grid(row=0, column=column, sticky="ew", padx=(0 if column == 0 else 4, 0))
+        speed.trace_add("write", show)
+        show()
+        ttk.Label(playback, text="Waits, holds and scrolls all go this many times faster. Image steps still wait "
+                                 "for the screen. You can change it while it plays.",
+                  style="Muted.TLabel", wraplength=290, justify="left").grid(
+            row=5, column=0, columnspan=2, sticky="w", pady=(6, 0))
         return steps
 
     def _build_reaction_page(self, page):
@@ -4569,6 +4784,246 @@ class App:
         self._ac_spots_reload(index + offset)
         self.state.save()
 
+    # ---- key swaps
+    def _build_swaps_page(self, page):
+        page.columnconfigure(0, weight=1)
+        page.columnconfigure(1, minsize=340)
+        page.rowconfigure(0, weight=1)
+        listing = card(page, "Key swaps", "Press the key on the left and the app gets the one on the right instead, "
+                                          "held for as long as you hold it. Only while the app under Runs in is in "
+                                          "front, and never in MacroEZ itself.")
+        listing.grid(row=0, column=0, sticky="nsew")
+        listing.rowconfigure(2, weight=1)
+        self.v_swaps_on = tk.BooleanVar(value=self.state.settings["swaps_on"])
+        ttk.Checkbutton(listing, text="Swaps on", variable=self.v_swaps_on, command=self._swaps_switched).grid(
+            row=0, column=1, sticky="e")
+        holder = ttk.Frame(listing, style="Inner.TFrame")
+        holder.grid(row=2, column=0, columnspan=2, sticky="nsew", pady=(12, 0))
+        holder.rowconfigure(0, weight=1)
+        holder.columnconfigure(0, weight=1)
+        tree = ttk.Treeview(holder, columns=("on", "from", "to"), show="headings", style="Steps.Treeview",
+                            selectmode="browse")
+        for column, text, width, stretch in (("on", "On", 56, False), ("from", "You press", 150, True),
+                                             ("to", "It presses", 150, True)):
+            tree.heading(column, text=text)
+            tree.column(column, width=width, stretch=stretch, anchor="center" if column == "on" else "w")
+        tree.grid(row=0, column=0, sticky="nsew")
+        scroll = ttk.Scrollbar(holder, orient="vertical", command=tree.yview)
+        scroll.grid(row=0, column=1, sticky="ns")
+        tree.configure(yscrollcommand=scroll.set)
+        tree.bind("<<TreeviewSelect>>", lambda _e: self._swap_selected())
+        tree.bind("<Button-1>", self._swap_clicked, add="+")
+        self.swap_tree = tree
+        bar = ttk.Frame(listing, style="Inner.TFrame")
+        bar.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        ttk.Button(bar, text="+ Add swap", style="Accent.TButton", command=self.add_swap).pack(side="left")
+        ttk.Button(bar, text="Remove all", style="Danger.TButton", command=self.remove_all_swaps).pack(side="right")
+        ttk.Button(bar, text="Remove", style="Danger.TButton", command=self.remove_swap).pack(side="right", padx=6)
+
+        area = ScrollArea(page, BG)
+        area.grid(row=0, column=1, sticky="nsew", padx=(18, 0))
+        side = area.inner
+        side.columnconfigure(0, weight=1)
+        where = card(side, padding=(16, 12))
+        where.grid(row=0, column=0, sticky="ew")
+        where.columnconfigure(1, weight=1)
+        ttk.Label(where, text="Runs in", style="Section.TLabel").grid(row=0, column=0, sticky="w", padx=(0, 12))
+        var = tk.StringVar(value=self._app_label(run_in(self.state.settings, "swaps")))
+        self.v_run["swaps"] = var
+        combo = ttk.Combobox(where, textvariable=var, state="readonly",
+                             postcommand=lambda: combo.configure(values=self._app_choices("swaps")))
+        combo.grid(row=0, column=1, sticky="ew")
+        combo.bind("<<ComboboxSelected>>", lambda _e: self._run_in_chosen("swaps"))
+        combo.bind("<MouseWheel>", lambda _e: "break")
+        self.run_boxes["swaps"] = combo
+        ttk.Label(where, text="Swaps only happen while this app is in front. Pick your game so typing in other "
+                              "apps stays normal.", style="Muted.TLabel", wraplength=300, justify="left").grid(
+            row=1, column=0, columnspan=2, sticky="w", pady=(6, 0))
+
+        chosen = card(side, "Selected swap")
+        chosen.grid(row=1, column=0, sticky="ew", pady=(16, 0))
+        chosen.columnconfigure(1, weight=1)
+        self.v_swap_from, self.v_swap_to = tk.StringVar(), tk.StringVar()
+        self.swap_boxes = []
+        for row, (label, var, specials, title) in enumerate((
+                ("You press", self.v_swap_from, (), "Key or button you press"),
+                ("It presses", self.v_swap_to, tuple((n, n) for n in SWAP_CLICKS), "What it should press instead"))):
+            self.swap_boxes.append(self._field(chosen, row + 2, label, lambda p, v=var, s=specials, ti=title: KeyBox(
+                p, self, v, "hotkey", s, title=ti)))
+        self.v_swap_from.trace_add("write", lambda *_a: self._swap_edited("from"))
+        self.v_swap_to.trace_add("write", lambda *_a: self._swap_edited("to"))
+        self.swap_hint = ttk.Label(chosen, text="Add a swap, or pick one on the left.", style="Muted.TLabel",
+                                   wraplength=300, justify="left")
+        self.swap_hint.grid(row=4, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        tips = card(side, "Good to know", "MacroEZ's own hotkeys can't be swapped. Left and right click can't be "
+                                          "swapped away, but other keys can become a click. Swaps keep working "
+                                          "while a macro runs, and stop the moment you switch them off.")
+        tips.grid(row=2, column=0, sticky="ew", pady=(16, 0))
+        self.swap_editing = False
+        self._swaps_reload()
+
+    def _swaps_reload(self, select=None):
+        if not hasattr(self, "swap_tree"):
+            return
+        tree = self.swap_tree
+        keep = select if select is not None else self._swap_index()
+        tree.delete(*tree.get_children())
+        for index, swap in enumerate(self.state.settings["swaps"]):
+            tree.insert("", "end", iid=str(index), values=("✓" if swap["on"] else "", swap_label(swap["from"]),
+                                                           "→  " + swap_label(swap["to"])))
+        if keep is not None and keep < len(self.state.settings["swaps"]):
+            tree.selection_set(str(keep))
+            tree.see(str(keep))
+        self.v_swaps_on.set(self.state.settings["swaps_on"])
+        self._swap_selected()
+        self._apply_swaps(quiet=True)
+
+    def _swap_index(self):
+        chosen = self.swap_tree.selection() if hasattr(self, "swap_tree") else ()
+        return int(chosen[0]) if chosen else None
+
+    def _swap_selected(self):
+        index = self._swap_index()
+        self.swap_editing = True
+        swap = self.state.settings["swaps"][index] if index is not None else None
+        self.v_swap_from.set(swap["from"] if swap else "")
+        self.v_swap_to.set(swap["to"] if swap else "")
+        self.swap_editing = False
+        if swap:
+            self.swap_hint.configure(text=f"{swap_label(swap['from'])} presses {swap_label(swap['to'])}. Change either "
+                                          "side above.")
+        else:
+            self.swap_hint.configure(text="Add a swap, or pick one on the left.")
+
+    def _swap_clicked(self, event):
+        if self.swap_tree.identify_region(event.x, event.y) != "cell" or self.swap_tree.identify_column(event.x) != "#1":
+            return None
+        row = self.swap_tree.identify_row(event.y)
+        if row:
+            swap = self.state.settings["swaps"][int(row)]
+            swap["on"] = not swap["on"]
+            self.state.save()
+            self._swaps_reload(select=int(row))
+            return "break"
+        return None
+
+    def _swap_problem(self, source, target, skip=None):
+        """Why this swap can't be used, or ""."""
+        if not source or source == "None" or source not in HOTKEY_KEYS:
+            return "Pick the key or button you'll press."
+        if target not in SWAP_TARGETS:
+            return "Pick what it should press instead."
+        if source == target:
+            return f"{swap_label(source)} already presses itself. Pick a different key for it to press."
+        jobs = self._key_bindings().get(HOTKEY_KEYS[source])
+        if jobs:
+            return (f"{swap_label(source)} is one of MacroEZ's own keys, so it can't be swapped. Pick another key, or "
+                    "change that hotkey in Settings first.")
+        for index, swap in enumerate(self.state.settings["swaps"]):
+            if index != skip and swap["from"] == source:
+                return f"{swap_label(source)} is already swapped to {swap_label(swap['to'])}. Change that one instead."
+        return ""
+
+    def add_swap(self):
+        def got_source(source):
+            problem = self._swap_problem(source, "Left click")
+            if problem:
+                self.log(problem)
+                return
+            self.root.after(50, lambda: self.pick_key(
+                "hotkey", "", lambda target: got_target(source, target), tuple((n, n) for n in SWAP_CLICKS),
+                title=f"{swap_label(source)} should press..."))
+
+        def got_target(source, target):
+            problem = self._swap_problem(source, target)
+            if problem:
+                self.log(problem)
+                return
+            self.state.settings["swaps"].append({"from": source, "to": target, "on": True})
+            self.state.save()
+            self._swaps_reload(select=len(self.state.settings["swaps"]) - 1)
+            where = run_in(self.state.settings, "swaps") or "any app"
+            extra = "" if self.state.settings["swaps_on"] else " Turn on Swaps on to use it."
+            self.log(f"Added: {swap_label(source)} presses {swap_label(target)} in {where}.{extra}")
+
+        self.pick_key("hotkey", "", got_source, (), title="Press the key or button to swap")
+
+    def _swap_edited(self, side):
+        if self.swap_editing:
+            return
+        index = self._swap_index()
+        if index is None:
+            self.log("Add a swap first with + Add swap, or pick one on the left.")
+            self._swap_selected()
+            return
+        swap = self.state.settings["swaps"][index]
+        changed = dict(swap, **{side: (self.v_swap_from if side == "from" else self.v_swap_to).get()})
+        if changed == swap:
+            return
+        problem = self._swap_problem(changed["from"], changed["to"], skip=index)
+        if problem:
+            self.log(problem)
+            self._swap_selected()
+            return
+        self.state.settings["swaps"][index] = changed
+        self.state.save()
+        self._swaps_reload(select=index)
+
+    def remove_swap(self):
+        index = self._swap_index()
+        if index is None:
+            self.log("Pick a swap to remove first.")
+            return
+        swap = self.state.settings["swaps"].pop(index)
+        self.state.save()
+        left = len(self.state.settings["swaps"])
+        self._swaps_reload(select=min(index, left - 1) if left else None)
+        self.log(f"Removed the swap for {swap_label(swap['from'])}.")
+
+    def remove_all_swaps(self):
+        swaps = self.state.settings["swaps"]
+        if not swaps:
+            return
+        if not messagebox.askyesno(APP_NAME, f"Remove all {len(swaps)} key swaps?", parent=self.root):
+            return
+        swaps.clear()
+        self.state.save()
+        self._swaps_reload()
+        self.log("Removed every key swap.")
+
+    def _swaps_switched(self):
+        self.state.settings["swaps_on"] = bool(self.v_swaps_on.get())
+        self.state.save()
+        self._apply_swaps()
+
+    def _apply_swaps(self, quiet=False):
+        s = self.state.settings
+        mine = self._key_bindings() if hasattr(self, "hotkey_vars") else {}
+        usable = [w for w in s["swaps"] if w["on"] and HOTKEY_KEYS.get(w["from"]) not in mine]
+        self.swap_rules.set(usable, run_in(s, "swaps"))
+        if not (s["swaps_on"] and usable):
+            if self.swapper.running:
+                self.swapper.stop()
+                if not quiet:
+                    self.log("Key swaps are off.")
+            elif not quiet and s["swaps_on"]:
+                self.log("Key swaps are on, but there's nothing to swap yet. Press + Add swap.")
+            elif not quiet:
+                self.log("Key swaps are off.")
+            return
+        try:
+            was = self.swapper.running
+            self.swapper.start()
+        except OSError as problem:
+            s["swaps_on"] = False
+            if hasattr(self, "v_swaps_on"):
+                self.v_swaps_on.set(False)
+            self.log(str(problem))
+            return
+        if not quiet or not was:
+            pairs = ", ".join(f"{swap_label(w['from'])} → {swap_label(w['to'])}" for w in usable)
+            self.log(f"Key swaps on in {run_in(s, 'swaps') or 'any app'}: {pairs}.")
+
     def _build_settings(self, outer):
         outer.columnconfigure(0, weight=1)
         outer.rowconfigure(0, weight=1)
@@ -4756,7 +5211,7 @@ class App:
             item.set(key == name)
             item.badge.configure(text="●" if key == self.state.settings["mode"] else "")
         title, _, about = MODE_INFO[name]
-        self.title_label.configure(text=title if name in ("settings", "autoclick", "profiles", "presets") else
+        self.title_label.configure(text=title if name in ("settings", "autoclick", "profiles", "presets", "swaps") else
                                    f"{title} macro")
         self.subtitle_label.configure(text=about)
         if name == "image":
@@ -5294,6 +5749,7 @@ class App:
         self._fix_key_clashes()
         self._show_run_in()
         self._show_profile_names()
+        self._swaps_reload()
         self.select_page(s["mode"])
 
     def _ask_profile_name(self, prompt, initial="", keep=None):
@@ -5403,6 +5859,10 @@ class App:
         s["order_timeout"] = parse_number(self.v_order_timeout.get(), s["order_timeout"], 1)
         s["classic_loops"] = int(parse_number(self.v_classic_loops.get(), s["classic_loops"]))
         s["hybrid_loops"] = int(parse_number(self.v_hybrid_loops.get(), s["hybrid_loops"]))
+        for key, var in (("classic_speed", self.v_classic_speed), ("hybrid_speed", self.v_hybrid_speed)):
+            text = var.get().strip().lower().rstrip("x×").strip()
+            if text:
+                s[key] = clamp_speed(parse_number(text, s[key], SPEED_RANGE[0]))
         s["ac_button"] = self.v_ac_button.get() if self.v_ac_button.get() in MOUSE_BUTTONS else s["ac_button"]
         s["ac_double"] = bool(self.v_ac_double.get())
         s["ac_cps"] = min(round(parse_number(self.v_ac_cps.get(), s["ac_cps"], 0.1), 2), 100.0)
@@ -5670,7 +6130,9 @@ class App:
             self.log(f"Started the Autoclicker. Next time, hold {self.hotkey_name('start')} to click and let go "
                      "to stop.")
             return
-        self.log(f"Started {MODE_INFO[mode][0]} mode. It only acts while {where} is focused. "
+        pace = s.get(f"{mode}_speed", 1.0) if mode in ("classic", "hybrid") else 1.0
+        pace = f" at {pace:g}x speed" if pace != 1 else ""
+        self.log(f"Started {MODE_INFO[mode][0]} mode{pace}. It only acts while {where} is focused. "
                  f"{self.hotkey_name('stop')} stops it.")
 
     def _hotkey_loop(self):
@@ -5850,6 +6312,7 @@ class App:
 
     def close(self):
         self.closing = True
+        self.swapper.stop()
         if self.recorder:
             self.recorder.stop()
             self.recorder = None

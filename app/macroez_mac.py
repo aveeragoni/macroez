@@ -344,6 +344,86 @@ class Recorder:
         Quartz.CGEventTapEnable(self.tap, False)
 
 
+class KeySwapper:
+    """Key swaps on a Mac: an event tap that drops the real press and posts the new one instead.
+    Needs Accessibility (to change events) like clicking does. Shift/Control/Option/Command can't be swapped."""
+
+    def __init__(self, rules):
+        self.rules = rules
+        self.loop = None
+        self.tap = None
+        self.running = False
+        self.ready = threading.Event()
+        self.error = None
+
+    def start(self):
+        if self.running:
+            return
+        self.ready.clear()
+        self.error = None
+        self.running = True
+        threading.Thread(target=self._run, daemon=True).start()
+        self.ready.wait(2)
+        if self.error:
+            self.running = False
+            raise OSError(self.error)
+
+    def stop(self):
+        if self.running and self.loop is not None:
+            Quartz.CFRunLoopStop(self.loop)
+        self.running = False
+        self.rules.release_all()
+
+    def _swap(self, vk, up):
+        target = self.rules.decide(vk, up)
+        if target is None:
+            return False
+        self.rules.output(target, up)
+        return True
+
+    def _callback(self, _proxy, kind, event, _refcon):
+        try:
+            if kind in (Quartz.kCGEventTapDisabledByTimeout, Quartz.kCGEventTapDisabledByUserInput):
+                Quartz.CGEventTapEnable(self.tap, True)
+                return event
+            if Quartz.CGEventGetIntegerValueField(event, Quartz.kCGEventSourceUnixProcessID) == OWN_PID:
+                return event  # MacroEZ's own presses, including the swapped-in ones
+            if kind in (Quartz.kCGEventKeyDown, Quartz.kCGEventKeyUp):
+                code = Quartz.CGEventGetIntegerValueField(event, Quartz.kCGKeyboardEventKeycode)
+                vk = MAC_TO_VK.get(code)
+                if vk and self._swap(vk, kind == Quartz.kCGEventKeyUp):
+                    return None
+            elif kind in (Quartz.kCGEventOtherMouseDown, Quartz.kCGEventOtherMouseUp):
+                number = Quartz.CGEventGetIntegerValueField(event, Quartz.kCGMouseEventButtonNumber)
+                vk = {2: 0x04, 3: 0x05, 4: 0x06}.get(number)
+                if vk and self._swap(vk, kind == Quartz.kCGEventOtherMouseUp):
+                    return None
+        except Exception:
+            pass
+        return event
+
+    def _run(self):
+        mask = 0
+        for kind in (Quartz.kCGEventKeyDown, Quartz.kCGEventKeyUp, Quartz.kCGEventOtherMouseDown,
+                     Quartz.kCGEventOtherMouseUp):
+            mask |= Quartz.CGEventMaskBit(kind)
+        self.tap = Quartz.CGEventTapCreate(Quartz.kCGSessionEventTap, Quartz.kCGHeadInsertEventTap,
+                                           Quartz.kCGEventTapOptionDefault, mask, self._callback, None)
+        if not self.tap:
+            self.error = ("macOS didn't let MacroEZ swap keys. Allow MacroEZ in System Settings → Privacy & Security "
+                          "→ Accessibility and Input Monitoring, then quit and reopen it.")
+            self.ready.set()
+            return
+        source = Quartz.CFMachPortCreateRunLoopSource(None, self.tap, 0)
+        self.loop = Quartz.CFRunLoopGetCurrent()
+        Quartz.CFRunLoopAddSource(self.loop, source, Quartz.kCFRunLoopCommonModes)
+        Quartz.CGEventTapEnable(self.tap, True)
+        self.ready.set()
+        Quartz.CFRunLoopRun()
+        Quartz.CGEventTapEnable(self.tap, False)
+        self.rules.release_all()
+
+
 # ---------------------------------------------------------------- the rest
 def fine_timer(_on):
     """Mac timers are already precise."""
@@ -486,7 +566,7 @@ def attach(app):
         root.after(900, lambda: permissions_window(app, missing))
 
 
-MAC_ICONS = {"image": "▣", "classic": "⌨", "hybrid": "⇄", "reaction": "ϟ", "autoclick": "◉", "presets": "☰",
+MAC_ICONS = {"image": "▣", "classic": "⌨", "hybrid": "⇄", "reaction": "ϟ", "autoclick": "◉", "swaps": "⇆", "presets": "☰",
              "profiles": "☷", "settings": "⚙"}
 MAC_LABELS = {"Win": "⌘", "Alt": "⌥", "Ctrl": "⌃", "Menu": "Menu", "PrtSc": "F13", "ScrLk": "F14", "Pause": "F15",
               "Ins": "Help", "Backspace": "Delete", "Del": "Del ⌦", "Num": "Clear"}
@@ -501,7 +581,7 @@ def install(namespace):
     _build_tables()
     for name in ("send_scan", "key_is_down", "key_name", "cursor_position", "set_cursor", "nudge_mouse", "move_to",
                  "mouse_button", "scroll_wheel", "foreground_exe", "foreground_is_ours", "point_is_ours",
-                 "open_apps", "Recorder", "fine_timer", "register_link_handler", "screen_capture_blocked",
+                 "open_apps", "Recorder", "KeySwapper", "fine_timer", "register_link_handler", "screen_capture_blocked",
                  "screen_permission_help"):
         namespace[name] = globals()[name]
     namespace["OWN_PID"] = OWN_PID

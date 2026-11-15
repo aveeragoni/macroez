@@ -42,10 +42,17 @@ except OSError as problem:
 # the window opens, every page builds, and it closes cleanly
 app = gc.App()
 r = app.root
-for page in ("image", "classic", "hybrid", "reaction", "autoclick", "presets", "profiles", "settings"):
+for page in ("image", "classic", "hybrid", "reaction", "autoclick", "swaps", "presets", "profiles", "settings"):
     app.select_page(page)
     r.update()
-assert len(app.pages) == 8
+assert len(app.pages) == 9
+# key swaps can start and stop the Mac event tap code path without errors (it may need permission here)
+rules = gc.SwapRules(); swapper = gc.KeySwapper(rules)
+assert swapper.__class__ is mac.KeySwapper
+try:
+    swapper.start(); print("swapper started"); swapper.stop()
+except OSError as problem:
+    print("swapper needs permission (expected on a build Mac):", problem)
 app.close()
 assert not gc.CRASH_LOG.exists(), gc.CRASH_LOG.read_text()
 print("ALL OK")
