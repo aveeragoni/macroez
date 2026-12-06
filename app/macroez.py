@@ -9,6 +9,7 @@ import os
 import queue
 import random
 import re
+import struct
 import sys
 import threading
 import time
@@ -712,6 +713,1140 @@ class KeySwapper:
         self.rules.release_all()
 
 
+class RealKeys:
+    """Counts the keys you really press, not the ones MacroEZ (or another app) sends, with a low-level keyboard
+    hook. The hotkey watcher ignores a key for a moment after MacroEZ presses it, so a macro can't trigger its
+    own hotkey; this lets a real press of that key through anyway, so a macro that presses its own stop key
+    still stops."""
+
+    REPEAT_GAP = 1.1  # held keys repeat key-down at least this often (Windows' slowest repeat delay is 1 s)
+
+    def __init__(self):
+        self.down = set()  # keys held on the keyboard right now
+        self.last = {}  # virtual key -> when it last went down or repeated
+        self.presses = collections.Counter()  # virtual key -> real presses so far
+        self.thread_id = None
+        self.running = False
+        self.ready = threading.Event()
+
+    def start(self):
+        threading.Thread(target=self._run, daemon=True).start()
+        self.ready.wait(2)
+
+    def stop(self):
+        if self.running and self.thread_id:
+            user32.PostThreadMessageW(self.thread_id, 0x0012, 0, 0)  # WM_QUIT ends the hook thread
+        self.running = False
+
+    def _on_key(self, code, message, data):
+        try:
+            if code == 0 and message in KEY_MESSAGES:
+                info = ctypes.cast(data, ctypes.POINTER(KBDLLHOOKSTRUCT)).contents
+                vk = info.vkCode
+                if not info.flags & 0x10:  # 0x10: an app sent it, nobody typed it
+                    if KEY_MESSAGES[message]:
+                        self.down.discard(vk)
+                    else:
+                        # Holding a key repeats key-down: count it once. A long gap means the release was
+                        # missed (it happened in a window Windows hides from MacroEZ), so it's a new press.
+                        now = time.monotonic()
+                        if vk not in self.down or now - self.last.get(vk, 0) > self.REPEAT_GAP:
+                            self.presses[vk] += 1
+                        self.down.add(vk)
+                        self.last[vk] = now
+        except Exception:
+            pass
+        return user32.CallNextHookEx(None, code, message, data)
+
+    def held(self, vk):
+        """True while you're holding this key down (it keeps repeating, so a missed release soon wears off)."""
+        return vk in self.down and time.monotonic() - self.last.get(vk, 0) < self.REPEAT_GAP
+
+    def _run(self):
+        self.thread_id = kernel32.GetCurrentThreadId()
+        keyboard_proc = HOOKPROC(self._on_key)  # must stay alive
+        hook = user32.SetWindowsHookExW(13, ctypes.cast(keyboard_proc, ctypes.c_void_p),
+                                        kernel32.GetModuleHandleW(None), 0)
+        self.running = bool(hook)  # without it, hotkeys work as they always did
+        self.ready.set()
+        message = wintypes.MSG()
+        while hook and user32.GetMessageW(ctypes.byref(message), None, 0, 0) > 0:
+            pass
+        if hook:
+            user32.UnhookWindowsHookEx(hook)
+        self.running = False
+
+
+# ---------------------------------------------------------------- Mouse guard
+DEFAULT_GUARD = {"scroll_on": False, "scroll_turns": 2, "click_on": False, "click_ms": 200,
+                 "buttons": ["left", "right"], "run_in": ""}  # app-wide, shared by every profile
+GUARD_BUTTONS = ("left", "right", "middle", "back", "forward")
+GUARD_TURNS = (2, 20)
+GUARD_HOLD_MS = (30, 3000)
+GUARD_FORGET = 1.0  # wheel turns that haven't added up to a scroll after this many seconds are forgotten
+# mouse message -> (button, released?); None is a side button, which one is in the message's high word
+BUTTON_MESSAGES = {0x201: ("left", False), 0x202: ("left", True), 0x204: ("right", False), 0x205: ("right", True),
+                   0x207: ("middle", False), 0x208: ("middle", True), 0x20B: (None, False), 0x20C: (None, True)}
+
+
+def _whole(value, low, high, fallback):
+    try:
+        return min(max(int(float(value)), low), high)
+    except (TypeError, ValueError, OverflowError):
+        return fallback
+
+
+def clean_guard(raw):
+    """Mouse guard settings with only sensible values in them."""
+    guard = copy.deepcopy(DEFAULT_GUARD)
+    if not isinstance(raw, dict):
+        return guard
+    for key in ("scroll_on", "click_on"):
+        guard[key] = bool(raw.get(key, guard[key]))
+    guard["scroll_turns"] = _whole(raw.get("scroll_turns"), *GUARD_TURNS, guard["scroll_turns"])
+    guard["click_ms"] = _whole(raw.get("click_ms"), *GUARD_HOLD_MS, guard["click_ms"])
+    if isinstance(raw.get("buttons"), list):
+        guard["buttons"] = [b for b in GUARD_BUTTONS if b in raw["buttons"]]
+    if isinstance(raw.get("run_in"), str):
+        guard["run_in"] = raw["run_in"]
+    return guard
+
+
+class MouseGuard:
+    """Holds back stray scrolls and clicks, from inside InputHub's mouse hook. A scroll only goes through once the
+    wheel has turned a few notches, and a mouse button only goes down once it's been held a moment (then it stays
+    down until you let go). Only your own presses are held back: never ones MacroEZ or another app sends, never
+    over MacroEZ itself, never a button MacroEZ uses as a hotkey or a swap, and only while the app under Runs in
+    is in front."""
+
+    def __init__(self):
+        self.scroll_on = self.click_on = False
+        self.turns, self.hold, self.buttons, self.exe = 2, 0.2, set(), ""
+        self.skip = frozenset()  # virtual keys MacroEZ uses itself; the hotkey watcher keeps this up to date
+        self.wheel = {}  # wheel message -> (turned so far, when it last turned)
+        self.pressed = {}  # button -> [timer, sent down yet?] while you hold it
+        self.lock = threading.Lock()
+        self.held_back = collections.Counter()  # "scroll" / "click" -> how many it swallowed
+        self.outbox = queue.SimpleQueue()  # scrolls and clicks to send, in order
+        self.sender = None
+
+    @property
+    def active(self):
+        return self.scroll_on or self.click_on
+
+    def _send(self, action, *args):
+        """Send a scroll or click from the sender thread, in order. Never straight from the hook: Windows waits for
+        the hook to answer before it takes any new input, so input sent from inside it stalls the whole mouse and
+        keyboard until Windows gives up on the hook (a third of a second), and then the real scroll can get through."""
+        self.outbox.put((action, args))
+        if self.sender is None:
+            self.sender = threading.Thread(target=self._send_loop, daemon=True)
+            self.sender.start()
+
+    def _send_loop(self):
+        while True:
+            action, args = self.outbox.get()
+            try:
+                action(*args)
+            except Exception:
+                pass
+
+    def set(self, guard):
+        with self.lock:
+            self.scroll_on, self.click_on = guard["scroll_on"], guard["click_on"] and bool(guard["buttons"])
+            self.turns, self.hold = guard["scroll_turns"], guard["click_ms"] / 1000
+            self.buttons, self.exe = set(guard["buttons"]), guard["run_in"].lower()
+            self.wheel.clear()
+            if not self.click_on:  # a button held right now just lets go normally
+                for timer, _down in self.pressed.values():
+                    timer.cancel()
+                self.pressed.clear()
+
+    def app_ok(self, point):
+        if _window_pid(user32.WindowFromPoint(point)) == OWN_PID or foreground_is_ours():
+            return False  # MacroEZ always works as normal, so it can always be switched off
+        return not self.exe or (foreground_exe() or "").lower() == self.exe
+
+    def on_mouse(self, message, info):
+        """True to swallow this event."""
+        if info.flags & 0x01:  # an app sent it, nobody pressed it: MacroEZ's own clicks and the ones sent here
+            return False
+        if message in WHEEL_MESSAGES:
+            return self.scroll_on and self._wheel(message, info)
+        if message in BUTTON_MESSAGES:
+            button, up = BUTTON_MESSAGES[message]
+            return self._button(button or ("back" if (info.mouseData >> 16) == 1 else "forward"), up, info)
+        return False
+
+    def _wheel(self, message, info):
+        delta = ctypes.c_short(info.mouseData >> 16).value
+        if not delta or not self.app_ok(info.pt):
+            return False
+        now = time.monotonic()
+        with self.lock:
+            turned, last = self.wheel.get(message, (0, 0.0))
+            if now - last > GUARD_FORGET or (turned > 0) != (delta > 0):
+                turned = 0  # a new scroll: the last turn was a while ago, or the other way
+            turned += delta  # high-resolution wheels turn in steps smaller than a notch
+            need = self.turns * WHEEL_NOTCH
+            steps = int(turned / need)
+            turned -= steps * need
+            self.wheel[message] = (turned, now)
+            if steps:
+                self._send(send_mouse, MOUSE_WHEEL if message == 0x20A else MOUSE_HWHEEL, 0, 0, steps * WHEEL_NOTCH)
+            else:
+                self.held_back["scroll"] += 1
+        return True
+
+    def _button(self, button, up, info):
+        if up:
+            with self.lock:
+                press = self.pressed.pop(button, None)
+                if press is None:
+                    return False  # it went down before the guard was on, or it wasn't held back
+                timer, down = press
+                timer.cancel()
+                if down:
+                    # Let go here rather than passing the real release on: a release that's already on its way
+                    # could otherwise reach the app before the press sent a moment ago, leaving the button stuck.
+                    self._send(mouse_button, button, True)
+                else:
+                    self.held_back["click"] += 1  # let go too soon: no click at all
+            return True
+        guarded = self.click_on and button in self.buttons and MOUSE_VK[button] not in self.skip and \
+            self.app_ok(info.pt)
+        with self.lock:
+            old = self.pressed.pop(button, None)
+            if old is not None:  # pressed again without letting go: that release went missing
+                old[0].cancel()
+                if old[1]:
+                    self._send(mouse_button, button, True)
+            if not guarded:
+                return False
+            press = [None, False]
+            press[0] = threading.Timer(self.hold, self._held, (button, press))
+            press[0].daemon = True
+            self.pressed[button] = press
+            press[0].start()
+        return True
+
+    def _held(self, button, press):
+        with self.lock:
+            if self.pressed.get(button) is press:
+                press[1] = True
+                self._send(mouse_button, button)  # held long enough: the button goes down now
+
+
+# ---------------------------------------------------------------- ASMR clicker (ClickMaster, built in)
+ASMR_RATE = 44100
+
+
+def _built_in_packs():
+    """The packs MacroEZ comes with: a folder beside the script, or one zip inside the .exe, read in place (a packed
+    .exe unpacks every file it holds on each start, and 3,700 little sound files would make MacroEZ slow to open).
+    Pack folders are pathlib or zipfile paths; the code below only uses what both have."""
+    folder = BUNDLE_DIR / "asmr_packs"
+    archive = BUNDLE_DIR / "asmr_packs.zip"
+    if not folder.is_dir() and archive.is_file():
+        try:
+            return zipfile.Path(zipfile.ZipFile(archive))
+        except (OSError, zipfile.BadZipFile):
+            pass
+    return folder
+
+
+ASMR_BUILT_IN = _built_in_packs()
+ASMR_MINE = APP_DIR / "ASMR packs"  # your own packs, beside MacroEZ
+ASMR_LOG = APP_DIR / "asmr.log"
+KEYBOARD_CATEGORIES = ("Creamy", "Linear", "Tactile", "Clicky", "Thock", "Vintage", "Quiet", "Fun", "Recorded")
+MOUSE_CATEGORIES = ("Gaming", "Office", "Fun")
+DEFAULT_KEYBOARD_PACK, DEFAULT_MOUSE_PACK = "Creamy - Fresh Cream", "Gaming - Esports"
+DEFAULT_ASMR = {"on": False, "keyboard_on": True, "mouse_on": True, "wheel_on": True, "release_on": True,
+                "keyboard_volume": 80, "mouse_volume": 80, "keyboard_pack": DEFAULT_KEYBOARD_PACK,
+                "mouse_pack": DEFAULT_MOUSE_PACK, "toggle_key": True}  # app-wide, shared by every profile
+ASMR_LOUDNESS = 0.12  # every pack is evened out to this loudness (RMS of its loudest 20 ms)
+ASMR_MAX_VOLUME = 200  # past 100 is a boost: the limiter keeps it from clipping, but the clicks lose some snap
+PREVIEW_TYPING = ((0x48, 35), (0x45, 18), (0x59, 21), (0x20, 57), (0x54, 20), (0x48, 35), (0x45, 18), (0x52, 19),
+                  (0x45, 18), (0x0D, 28))  # "hey there" and Enter: virtual key, Mechvibes key code
+
+
+def asmr_log(line):
+    """ASMR clicker troubleshooting notes (packs, hooks, touchpad), in asmr.log beside MacroEZ."""
+    try:
+        if ASMR_LOG.exists() and ASMR_LOG.stat().st_size > 256 * 1024:
+            ASMR_LOG.unlink()
+        with ASMR_LOG.open("a", encoding="utf-8") as out:
+            out.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')}  {line}\n")
+    except OSError:
+        pass
+
+
+def clean_asmr(raw):
+    asmr = dict(DEFAULT_ASMR)
+    if not isinstance(raw, dict):
+        return asmr
+    for key in ("on", "keyboard_on", "mouse_on", "wheel_on", "release_on", "toggle_key"):
+        asmr[key] = bool(raw.get(key, asmr[key]))
+    for key in ("keyboard_volume", "mouse_volume"):
+        asmr[key] = _whole(raw.get(key), 0, ASMR_MAX_VOLUME, asmr[key])
+    for key in ("keyboard_pack", "mouse_pack"):
+        if isinstance(raw.get(key), str) and raw[key]:
+            asmr[key] = raw[key]
+    return asmr
+
+
+def clickmaster_settings():
+    """The packs, volumes and switches picked in the ClickMaster app, so the ASMR clicker starts out the same.
+    Its on/off switch isn't copied: with both on, every key would click twice."""
+    if winreg is None:
+        return {}
+    names = {"KeyboardEnabled": "keyboard_on", "MouseEnabled": "mouse_on", "WheelEnabled": "wheel_on",
+             "ReleaseEnabled": "release_on", "KeyboardVolume": "keyboard_volume", "MouseVolume": "mouse_volume",
+             "Pack": "keyboard_pack", "MousePack": "mouse_pack"}
+    found = {}
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\ClickMaster") as key:
+            for name, ours in names.items():
+                try:
+                    found[ours] = winreg.QueryValueEx(key, name)[0]
+                except OSError:
+                    pass
+    except OSError:
+        return {}
+    return found
+
+
+def gain_for(volume):
+    """A volume slider (0-200) as a gain, curved so it feels even to the ear: 80 leaves a pack as it is."""
+    return (max(volume, 0) / 80.0) ** 1.3
+
+
+def read_wav(path):
+    """An 8, 16 or 24-bit PCM or 32-bit float WAV, as 44.1 kHz mono 16-bit samples."""
+    data = path.read_bytes()
+    if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+        raise ValueError("not a WAV file")
+    fmt = raw = None
+    position = 12
+    while position + 8 <= len(data) and raw is None:
+        chunk, size = data[position:position + 4], struct.unpack_from("<I", data, position + 4)[0]
+        body = data[position + 8:position + 8 + size]
+        if chunk == b"fmt " and len(body) >= 16:
+            tag, channels, rate, _per_second, _align, bits = struct.unpack_from("<HHIIHH", body)
+            if tag == 0xFFFE and len(body) >= 26:  # WAVE_FORMAT_EXTENSIBLE: the real format is its sub-format
+                tag = struct.unpack_from("<H", body, 24)[0]
+            fmt = (tag, channels, rate, bits)
+        elif chunk == b"data":
+            raw = body
+        position += 8 + size + (size & 1)
+    if fmt is None or raw is None:
+        raise ValueError("unsupported WAV file")
+    tag, channels, rate, bits = fmt
+    if not channels or not rate or not ((tag == 1 and bits in (8, 16, 24)) or (tag == 3 and bits == 32)):
+        raise ValueError("unsupported WAV format")
+    width = bits // 8
+    frames = len(raw) // (width * channels)
+    if not frames:
+        return np.zeros(0, np.int16)
+    raw = raw[:frames * width * channels]
+    if tag == 3:
+        samples = np.frombuffer(raw, "<f4").astype(np.float64) * 32767.0
+    elif bits == 16:
+        samples = np.frombuffer(raw, "<i2").astype(np.float64)
+    elif bits == 24:
+        b = np.frombuffer(raw, np.uint8).reshape(-1, 3).astype(np.int32)
+        samples = (((b[:, 0] << 8) | (b[:, 1] << 16) | (b[:, 2] << 24)) >> 8) / 256.0
+    else:  # 8-bit is unsigned
+        samples = (np.frombuffer(raw, np.uint8).astype(np.float64) - 128) * 256
+    mono = samples.reshape(frames, channels).mean(axis=1)
+    if rate != ASMR_RATE:
+        length = frames * ASMR_RATE // rate
+        mono = np.interp(np.arange(length) * (rate / ASMR_RATE), np.arange(frames), mono)
+    return np.clip(mono, -32768, 32767).astype(np.int16)
+
+
+class Sound:
+    """A loaded sound. It keeps its original samples so the volume can change any time, and plays a scaled copy."""
+
+    SHORTEST = ASMR_RATE * 60 // 1000  # some sound drivers drop very short buffers, so pad to 60 ms
+
+    def __init__(self, samples):
+        if len(samples) < self.SHORTEST:
+            samples = np.concatenate([samples, np.zeros(self.SHORTEST - len(samples), np.int16)])
+        self.original = samples
+        self.scaled = samples.copy()  # played straight from this memory, so a new volume is written into it
+        self.seconds = len(samples) / ASMR_RATE
+
+    def set_volume(self, volume):
+        """Scale, then a smooth limiter: where a peak would pass the ceiling, the gain dips just enough, easing down
+        over the millisecond before it and back up over about 15 ms. A boost never clips, and the wave is scaled
+        rather than bent, so clicks stay clean."""
+        x = self.original.astype(np.float64) * volume
+        ceiling = 31000.0
+        loud = np.abs(x)
+        gain = np.where(loud > ceiling, ceiling / np.maximum(loud, 1.0), 1.0)
+        if gain.min() < 1.0:
+            index = np.arange(len(x))
+            step = 1000.0 / ASMR_RATE  # the full dip is reached within 1 ms
+            gain = np.minimum(np.minimum.accumulate((gain + index * step)[::-1])[::-1] - index * step, 1.0)
+            tau = ASMR_RATE * 0.015  # recovering over ~15 ms: dip[i] = max(dip needed here, dip[i-1] * e^(-1/tau))
+            with np.errstate(divide="ignore"):
+                reach = np.maximum.accumulate(np.log(1.0 - gain) + index / tau)
+            gain = 1.0 - np.exp(reach - index / tau)
+            x *= gain
+        self.scaled[:] = np.clip(np.round(x), -32767, 32767).astype(np.int16)
+
+    def loudness(self):
+        """The RMS of the loudest 20 ms, as a fraction of full scale."""
+        power = np.cumsum(self.original.astype(np.float64) ** 2)
+        window = ASMR_RATE // 50
+        sums = power.copy()
+        sums[window:] -= power[:-window]
+        return math.sqrt(max(sums.max(), 0.0) / min(window, len(power))) / 32768.0
+
+
+class WAVEFORMATEX(ctypes.Structure):
+    _fields_ = [("wFormatTag", wintypes.WORD), ("nChannels", wintypes.WORD), ("nSamplesPerSec", wintypes.DWORD),
+                ("nAvgBytesPerSec", wintypes.DWORD), ("nBlockAlign", wintypes.WORD),
+                ("wBitsPerSample", wintypes.WORD), ("cbSize", wintypes.WORD)]
+
+
+class WAVEHDR(ctypes.Structure):
+    _fields_ = [("lpData", ctypes.c_void_p), ("dwBufferLength", wintypes.DWORD), ("dwBytesRecorded", wintypes.DWORD),
+                ("dwUser", ULONG_PTR), ("dwFlags", wintypes.DWORD), ("dwLoops", wintypes.DWORD),
+                ("lpNext", ctypes.c_void_p), ("reserved", ULONG_PTR)]
+
+
+if _winmm and not IS_MAC:
+    _winmm.waveOutOpen.argtypes = [ctypes.POINTER(ctypes.c_void_p), wintypes.UINT, ctypes.POINTER(WAVEFORMATEX),
+                                   ULONG_PTR, ULONG_PTR, wintypes.DWORD]
+    for _name in ("waveOutPrepareHeader", "waveOutUnprepareHeader", "waveOutWrite"):
+        getattr(_winmm, _name).argtypes = [ctypes.c_void_p, ctypes.POINTER(WAVEHDR), wintypes.UINT]
+    for _name in ("waveOutReset", "waveOutClose"):
+        getattr(_winmm, _name).argtypes = [ctypes.c_void_p]
+WAVE_MAPPER, WAVERR_STILLPLAYING = 0xFFFFFFFF, 33
+
+
+class VoicePool:
+    """Sixteen sounds at once, each on its own waveOut voice, so fast typing overlaps like a real keyboard."""
+
+    def __init__(self, count=16):
+        fmt = WAVEFORMATEX(1, 1, ASMR_RATE, ASMR_RATE * 2, 2, 16, 0)
+        self.handles, self.headers = [], [WAVEHDR() for _ in range(count)]
+        self.prepared, self.ends, self.playing = [False] * count, [0.0] * count, [None] * count
+        self.next, self.errors = 0, 0
+        self.lock = threading.Lock()  # the hook thread and the window both play: never on the same voice at once
+        for index in range(count):
+            handle = ctypes.c_void_p()
+            error = _winmm.waveOutOpen(ctypes.byref(handle), WAVE_MAPPER, ctypes.byref(fmt), 0, 0, 0)
+            if error:
+                asmr_log(f"waveOutOpen voice {index} failed, error {error}")
+            self.handles.append(handle.value if not error else None)
+
+    def play(self, sound):
+        with self.lock:
+            self._play(sound)
+
+    def _play(self, sound):
+        now, count = time.monotonic(), len(self.handles)
+        index = self.next
+        for k in range(count):  # the first idle voice after the last one used
+            candidate = (self.next + k) % count
+            if self.handles[candidate] and now > self.ends[candidate]:
+                index = candidate
+                break
+        self.next = (index + 1) % count
+        handle, header = self.handles[index], self.headers[index]
+        if not handle:
+            return
+        size = ctypes.sizeof(WAVEHDR)
+        if self.prepared[index]:
+            if now <= self.ends[index]:
+                _winmm.waveOutReset(handle)  # every voice is busy: cut off the oldest
+            if _winmm.waveOutUnprepareHeader(handle, ctypes.byref(header), size) == WAVERR_STILLPLAYING:
+                _winmm.waveOutReset(handle)
+                if _winmm.waveOutUnprepareHeader(handle, ctypes.byref(header), size):
+                    return  # still busy: skip this sound rather than reuse a buffer Windows is still playing
+            self.prepared[index] = False
+        self.ends[index] = now + sound.seconds + 0.02
+        self.playing[index] = sound  # keeps its memory alive while it plays
+        header.lpData, header.dwBufferLength, header.dwFlags = sound.scaled.ctypes.data, sound.scaled.nbytes, 0
+        self.prepared[index] = _winmm.waveOutPrepareHeader(handle, ctypes.byref(header), size) == 0
+        error = _winmm.waveOutWrite(handle, ctypes.byref(header), size) if self.prepared[index] else -1
+        if error and self.errors < 5:
+            self.errors += 1
+            asmr_log(f"playing on voice {index} failed, error {error}")
+
+    def stop_all(self):
+        with self.lock:
+            for index, handle in enumerate(self.handles):
+                if handle and self.prepared[index]:
+                    _winmm.waveOutReset(handle)
+                    _winmm.waveOutUnprepareHeader(handle, ctypes.byref(self.headers[index]), ctypes.sizeof(WAVEHDR))
+                    self.prepared[index] = False
+
+    def close(self):
+        self.stop_all()
+        with self.lock:
+            handles, self.handles = self.handles, [None] * len(self.handles)
+        for handle in handles:
+            if handle:
+                _winmm.waveOutClose(handle)
+
+
+PackInfo = namedtuple("PackInfo", "folder id name category author description mouse")
+
+
+def _pack_json(folder):
+    try:
+        data = json.loads((folder / "pack.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError, KeyError):  # KeyError: a file missing from the built-in zip
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def scan_packs(mouse):
+    """Every keyboard or mouse pack: the ones MacroEZ comes with, then your own (which win if a name matches).
+    A pack is a folder named "<Category> - <Name>", with an optional pack.json."""
+    kind = "mouse" if mouse else "keyboard"
+    found = {}
+    for root in (ASMR_BUILT_IN / kind, ASMR_MINE / kind.capitalize()):
+        try:
+            folders = sorted((p for p in root.iterdir() if p.is_dir()), key=lambda p: p.name)
+        except (OSError, ValueError):  # no such folder (yet)
+            continue
+        for folder in folders:
+            category, dash, name = folder.name.partition(" - ")
+            if not dash or not category:
+                category, name = "Custom", folder.name
+            meta = _pack_json(folder)
+            text = lambda key, fallback: meta[key] if isinstance(meta.get(key), str) and meta[key] else fallback
+            found[folder.name.lower()] = PackInfo(folder, folder.name, text("name", name), text("category", category),
+                                                  text("author", ""), text("description", ""), mouse)
+    order = MOUSE_CATEGORIES if mouse else KEYBOARD_CATEGORIES
+    return sorted(found.values(), key=lambda p: (order.index(p.category) if p.category in order else 99,
+                                                 p.name.lower()))
+
+
+def resolve_pack(packs, wanted, fallback):
+    """A saved pack's id, even if its folder was renamed to "<Category> - <name>"; else the fallback."""
+    ids = {p.id.lower(): p.id for p in packs}
+    if wanted.lower() in ids:
+        return ids[wanted.lower()]
+    ending = " - " + wanted.lower()
+    return next((p.id for p in packs if p.id.lower().endswith(ending)), fallback)
+
+
+class LoadedPack:
+    """A pack's sounds, so its volume can change all at once."""
+
+    def __init__(self):
+        self.sounds = []
+        self.level = 1.0
+
+    def _own(self, sound):
+        self.sounds.append(sound)
+        return sound
+
+    def _load_all(self, folder, prefix):
+        found = []
+        files = sorted((p for p in folder.iterdir()
+                        if p.name.lower().startswith(prefix) and p.name.lower().endswith(".wav")),
+                       key=lambda p: p.name.upper())
+        for path in files:
+            try:
+                found.append(self._own(Sound(read_wav(path))))
+            except (OSError, ValueError) as problem:
+                asmr_log(f"can't load {path}: {problem}")
+        return found
+
+    def _level(self, reference, folder):
+        """Packs are recorded at very different levels, so each is evened out to the same loudness. A pack.json
+        "level" (like 0.65) makes a pack quieter on purpose."""
+        target = ASMR_LOUDNESS
+        level = _pack_json(folder).get("level")
+        try:
+            target *= float(level) if level is not None else 1.0
+        except (TypeError, ValueError):
+            asmr_log(f"bad level in {folder}")
+        values = [s.loudness() for s in reference if s is not None]
+        if values and sum(values) > 0:
+            self.level = max(0.25, min(5.0, target / (sum(values) / len(values))))
+
+    def set_volume(self, volume):
+        for sound in self.sounds:
+            sound.set_volume(volume * self.level)
+
+    @staticmethod
+    def pick_stable(sounds, key):
+        """The same key always gets the same sound, and neighbouring keys get different ones."""
+        if not sounds:
+            return None
+        return sounds[((((key & 0xFFFFFFFF) * 2654435761) & 0xFFFFFFFF) >> 8) % len(sounds)]
+
+
+class KeyboardPack(LoadedPack):
+    """press*, release*, big* (Enter, Backspace, Shift, Tab, Caps Lock) and space* WAVs, each key always getting
+    the same one, like a real board; or a Mechvibes "multi" pack (config.json mapping key codes to files, with
+    "<code>-up" for releases)."""
+
+    BIG_KEYS = {0x0D, 0x08, 0x09, 0x14, 0x10, 0xA0, 0xA1}
+
+    def __init__(self, folder):
+        super().__init__()
+        self.down_map = self.up_map = None
+        if not self._load_mechvibes(folder):
+            self.press = self._load_all(folder, "press")
+            self.release = self._load_all(folder, "release")
+            self.big = self._load_all(folder, "big")
+            self.space = self._load_all(folder, "space")
+            if not self.press:
+                raise ValueError("no press*.wav files")
+            self.big = self.big or self.press
+            self.space = self.space or self.big
+        self._level(self.press, folder)
+
+    def _load_mechvibes(self, folder):
+        path = folder / "config.json"
+        if not path.is_file():
+            return False
+        config = json.loads(path.read_text(encoding="utf-8-sig"))
+        defines = config.get("defines") if isinstance(config, dict) else None
+        if config.get("key_define_type") != "multi" or not isinstance(defines, dict):
+            raise ValueError("only Mechvibes packs with one file per key work here; convert others with "
+                             "ClickMaster's import_mechvibes.py")
+        self.down_map, self.up_map, by_file = {}, {}, {}
+        for key, file in defines.items():
+            up = key.endswith("-up")
+            try:
+                code = int(key[:-3] if up else key)
+            except ValueError:
+                continue
+            sound = None
+            if isinstance(file, str):
+                if file.lower() not in by_file:
+                    try:
+                        by_file[file.lower()] = self._own(Sound(read_wav(folder / Path(file).name)))
+                    except (OSError, ValueError) as problem:
+                        asmr_log(f"can't load {file}: {problem}")
+                        by_file[file.lower()] = None
+                sound = by_file[file.lower()]
+            if file is None or sound is not None:  # a key mapped to nothing is silent
+                (self.up_map if up else self.down_map)[code] = sound
+        self.press = [s for s in self.down_map.values() if s is not None]
+        if not self.press:
+            raise ValueError("config.json lists no sounds that play")
+        self.release = []
+        return True
+
+    def down(self, vk, code):
+        if self.down_map is not None:
+            return self.down_map[code] if code in self.down_map else self.pick_stable(self.press, code)
+        if vk == 0x20:
+            return self.pick_stable(self.space, code)
+        return self.pick_stable(self.big if vk in self.BIG_KEYS else self.press, code)
+
+    def up(self, vk, code):
+        if self.up_map is not None:
+            return self.up_map.get(code)
+        return self.pick_stable(self.release, code * 31 + 7)
+
+
+class MousePack(LoadedPack):
+    """left/right/middle/side _down* and _up* WAVs plus wheel*. Buttons without sounds borrow the left button's."""
+
+    BUTTONS = ("left", "right", "middle", "side")
+
+    def __init__(self, folder):
+        super().__init__()
+        self.downs = {b: self._load_all(folder, f"{b}_down") for b in self.BUTTONS}
+        self.ups = {b: self._load_all(folder, f"{b}_up") for b in self.BUTTONS}
+        if not self.downs["left"]:
+            raise ValueError("no left_down*.wav files")
+        for button in self.BUTTONS[1:]:
+            if not self.downs[button]:
+                self.downs[button] = self.downs["left"]
+                self.ups[button] = self.ups[button] or self.ups["left"]
+        self.wheel = self._load_all(folder, "wheel")
+        self._level(self.downs["left"], folder)
+
+    @staticmethod
+    def pick(sounds):
+        return random.choice(sounds) if sounds else None
+
+    def down(self, button):
+        return self.pick(self.downs[button])
+
+    def up(self, button):
+        return self.pick(self.ups[button])
+
+
+def load_pack(info, volume):
+    pack = (MousePack if info.mouse else KeyboardPack)(info.folder)
+    pack.set_volume(gain_for(volume))
+    asmr_log(f"{'mouse' if info.mouse else 'keyboard'} pack: {info.id} ({len(pack.sounds)} sounds)")
+    return pack
+
+
+def mechvibes_code(scan, flags):
+    """Mechvibes key codes are libuiohook codes: the scan code, plus 0x0E00 for extended keys (0xE000 for the
+    arrow keys)."""
+    if not flags & 0x01:
+        return scan
+    return (0xE000 if scan in (0x48, 0x4B, 0x4D, 0x50) else 0x0E00) | scan
+
+
+class AsmrEngine:
+    """ClickMaster inside MacroEZ: a sound from the chosen pack for every key press and release, click and scroll
+    notch, in any app (MacroEZ's own clicks and key presses too). InputHub calls it from its hooks."""
+
+    def __init__(self, settings):
+        self.settings = settings  # State.asmr itself, so a change on the page applies straight away
+        self.sync = threading.RLock()
+        self.voices = None  # opened on the first sound
+        self.keyboard = self.mouse = None
+        self.keyboard_id = self.mouse_id = ""
+        self.keys = {}  # virtual key -> when its key-down came (the hook's clock), while held
+        self.buttons = set()
+        self.wheel_total, self.last_wheel, self.last_touchpad = 0, 0, 0.0
+        self.touchpad = None  # InputHub's touchpad reader, while there is one
+
+    @property
+    def active(self):
+        s = self.settings
+        return s["on"] and (s["keyboard_on"] or s["mouse_on"])
+
+    def play(self, sound):
+        if sound is None or IS_MAC:
+            return
+        with self.sync:
+            if self.voices is None:
+                self.voices = VoicePool()
+            self.voices.play(sound)
+
+    def stop_sounds(self):
+        with self.sync:
+            if self.voices:
+                self.voices.stop_all()
+
+    def close(self):
+        with self.sync:
+            if self.voices:
+                self.voices.close()
+                self.voices = None
+
+    def use(self, info, pack):
+        with self.sync:
+            if info.mouse:
+                self.mouse, self.mouse_id = pack, info.id
+            else:
+                self.keyboard, self.keyboard_id = pack, info.id
+
+    def on_key(self, vk, code, down, when):
+        s = self.settings
+        if down:
+            last = self.keys.get(vk)
+            # Holding a key repeats its key-down: only the first makes a sound. Repeats come well under a second
+            # apart, so a longer gap means the release was missed (say, behind the lock screen): a real new press.
+            repeat = last is not None and (when - last) & 0xFFFFFFFF < 1200
+            if not repeat and vk == 0x4D and s["toggle_key"] and key_is_down(0x11) and key_is_down(0x12):
+                return  # Ctrl+Alt+M turns the sounds on and off; that press itself stays quiet
+            self.keys[vk] = when
+            if not repeat and s["on"] and s["keyboard_on"] and self.keyboard:
+                self.play(self.keyboard.down(vk, code))
+        elif self.keys.pop(vk, None) is not None and s["on"] and s["keyboard_on"] and s["release_on"] \
+                and self.keyboard:
+            self.play(self.keyboard.up(vk, code))
+
+    def on_mouse(self, message, info):
+        if message in BUTTON_MESSAGES:
+            button, up = BUTTON_MESSAGES[message]
+            self.on_button(button or "side", not up)
+        elif message == 0x20A:
+            self.on_wheel(ctypes.c_short(info.mouseData >> 16).value, info.time)
+
+    def on_button(self, button, down):
+        if down and button in self.buttons:
+            return  # no second press without a release
+        was_down = button in self.buttons
+        (self.buttons.add if down else self.buttons.discard)(button)
+        s = self.settings
+        if not (s["on"] and s["mouse_on"] and self.mouse):
+            return
+        if down:
+            self.play(self.mouse.down(button))
+        elif was_down and s["release_on"]:
+            self.play(self.mouse.up(button))
+
+    def _wheel_ok(self):
+        s = self.settings
+        return s["on"] and s["mouse_on"] and s["wheel_on"] and self.mouse and self.mouse.wheel
+
+    def on_wheel(self, delta, when):
+        if not self._wheel_ok():
+            return
+        if self.touchpad is not None and self.touchpad.active():
+            return  # Windows' copy of a touchpad scroll, which already ticked
+        sign = lambda n: (n > 0) - (n < 0)
+        if sign(delta) != sign(self.wheel_total):
+            self.wheel_total = 0
+        self.wheel_total += delta  # one tick per notch; high-resolution wheels send smaller steps
+        if abs(self.wheel_total) < WHEEL_NOTCH:
+            return
+        self.wheel_total = int(math.fmod(self.wheel_total, WHEEL_NOTCH))
+        if (when - self.last_wheel) & 0xFFFFFFFF < 12:
+            return  # a free-spinning wheel: don't machine-gun
+        self.last_wheel = when
+        self.play(self.mouse.pick(self.mouse.wheel))
+
+    def on_touchpad_tick(self):
+        """Two fingers slid about one wheel notch on the touchpad."""
+        if not self._wheel_ok():
+            return
+        now = time.monotonic()
+        if now - self.last_touchpad < 0.025:
+            return  # fast flicks: don't machine-gun
+        self.last_touchpad = now
+        self.play(self.mouse.pick(self.mouse.wheel))
+
+
+# Two-finger scrolling on precision touchpads, read through Raw Input.
+WNDPROC = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+
+
+class WNDCLASSW(ctypes.Structure):
+    _fields_ = [("style", wintypes.UINT), ("lpfnWndProc", WNDPROC), ("cbClsExtra", ctypes.c_int),
+                ("cbWndExtra", ctypes.c_int), ("hInstance", wintypes.HINSTANCE), ("hIcon", wintypes.HANDLE),
+                ("hCursor", wintypes.HANDLE), ("hbrBackground", wintypes.HANDLE), ("lpszMenuName", wintypes.LPCWSTR),
+                ("lpszClassName", wintypes.LPCWSTR)]
+
+
+class RAWINPUTDEVICE(ctypes.Structure):
+    _fields_ = [("usUsagePage", wintypes.WORD), ("usUsage", wintypes.WORD), ("dwFlags", wintypes.DWORD),
+                ("hwndTarget", wintypes.HWND)]
+
+
+if not IS_MAC:
+    user32.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    user32.DefWindowProcW.restype = ctypes.c_ssize_t
+    user32.RegisterClassW.argtypes = [ctypes.POINTER(WNDCLASSW)]
+    user32.RegisterClassW.restype = wintypes.WORD
+    user32.CreateWindowExW.argtypes = [wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD,
+                                       ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.HWND,
+                                       wintypes.HANDLE, wintypes.HINSTANCE, ctypes.c_void_p]
+    user32.CreateWindowExW.restype = wintypes.HWND
+    user32.DestroyWindow.argtypes = [wintypes.HWND]
+    user32.RegisterRawInputDevices.argtypes = [ctypes.POINTER(RAWINPUTDEVICE), wintypes.UINT, wintypes.UINT]
+    user32.GetRawInputData.argtypes = [ctypes.c_void_p, wintypes.UINT, ctypes.c_void_p, ctypes.POINTER(wintypes.UINT),
+                                       wintypes.UINT]
+    user32.GetRawInputData.restype = wintypes.UINT
+    user32.GetRawInputDeviceInfoW.argtypes = [ctypes.c_void_p, wintypes.UINT, ctypes.c_void_p,
+                                              ctypes.POINTER(wintypes.UINT)]
+    user32.GetRawInputDeviceInfoW.restype = wintypes.UINT
+    user32.SetTimer.argtypes = [wintypes.HWND, ULONG_PTR, wintypes.UINT, ctypes.c_void_p]
+    user32.SetTimer.restype = ULONG_PTR
+    user32.PeekMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT,
+                                    wintypes.UINT]
+    user32.TranslateMessage.argtypes = [ctypes.POINTER(wintypes.MSG)]
+    user32.DispatchMessageW.argtypes = [ctypes.POINTER(wintypes.MSG)]
+    user32.DispatchMessageW.restype = ctypes.c_ssize_t
+    kernel32.K32EnumProcesses.argtypes = [ctypes.POINTER(wintypes.DWORD), wintypes.DWORD,
+                                          ctypes.POINTER(wintypes.DWORD)]
+try:
+    _hid = ctypes.WinDLL("hid")
+    _hid.HidP_GetCaps.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    _hid.HidP_GetValueCaps.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.POINTER(ctypes.c_ushort), ctypes.c_void_p]
+    _hid.HidP_GetUsageValue.argtypes = [ctypes.c_int, ctypes.c_ushort, ctypes.c_ushort, ctypes.c_ushort,
+                                        ctypes.POINTER(ctypes.c_ulong), ctypes.c_void_p, ctypes.c_char_p,
+                                        ctypes.c_ulong]
+    _hid.HidP_GetUsages.argtypes = [ctypes.c_int, ctypes.c_ushort, ctypes.c_ushort, ctypes.POINTER(ctypes.c_ushort),
+                                    ctypes.POINTER(ctypes.c_ulong), ctypes.c_void_p, ctypes.c_char_p, ctypes.c_ulong]
+    for _name in ("HidP_GetCaps", "HidP_GetValueCaps", "HidP_GetUsageValue", "HidP_GetUsages"):
+        getattr(_hid, _name).restype = ctypes.c_long
+except (OSError, AttributeError):
+    _hid = None
+HIDP_OK = 0x00110000
+_touchpad_readers = {}  # window -> its TouchpadScroll
+
+
+def _touchpad_window_proc(hwnd, message, wparam, lparam):
+    if message == 0x00FF:  # WM_INPUT
+        reader = _touchpad_readers.get(hwnd)
+        if reader is not None:
+            try:
+                reader.on_input(lparam)
+            except Exception as problem:
+                asmr_log(f"touchpad: {problem}")
+    return user32.DefWindowProcW(hwnd, message, wparam, lparam)
+
+
+_TOUCHPAD_PROC = WNDPROC(_touchpad_window_proc)  # one for good: the window class keeps pointing at it
+TouchpadDevice = namedtuple("TouchpadDevice", "preparsed fingers y_min y_max")
+
+
+class TouchpadScroll:
+    """Two-finger scrolling on a precision touchpad. Most apps get it as a gesture, not a wheel turn, so the mouse
+    hook never sees it: this reads the touchpad's own reports through Raw Input (even while other apps are in
+    front) and turns two fingers sliding up or down into wheel ticks. It lives on InputHub's thread: Windows only
+    delivered background touchpad input while it shared a thread with the mouse hook."""
+
+    HEADER = 24 if ctypes.sizeof(ctypes.c_void_p) == 8 else 16  # RAWINPUTHEADER
+    registered = False
+
+    def __init__(self, tick):
+        self.tick = tick
+        self.devices, self.contacts = {}, {}
+        self.last_average, self.total, self.last_two, self.ever_two = None, 0.0, 0.0, False
+        self.buffer = ctypes.create_string_buffer(256)
+        self.usages = (ctypes.c_ushort * 16)()
+        if _hid is None:
+            raise OSError("hid.dll isn't there")
+        module = kernel32.GetModuleHandleW(None)
+        if not TouchpadScroll.registered:
+            window_class = WNDCLASSW(lpfnWndProc=_TOUCHPAD_PROC, hInstance=module, lpszClassName="MacroEZTouchpad")
+            TouchpadScroll.registered = bool(user32.RegisterClassW(ctypes.byref(window_class)))
+        self.window = user32.CreateWindowExW(0, "MacroEZTouchpad", "MacroEZ touchpad", 0, 0, 0, 0, 0, None, None,
+                                             module, None)
+        if not self.window:
+            raise OSError(f"no window for touchpad input (error {ctypes.get_last_error()})")
+        _touchpad_readers[self.window] = self
+        device = RAWINPUTDEVICE(0x0D, 0x05, 0x100, self.window)  # digitizer touchpad, RIDEV_INPUTSINK
+        ok = user32.RegisterRawInputDevices(ctypes.byref(device), 1, ctypes.sizeof(RAWINPUTDEVICE))
+        asmr_log("touchpad raw input: " + ("ok" if ok else f"FAILED, error {ctypes.get_last_error()}"))
+
+    def active(self):
+        """True while two fingers are on the touchpad (or were a moment ago): wheel turns Windows makes from the
+        same slide are ignored then, or every tick would play twice."""
+        return self.ever_two and time.monotonic() - self.last_two < 0.25
+
+    def close(self):
+        user32.RegisterRawInputDevices(ctypes.byref(RAWINPUTDEVICE(0x0D, 0x05, 0x01, None)), 1,
+                                       ctypes.sizeof(RAWINPUTDEVICE))  # RIDEV_REMOVE
+        _touchpad_readers.pop(self.window, None)
+        user32.DestroyWindow(self.window)
+
+    def on_input(self, handle):
+        size = wintypes.UINT(0)
+        user32.GetRawInputData(handle, 0x10000003, None, ctypes.byref(size), self.HEADER)  # RID_INPUT
+        if not size.value:
+            return
+        if size.value > len(self.buffer):
+            self.buffer = ctypes.create_string_buffer(size.value)
+        if user32.GetRawInputData(handle, 0x10000003, self.buffer, ctypes.byref(size), self.HEADER) != size.value:
+            return
+        raw = self.buffer.raw[:size.value]
+        if struct.unpack_from("<I", raw, 0)[0] != 2:  # RIM_TYPEHID
+            return
+        device = struct.unpack_from("<Q" if self.HEADER == 24 else "<I", raw, 8)[0]
+        report_size, count = struct.unpack_from("<II", raw, self.HEADER)
+        found = self._device(device)
+        if found is None:
+            return
+        for index in range(count):
+            start = self.HEADER + 8 + index * report_size
+            self._report(found, raw[start:start + report_size])
+
+    def _device(self, handle):
+        if handle in self.devices:
+            return self.devices[handle]
+        self.devices[handle] = None  # failures are remembered too
+        size = wintypes.UINT(0)
+        user32.GetRawInputDeviceInfoW(handle, 0x20000005, None, ctypes.byref(size))  # RIDI_PREPARSEDDATA
+        if not size.value:
+            return None
+        preparsed = ctypes.create_string_buffer(size.value)  # kept for as long as the reader is
+        if user32.GetRawInputDeviceInfoW(handle, 0x20000005, preparsed, ctypes.byref(size)) != size.value:
+            return None
+        caps = ctypes.create_string_buffer(64)
+        if _hid.HidP_GetCaps(preparsed, caps) != HIDP_OK:
+            return None
+        value_count = ctypes.c_ushort(struct.unpack_from("<H", caps.raw, 48)[0])  # NumberInputValueCaps
+        value_caps = ctypes.create_string_buffer(max(1, value_count.value) * 72)
+        if _hid.HidP_GetValueCaps(0, value_caps, ctypes.byref(value_count), preparsed) != HIDP_OK:
+            return None
+        fingers, y_min, y_max, data = [], 0, 0, value_caps.raw
+        for index in range(value_count.value):
+            offset = index * 72
+            page, link, usage = (struct.unpack_from("<H", data, offset + at)[0] for at in (0, 6, 56))
+            if page == 0x01 and usage == 0x31:  # a finger's Y position
+                fingers.append(link)
+                y_min, y_max = struct.unpack_from("<ii", data, offset + 40)
+        if not fingers or y_max <= y_min:
+            return None
+        asmr_log(f"touchpad found: {len(fingers)} finger slots, Y range {y_min}..{y_max}")
+        self.devices[handle] = TouchpadDevice(preparsed, fingers, y_min, y_max)
+        return self.devices[handle]
+
+    def _report(self, found, report):
+        now, value, length = time.monotonic(), ctypes.c_ulong(), len(report)
+        for link in found.fingers:
+            if _hid.HidP_GetUsageValue(0, 0x01, link, 0x31, ctypes.byref(value), found.preparsed, report,
+                                       length) != HIDP_OK:
+                continue
+            y = value.value
+            contact = link
+            if _hid.HidP_GetUsageValue(0, 0x0D, link, 0x51, ctypes.byref(value), found.preparsed, report,
+                                       length) == HIDP_OK:
+                contact = value.value
+            many = ctypes.c_ulong(len(self.usages))
+            touching = _hid.HidP_GetUsages(0, 0x0D, link, self.usages, ctypes.byref(many), found.preparsed, report,
+                                           length) == HIDP_OK and 0x42 in self.usages[:many.value]  # tip switch
+            self.contacts[contact] = (y, touching, now)
+        for contact in [c for c, (_y, touching, seen) in self.contacts.items() if not touching or now - seen > 0.12]:
+            del self.contacts[contact]  # lifted or stale fingers
+        if len(self.contacts) != 2:
+            self.last_average, self.total = None, 0.0
+            return
+        self.last_two, self.ever_two = now, True
+        average = sum(y for y, _t, _s in self.contacts.values()) / 2
+        if self.last_average is not None:
+            self.total += average - self.last_average
+            step = (found.y_max - found.y_min) * 0.045  # roughly one wheel notch
+            while abs(self.total) >= step:
+                self.total -= step if self.total > 0 else -step
+                self.tick()
+        self.last_average = average
+
+
+class InputHub:
+    """One keyboard and mouse hook on a thread of its own, shared by the Mouse guard and the ASMR clicker, so the
+    guard decides first and a click it holds back makes no sound. Only runs while one of them is on, and only
+    hooks what they need. Windows quietly drops a hook that answers too slowly, so it puts them back every 30 s."""
+
+    WATCHDOG_MS = 30000
+    WM_REFRESH = 0x8001  # WM_APP + 1: the settings changed
+
+    def __init__(self, guard, asmr):
+        self.guard, self.asmr = guard, asmr
+        self.thread_id = None
+        self.running = False
+        self.ready = threading.Event()
+        self.error = None
+        self.hooks = {}  # 13 (keyboard) / 14 (mouse) -> hook
+        self.touchpad, self.touchpad_failed = None, False
+        self.procs = {13: HOOKPROC(self._on_key), 14: HOOKPROC(self._on_mouse)}  # must stay alive
+
+    def needs(self):
+        sounds, s = self.asmr.active, self.asmr.settings
+        return {13: sounds and s["keyboard_on"], 14: self.guard.active or (sounds and s["mouse_on"]),
+                "touchpad": sounds and s["mouse_on"] and s["wheel_on"]}
+
+    def refresh(self):
+        """Start, stop or rehook to match the settings. OSError if Windows won't allow the hooks."""
+        wanted = self.needs()
+        if not (wanted[13] or wanted[14]):
+            self.stop()
+            return
+        if IS_MAC:
+            raise OSError("The Mouse guard and the ASMR clicker only work on Windows for now.")
+        if self.running:
+            user32.PostThreadMessageW(self.thread_id, self.WM_REFRESH, 0, 0)
+            return
+        self.ready.clear()
+        self.error, self.running = None, True
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+        self.ready.wait(2)
+        if self.error:
+            self.running = False
+            raise OSError(self.error)
+
+    def stop(self):
+        if self.running and self.thread_id:
+            user32.PostThreadMessageW(self.thread_id, 0x0012, 0, 0)  # WM_QUIT ends the hook thread
+        self.running = False
+        thread = getattr(self, "thread", None)
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(1.0)  # its hooks are gone before a new thread can start
+
+    def _hook(self, fresh=False):
+        """Hook what's needed now. fresh: hook again anyway (new first, then the old one goes)."""
+        wanted, problem = self.needs(), ""
+        module = kernel32.GetModuleHandleW(None)
+        for kind in (13, 14):
+            old = self.hooks.get(kind)
+            if wanted[kind] and (fresh or not old):
+                new = user32.SetWindowsHookExW(kind, ctypes.cast(self.procs[kind], ctypes.c_void_p), module, 0)
+                if new:
+                    self.hooks[kind] = new
+                    if old:
+                        user32.UnhookWindowsHookEx(old)
+                elif not old:
+                    problem = (f"Windows didn't let MacroEZ watch the {'keyboard' if kind == 13 else 'mouse'} "
+                               f"(error {ctypes.get_last_error()}).")
+            elif not wanted[kind] and old:
+                user32.UnhookWindowsHookEx(self.hooks.pop(kind))
+        if wanted["touchpad"] and self.touchpad is None and not self.touchpad_failed:
+            try:
+                self.touchpad = TouchpadScroll(self.asmr.on_touchpad_tick)
+            except Exception as error:
+                self.touchpad_failed = True
+                asmr_log(f"touchpad: {error}")
+        elif not wanted["touchpad"] and self.touchpad is not None:
+            self.touchpad.close()
+            self.touchpad = None
+        self.asmr.touchpad = self.touchpad
+        return problem
+
+    def _run(self):
+        self.thread_id = kernel32.GetCurrentThreadId()
+        message = wintypes.MSG()
+        user32.PeekMessageW(ctypes.byref(message), None, 0, 0, 0)  # this thread's message queue, made now
+        self.error = self._hook(fresh=True) or None
+        asmr_log(f"hooks: keyboard {'on' if self.hooks.get(13) else 'off'}, mouse {'on' if self.hooks.get(14) else 'off'}"
+                 + (f" ({self.error})" if self.error else ""))
+        if not self.error:
+            user32.SetTimer(None, 0, self.WATCHDOG_MS, None)
+        self.ready.set()
+        while not self.error and user32.GetMessageW(ctypes.byref(message), None, 0, 0) > 0:
+            if message.message == 0x0113 and not message.hWnd:  # WM_TIMER: the watchdog
+                self._hook(fresh=True)
+            elif message.message == self.WM_REFRESH:
+                problem = self._hook()
+                if problem:
+                    asmr_log(problem)
+            else:
+                user32.TranslateMessage(ctypes.byref(message))
+                user32.DispatchMessageW(ctypes.byref(message))
+        for kind in list(self.hooks):
+            user32.UnhookWindowsHookEx(self.hooks.pop(kind))
+        if self.touchpad is not None:
+            self.touchpad.close()
+            self.touchpad = self.asmr.touchpad = None
+
+    def _on_key(self, code, message, data):
+        try:
+            if code == 0 and message in KEY_MESSAGES and self.asmr.active:
+                info = ctypes.cast(data, ctypes.POINTER(KBDLLHOOKSTRUCT)).contents
+                self.asmr.on_key(info.vkCode & 0xFF, mechvibes_code(info.scanCode, info.flags),
+                                 not KEY_MESSAGES[message], info.time)
+        except Exception:
+            pass
+        return user32.CallNextHookEx(None, code, message, data)
+
+    def _on_mouse(self, code, message, data):
+        try:
+            if code == 0 and message != 0x200:  # skip plain moves quickly: they come constantly
+                info = ctypes.cast(data, ctypes.POINTER(MSLLHOOKSTRUCT)).contents
+                if self.guard.active and self.guard.on_mouse(message, info):
+                    return 1
+                if self.asmr.active:
+                    self.asmr.on_mouse(message, info)
+        except Exception:
+            pass
+        return user32.CallNextHookEx(None, code, message, data)
+
+
+def exe_running(name):
+    """Whether a program with this .exe name is running."""
+    if IS_MAC:
+        return False
+    pids, used = (wintypes.DWORD * 4096)(), wintypes.DWORD()
+    if not kernel32.K32EnumProcesses(pids, ctypes.sizeof(pids), ctypes.byref(used)):
+        return False
+    return any(pid and process_exe(pid).lower() == name.lower() for pid in pids[:used.value // 4])
+
+
 MOVE_LEAD = 0.08  # how long move_to takes before a button goes down
 DRAG_TOLERANCE = 3  # pixels a button may move while held and still count as a plain click
 SCROLL_BURST = 0.25  # wheel turns closer together than this, in one direction, become one scroll step
@@ -1243,6 +2378,7 @@ DEFAULT_SETTINGS = {
 DEFAULT_PROFILE = "Default"
 MODES = ("image", "classic", "hybrid", "reaction", "autoclick")
 SIMPLE_HIDDEN = {"hybrid", "reaction", "profiles"}  # what Simple mode hides
+WINDOWS_ONLY_PAGES = {"guard", "asmr"}  # need Windows mouse hooks and sound, so a Mac doesn't show them
 DEFAULT_PREFS = {"simple": False, "asked_simple": False, "snip_shape": "box"}  # app-wide, shared by every profile
 ANY_APP = "Any app"
 
@@ -1321,10 +2457,15 @@ class State:
         self.prefs = dict(DEFAULT_PREFS)  # app-wide choices like Simple mode
         self.active_profile = DEFAULT_PROFILE
         self.profiles = {}  # every saved macro except the one loaded right now
+        self.guard = clean_guard(None)  # Mouse guard and ASMR clicker: app-wide, shared by every profile
+        self.asmr = clean_asmr(clickmaster_settings())  # starts out like the ClickMaster app, if it was used
         try:
             raw = json.loads(CONFIG.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return
+        self.guard = clean_guard(raw.get("guard"))
+        if isinstance(raw.get("asmr"), dict):
+            self.asmr = clean_asmr(raw["asmr"])
         prefs = raw.get("app")
         if isinstance(prefs, dict):
             self.prefs.update({k: bool(v) for k, v in prefs.items() if k in DEFAULT_PREFS and k != "snip_shape"})
@@ -1436,6 +2577,7 @@ class State:
             [], [], [], [], [], []
         copy_.settings = copy.deepcopy(DEFAULT_SETTINGS)
         copy_.hotkeys, copy_.active_profile, copy_.profiles = self.hotkeys, name, {}
+        copy_.guard, copy_.asmr, copy_.prefs = self.guard, self.asmr, self.prefs
         copy_._load(copy.deepcopy(self.profiles[name]))
         return copy_
 
@@ -1448,7 +2590,7 @@ class State:
 
     def save(self):
         data = {"active_profile": self.active_profile, "hotkeys": self.hotkeys, "app": self.prefs,
-                **self._snapshot(),
+                "guard": self.guard, "asmr": self.asmr, **self._snapshot(),
                 "profiles": self.profiles}
         temp = CONFIG.with_suffix(".tmp")
         temp.write_text(json.dumps(data, indent=2), encoding="utf-8")
@@ -2185,6 +3327,10 @@ MODE_INFO = {  # title, icon (Segoe Fluent Icons), what it does
                                            "shows up."),
     "swaps": ("Key swaps", "\ue895", "Make one key or mouse button press another, like Mouse 5 as Numpad 2, "
                                       "only in the app you pick."),
+    "guard": ("Mouse guard", "\uea18", "The scroll wheel needs a few turns to scroll once, and buttons need a short "
+                                      "hold to click, so bumps and slips do nothing."),
+    "asmr": ("ASMR clicker", "\ue767", "Satisfying keyboard and mouse sounds for every key press, click and scroll, "
+                                      "in any app. All of ClickMaster's packs, built in."),
     "presets": ("Presets", "\ue8f1", "Ready-made macros shared by other people. Preview one, add it as a profile, "
                                      "and share your own."),
     "profiles": ("Profiles", "\ue716", "Run several profiles at once. Give each one its own key, then press it "
@@ -3539,10 +4685,17 @@ class App:
         self.root.configure(bg=BG)
         self.swap_rules = SwapRules()
         self.swapper = KeySwapper(self.swap_rules)
+        self.guard = MouseGuard()
+        self.asmr = AsmrEngine(self.state.asmr)
+        self.input_hub = InputHub(self.guard, self.asmr)
         self._load_logo()
         self._style()
         self._build()
         self._apply_swaps(quiet=True)
+        self._apply_guard(quiet=True)  # starts the hook the Mouse guard and the ASMR clicker share, if either is on
+        self.real_keys = RealKeys()
+        if not IS_MAC:
+            self.real_keys.start()
         threading.Thread(target=self._hotkey_loop, daemon=True).start()
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.bind_all("<MouseWheel>", wheel_scroll, add="+")
@@ -3675,6 +4828,13 @@ class App:
         style.layout("Chip.TLabel", [("Chip.bg", {"sticky": "nsew", "children": [
             ("Label.padding", {"sticky": "nsew", "children": [("Label.label", {"sticky": "nsew"})]})]})])
         style.configure("Chip.TLabel", background=CHIP, foreground=GLASS, font=(f, 9, "bold"), padding=(8, 1))
+        self._image_element(style, "ChipButton.bg", 12, [("", (FIELD, PANEL)), ("selected", (CHIP, PANEL)),
+                                                         ("active", (RAISED, PANEL))], size=(160, 30))
+        style.layout("Chip.TRadiobutton", [("ChipButton.bg", {"sticky": "nsew", "children": [
+            ("Radiobutton.padding", {"sticky": "nsew", "children": [("Radiobutton.label", {"sticky": "nsew"})]})]})])
+        style.configure("Chip.TRadiobutton", background=PANEL, foreground=MUTED, font=(f, 9, "bold"), padding=(12, 4),
+                        anchor="center")
+        style.map("Chip.TRadiobutton", foreground=[("selected", GLASS), ("active", TEXT)], background=[("active", PANEL)])
 
         # buttons
         buttons = {
@@ -3807,6 +4967,8 @@ class App:
         self._build_reaction_page(self.pages["reaction"])
         self._build_autoclick_page(self.pages["autoclick"])
         self._build_swaps_page(self.pages["swaps"])
+        self._build_guard_page(self.pages["guard"])
+        self._build_asmr_page(self.pages["asmr"])
         self._build_settings(self.pages["settings"])
         self._build_profiles_page(self.pages["profiles"])
         self._build_presets_page(self.pages["presets"])
@@ -3869,7 +5031,7 @@ class App:
         for widget, _options, _name in self.nav_order:
             widget.pack_forget()
         for widget, options, name in self.nav_order:
-            if not (simple and name in SIMPLE_HIDDEN):
+            if not (simple and name in SIMPLE_HIDDEN) and not (IS_MAC and name in WINDOWS_ONLY_PAGES):
                 widget.pack(**options)
 
     def _build_sidebar(self):
@@ -4014,9 +5176,9 @@ class App:
             return ANY_APP
         return f"{exe}  \u00b7  {title[:34]}" if title else exe
 
-    def _app_choices(self, mode):
+    def _app_choices(self, mode, current=None):
         """Any app, the app already picked, then every app with a window open right now."""
-        current = run_in(self.state.settings, mode)
+        current = run_in(self.state.settings, mode) if current is None else current
         apps = open_apps()
         choices = [ANY_APP]
         if current and current.lower() not in {a.lower() for a in apps}:
@@ -5024,6 +6186,664 @@ class App:
             pairs = ", ".join(f"{swap_label(w['from'])} → {swap_label(w['to'])}" for w in usable)
             self.log(f"Key swaps on in {run_in(s, 'swaps') or 'any app'}: {pairs}.")
 
+    def _refresh_hub(self):
+        """Start, stop or rehook the Mouse guard and ASMR clicker's hook to match their settings."""
+        try:
+            self.input_hub.refresh()
+        except OSError as problem:
+            self.log(str(problem))
+            return False
+        return True
+
+    @staticmethod
+    def _narrow(box):
+        """A side card's hint starts narrow, so the side column stays narrow and the page's main card gets the room."""
+        for label in box.grid_slaves(row=1):
+            label.configure(wraplength=300)
+
+    # ---- Mouse guard
+    def _build_guard_page(self, page):
+        g = self.state.guard
+        page.columnconfigure(0, weight=1)
+        page.columnconfigure(1, minsize=340)
+        page.rowconfigure(0, weight=1)
+        main = card(page, "Mouse guard", "Stops stray scrolls and clicks. Turn on either half; MacroEZ's own clicks "
+                                         "and scrolls, and MacroEZ itself, are never held back.")
+        main.grid(row=0, column=0, sticky="new")
+        main.columnconfigure(0, weight=0)  # labels keep their width; the boxes take what's left
+        main.columnconfigure(1, weight=1)
+        self.v_guard = {"scroll_on": tk.BooleanVar(value=g["scroll_on"]),
+                        "scroll_turns": tk.StringVar(value=str(g["scroll_turns"])),
+                        "click_on": tk.BooleanVar(value=g["click_on"]),
+                        "click_ms": tk.StringVar(value=str(g["click_ms"]))}
+        self.v_guard_buttons = {b: tk.BooleanVar(value=b in g["buttons"]) for b in GUARD_BUTTONS}
+
+        ttk.Checkbutton(main, text="Slow down the scroll wheel", variable=self.v_guard["scroll_on"],
+                        command=lambda: self._guard_changed(True)).grid(row=2, column=0, columnspan=2, sticky="w")
+        self._field(main, 3, "Wheel turns per scroll", lambda p: ttk.Spinbox(
+            p, from_=GUARD_TURNS[0], to=GUARD_TURNS[1], increment=1, textvariable=self.v_guard["scroll_turns"]))
+        self.guard_scroll_hint = ttk.Label(main, style="Muted.TLabel", wraplength=520, justify="left")
+        self.guard_scroll_hint.grid(row=4, column=0, columnspan=2, sticky="w", pady=(2, 0))
+
+        ttk.Checkbutton(main, text="Hold to click", variable=self.v_guard["click_on"],
+                        command=lambda: self._guard_changed(True)).grid(row=5, column=0, columnspan=2, sticky="w",
+                                                                         pady=(22, 0))
+        self._field(main, 6, "Hold for (ms)", lambda p: ttk.Spinbox(
+            p, from_=GUARD_HOLD_MS[0], to=GUARD_HOLD_MS[1], increment=10, textvariable=self.v_guard["click_ms"]))
+        ttk.Label(main, text="Buttons").grid(row=7, column=0, sticky="nw", pady=(8, 4), padx=(0, 12))
+        buttons = ttk.Frame(main, style="Inner.TFrame")
+        buttons.grid(row=7, column=1, sticky="ew", pady=4)
+        for index, button in enumerate(GUARD_BUTTONS):
+            ttk.Checkbutton(buttons, text=MOUSE_TITLE[button], variable=self.v_guard_buttons[button],
+                            command=lambda: self._guard_changed(True)).grid(row=index // 3, column=index % 3,
+                                                                             sticky="w", padx=(0, 18), pady=2)
+        self.guard_click_hint = ttk.Label(main, style="Muted.TLabel", wraplength=520, justify="left")
+        self.guard_click_hint.grid(row=8, column=0, columnspan=2, sticky="w", pady=(2, 0))
+        self.v_guard_live = tk.StringVar()
+        ttk.Label(main, textvariable=self.v_guard_live, style="Chip.TLabel").grid(row=9, column=0, columnspan=2,
+                                                                                  sticky="w", pady=(20, 0))
+        main.bind("<Configure>", lambda e: [label.configure(wraplength=max(e.width - 40, 200))
+                                            for label in (self.guard_scroll_hint, self.guard_click_hint)], add="+")
+        for key in ("scroll_turns", "click_ms"):
+            self.v_guard[key].trace_add("write", lambda *_a: self._guard_changed())
+
+        area = ScrollArea(page, BG)
+        area.grid(row=0, column=1, sticky="nsew", padx=(18, 0))
+        side = area.inner
+        side.columnconfigure(0, weight=1)
+        where = card(side, padding=(16, 12))
+        where.grid(row=0, column=0, sticky="ew")
+        where.columnconfigure(1, weight=1)
+        ttk.Label(where, text="Runs in", style="Section.TLabel").grid(row=0, column=0, sticky="w", padx=(0, 12))
+        self.v_guard_run = tk.StringVar(value=self._app_label(g["run_in"]))
+        combo = ttk.Combobox(where, textvariable=self.v_guard_run, state="readonly", postcommand=lambda: combo.configure(
+            values=self._app_choices(None, current=self.state.guard["run_in"])))
+        combo.grid(row=0, column=1, sticky="ew")
+        combo.bind("<<ComboboxSelected>>", lambda _e: self._guard_app_chosen())
+        combo.bind("<MouseWheel>", lambda _e: "break")
+        ttk.Label(where, text="It only holds back scrolls and clicks while this app is in front. Pick your game to "
+                              "leave every other app alone.", style="Muted.TLabel", wraplength=300,
+                  justify="left").grid(row=1, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        tips = card(side, "Good to know", "A drag starts once the button goes down, so it waits for the hold too. "
+                                          "A double-click needs two holds. Touchpad taps are quick, so with Left held "
+                                          "back, press the touchpad down instead of tapping. Buttons MacroEZ uses as "
+                                          "hotkeys or key swaps are left alone. It keeps working while a macro runs, "
+                                          "and stops the moment you switch it off.")
+        tips.grid(row=1, column=0, sticky="ew", pady=(16, 0))
+        self._narrow(tips)
+        self._show_guard()
+
+    def _show_guard(self):
+        g = self.state.guard
+        turns, ms = g["scroll_turns"], g["click_ms"]
+        self.guard_scroll_hint.configure(
+            text=f"Turn the wheel {turns} notches and the app scrolls once. Turns that don't add up within a second "
+                 "are forgotten, so a single bump does nothing.")
+        self.guard_click_hint.configure(
+            text=f"A quick tap does nothing. Hold a button for {ms} ms and it clicks, then stays held until you let "
+                 "go." if g["buttons"] else "Pick at least one button to hold back.")
+        self._show_guard_live()
+
+    def _show_guard_live(self):
+        held = self.guard.held_back
+        scrolls, clicks = held["scroll"], held["click"]
+        text = (f"Held back since MacroEZ opened: {scrolls} wheel turn{'s' if scrolls != 1 else ''}, {clicks} quick "
+                f"click{'s' if clicks != 1 else ''}")
+        if self.v_guard_live.get() != text:
+            self.v_guard_live.set(text)
+
+    def _guard_text(self):
+        g = self.state.guard
+        parts = []
+        if g["scroll_on"]:
+            parts.append(f"a scroll takes {g['scroll_turns']} wheel turns")
+        if g["click_on"] and g["buttons"]:
+            names = [MOUSE_TITLE[b] for b in g["buttons"]]
+            names = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+            parts.append(f"{names} click after a {g['click_ms']} ms hold")
+        if not parts:
+            return "Mouse guard is off."
+        return f"Mouse guard on in {g['run_in'] or 'any app'}: " + ", and ".join(parts) + "."
+
+    def _guard_changed(self, toggled=False):
+        """Something on the Mouse guard page changed; toggled is true for the switches, which also say so."""
+        g = self.state.guard
+        g["scroll_on"] = bool(self.v_guard["scroll_on"].get())
+        g["click_on"] = bool(self.v_guard["click_on"].get())
+        g["scroll_turns"] = _whole(self.v_guard["scroll_turns"].get(), *GUARD_TURNS, g["scroll_turns"])
+        g["click_ms"] = _whole(self.v_guard["click_ms"].get(), *GUARD_HOLD_MS, g["click_ms"])
+        g["buttons"] = [b for b in GUARD_BUTTONS if self.v_guard_buttons[b].get()]
+        self.state.save()
+        self._show_guard()
+        self._apply_guard(quiet=not toggled)
+
+    def _apply_guard(self, quiet=False):
+        g = self.state.guard
+        self.guard.set(g)
+        if not self._refresh_hub() and self.guard.active:
+            g["scroll_on"] = g["click_on"] = False  # Windows refused: switch it off so the page says so
+            if hasattr(self, "v_guard"):
+                self.v_guard["scroll_on"].set(False)
+                self.v_guard["click_on"].set(False)
+            self.guard.set(g)
+            self.state.save()
+            return
+        if not quiet:
+            if g["click_on"] and not g["buttons"]:
+                self.log("Pick at least one button for Hold to click.")
+            self.log(self._guard_text())
+
+    def _guard_app_chosen(self):
+        label = self.v_guard_run.get()
+        exe = "" if label == ANY_APP else label.split("  ·  ")[0].strip()
+        self.state.guard["run_in"] = exe
+        self.v_guard_run.set(self._app_label(exe))
+        self.state.save()
+        self.guard.set(self.state.guard)
+        self.log(f"Mouse guard now works in {exe or 'any app'}.")
+
+    # ---- ASMR clicker
+    def _build_asmr_page(self, page):
+        a = self.state.asmr
+        page.columnconfigure(0, weight=1)
+        page.columnconfigure(1, minsize=340)
+        page.rowconfigure(0, weight=1)
+        self.asmr_tabs = ttk.Notebook(page)
+        self.asmr_tabs.grid(row=0, column=0, sticky="nsew")
+        self.asmr_packs = {False: [], True: []}  # every pack found, by mouse?
+        self.asmr_view = {}  # mouse? -> the widgets of its tab
+        self.asmr_cache = collections.OrderedDict()  # packs loaded for a preview, by id
+        self.asmr_cache_lock = threading.Lock()
+        self.asmr_demo_jobs = []
+        for mouse in (False, True):
+            self._build_pack_tab(mouse)
+        self._build_credits_tab()
+        self.asmr_tabs.bind("<<NotebookTabChanged>>", lambda _e: self._credits_roll())
+
+        area = ScrollArea(page, BG)
+        area.grid(row=0, column=1, sticky="nsew", padx=(18, 0))
+        side = area.inner
+        side.columnconfigure(0, weight=1)
+        sounds = card(side, "Sounds")
+        sounds.grid(row=0, column=0, sticky="ew")
+        self.v_asmr_on = tk.BooleanVar(value=a["on"])
+        ttk.Checkbutton(sounds, text="Sounds on", variable=self.v_asmr_on, command=self._asmr_switched).grid(
+            row=2, column=0, sticky="w", pady=(6, 0))
+        self.v_asmr_key = tk.BooleanVar(value=a["toggle_key"])
+        ttk.Checkbutton(sounds, text="Ctrl+Alt+M turns them on and off", variable=self.v_asmr_key,
+                        command=self._asmr_key_switched).grid(row=3, column=0, sticky="w", pady=(4, 0))
+        self.v_asmr_now = tk.StringVar()
+        ttk.Label(sounds, textvariable=self.v_asmr_now, style="Muted.TLabel", wraplength=300, justify="left").grid(
+            row=4, column=0, sticky="w", pady=(8, 0))
+        mine = card(side, "Your own packs", "Put a pack folder in one of these, named like \"Creamy - My Board\", "
+                                            "then press Reload. Mechvibes packs with one file per key work too.")
+        mine.grid(row=1, column=0, sticky="ew", pady=(16, 0))
+        self._narrow(mine)
+        bar = ttk.Frame(mine, style="Inner.TFrame")
+        bar.grid(row=2, column=0, sticky="ew")
+        ttk.Button(bar, text="Keyboard packs", command=lambda: self._open_pack_folder(False)).pack(side="left")
+        ttk.Button(bar, text="Mouse packs", command=lambda: self._open_pack_folder(True)).pack(side="left", padx=6)
+        ttk.Button(bar, text="Reload", style="Accent.TButton", command=self._asmr_reload).pack(side="right")
+        tips = card(side, "Good to know", "Sounds play in every app while MacroEZ is open, even minimized, and for "
+                                          "MacroEZ's own clicks and key presses too. Holding a key plays one sound, "
+                                          "not a stream of them. Two-finger touchpad scrolling ticks like a wheel. "
+                                          "Volume past 100% is a boost: louder, but the clicks get a little less "
+                                          "crisp. Turning up Windows is the cleaner way to go louder.")
+        tips.grid(row=2, column=0, sticky="ew", pady=(16, 0))
+        self._narrow(tips)
+        trouble = ttk.Frame(tips, style="Inner.TFrame")
+        trouble.grid(row=2, column=0, sticky="ew")
+        ttk.Label(trouble, text="No sound? The log says what loaded.", style="Muted.TLabel").pack(side="left")
+        ttk.Button(trouble, text="Open log", command=self._open_asmr_log).pack(side="right")
+        self._asmr_reload(quiet=True)
+
+    def _build_pack_tab(self, mouse):
+        a = self.state.asmr
+        kind = "Mouse" if mouse else "Keyboard"
+        tab = card(self.asmr_tabs, kind, "Clicks and scroll ticks, from esports-crisp to library-quiet. Click a pack "
+                                         "to use it, or press ▶ to hear it first." if mouse else
+                   "Pick how your keys sound. Click a pack to use it, or press ▶ to hear it first.")
+        self.asmr_tabs.add(tab, text=kind)
+        tab.rowconfigure(5, weight=1)
+        view = {"tab": tab}
+        on_key, extra_key, extra_text = ("mouse_on", "wheel_on", "Scroll ticks") if mouse else \
+            ("keyboard_on", "release_on", "Key-up sounds")
+        row = ttk.Frame(tab, style="Inner.TFrame")
+        row.grid(row=2, column=0, columnspan=2, sticky="ew")
+        for key, text in ((on_key, f"{kind} sounds"), (extra_key, extra_text)):
+            var = tk.BooleanVar(value=a[key])
+            view[key] = var
+            ttk.Checkbutton(row, text=text, variable=var, command=lambda k=key, v=var: self._asmr_flag(k, v)).pack(
+                side="left" if key == on_key else "right")
+        volume_key = "mouse_volume" if mouse else "keyboard_volume"
+        volume = tk.DoubleVar(value=a[volume_key])
+        shown = tk.StringVar(value=f"{a[volume_key]}%")
+        middle = ttk.Frame(row, style="Inner.TFrame")
+        middle.pack(side="left", expand=True)
+        ttk.Label(middle, text="Volume").pack(side="left", padx=(0, 10))
+        scale = ttk.Scale(middle, from_=0, to=ASMR_MAX_VOLUME, orient="horizontal", length=170, variable=volume,
+                          command=lambda _v: shown.set(f"{round(volume.get())}%"))
+        scale.pack(side="left")
+        ttk.Label(middle, textvariable=shown, width=5).pack(side="left", padx=(10, 0))
+        scale.bind("<ButtonRelease-1>", lambda _e: self._asmr_volume(mouse, round(volume.get())), add="+")
+
+        find = ttk.Frame(tab, style="Inner.TFrame")
+        find.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(14, 0))
+        ttk.Label(find, text="Search").pack(side="left", padx=(0, 10))
+        view["search"] = tk.StringVar()
+        ttk.Entry(find, textvariable=view["search"], width=28).pack(side="left")
+        view["count"] = tk.StringVar()
+        ttk.Label(find, textvariable=view["count"], style="Muted.TLabel").pack(side="left", padx=(12, 0))
+        view["search"].trace_add("write", lambda *_a: self._asmr_show(mouse))
+        view["chips"] = ttk.Frame(tab, style="Inner.TFrame", height=30)
+        view["chips"].grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 10))
+        view["chips"].bind("<Configure>", lambda _e: self._flow_chips(view), add="+")
+        view["chip"] = tk.StringVar(value="All")
+
+        holder = ttk.Frame(tab, style="Inner.TFrame")
+        holder.grid(row=5, column=0, columnspan=2, sticky="nsew")
+        holder.rowconfigure(0, weight=1)
+        holder.columnconfigure(0, weight=1)
+        tree = ttk.Treeview(holder, columns=("play", "name", "about"), show="headings", style="Steps.Treeview",
+                            selectmode="browse")
+        for column, text, width, stretch in (("play", "", 44, False), ("name", "Pack", 190, False),
+                                             ("about", "Sounds like", 300, True)):
+            tree.heading(column, text=text)
+            tree.column(column, width=width, stretch=stretch, anchor="center" if column == "play" else "w")
+        tree.tag_configure("using", foreground=GLASS)
+        tree.grid(row=0, column=0, sticky="nsew")
+        scroll = ttk.Scrollbar(holder, orient="vertical", command=tree.yview)
+        scroll.grid(row=0, column=1, sticky="ns")
+        tree.configure(yscrollcommand=scroll.set)
+        tree.bind("<ButtonRelease-1>", lambda e: self._pack_clicked(mouse, e))
+        tree.bind("<Return>", lambda _e: self._pack_clicked(mouse))
+        view["tree"] = tree
+
+        try_it = tk.Frame(tab, bg=FIELD, height=46)
+        try_it.grid(row=6, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        try_it.grid_propagate(False)
+        try_it.columnconfigure(0, weight=1)
+        if mouse:
+            tk.Label(try_it, text="Try it: click, right-click and scroll in here", bg=FIELD, fg=MUTED,
+                     font=(self.font, 10)).grid(row=0, column=0, sticky="nsew", pady=12)
+        else:
+            box = tk.Entry(try_it, bg=FIELD, fg=TEXT, insertbackground=TEXT, relief="flat", font=(self.font, 11),
+                           highlightthickness=0)
+            box.grid(row=0, column=0, sticky="ew", padx=14, pady=12)
+            hint = tk.Label(try_it, text="Try it: type something here...", bg=FIELD, fg=MUTED, font=(self.font, 11))
+            hint.place(x=14, rely=0.5, anchor="w")
+            hint.bind("<Button-1>", lambda _e: box.focus_set())
+            box.bind("<KeyRelease>", lambda _e: hint.place_forget() if box.get() else hint.place(
+                x=14, rely=0.5, anchor="w"), add="+")
+        self.asmr_view[mouse] = view
+
+    def _asmr_reload(self, quiet=False):
+        """Look for packs again: the ones MacroEZ comes with and your own."""
+        a = self.state.asmr
+        for mouse in (False, True):
+            packs = scan_packs(mouse)
+            self.asmr_packs[mouse] = packs
+            key, fallback = ("mouse_pack", DEFAULT_MOUSE_PACK) if mouse else ("keyboard_pack", DEFAULT_KEYBOARD_PACK)
+            a[key] = resolve_pack(packs, a[key], fallback)
+            view = self.asmr_view[mouse]
+            order = MOUSE_CATEGORIES if mouse else KEYBOARD_CATEGORIES
+            found = [c for c in order if any(p.category == c for p in packs)]
+            found += sorted({p.category for p in packs} - set(found))
+            for chip in view["chips"].winfo_children():
+                chip.destroy()
+            if view["chip"].get() not in found:
+                view["chip"].set("All")
+            for name in ["All", *found]:
+                ttk.Radiobutton(view["chips"], text=name, value=name, variable=view["chip"], style="Chip.TRadiobutton",
+                                command=lambda m=mouse: self._asmr_show(m))
+            view["chips_width"] = None
+            self._flow_chips(view)
+            self._asmr_show(mouse)
+        with self.asmr_cache_lock:
+            self.asmr_cache.clear()
+        if not quiet:
+            self.log(f"Found {len(self.asmr_packs[False])} keyboard and {len(self.asmr_packs[True])} mouse packs.")
+        if a["on"]:
+            self._asmr_load_chosen()
+        self._show_asmr_now()
+
+    @staticmethod
+    def _flow_chips(view):
+        """Lay the category chips out in rows, as many as fit across."""
+        frame = view["chips"]
+        width = frame.winfo_width()
+        if width == view.get("chips_width"):
+            return
+        view["chips_width"] = width
+        width = width if width > 1 else 600
+        x = y = height = 0
+        for chip in frame.winfo_children():
+            w, h = chip.winfo_reqwidth(), chip.winfo_reqheight()
+            if x and x + w > width:
+                x, y = 0, y + h + 6
+            chip.place(x=x, y=y)
+            x += w + 6
+            height = y + h
+        frame.configure(height=max(height, 1))
+
+    def _asmr_show(self, mouse):
+        """Fill a pack list with what the search and the category chip let through."""
+        view, packs = self.asmr_view[mouse], self.asmr_packs[mouse]
+        words, chip = view["search"].get().strip().lower(), view["chip"].get()
+        shown = [p for p in packs if (chip == "All" or p.category == chip) and
+                 (not words or words in f"{p.name} {p.category} {p.description}".lower())]
+        tree = view["tree"]
+        tree.delete(*tree.get_children())
+        using = self.state.asmr["mouse_pack" if mouse else "keyboard_pack"]
+        for pack in shown:
+            about = pack.description or pack.category
+            tree.insert("", "end", iid=pack.id, values=("▶", ("✓  " if pack.id == using else "") + pack.name,
+                                                        f"{pack.category}  ·  {about}"),
+                        tags=("using",) if pack.id == using else ())
+        if tree.exists(using):
+            tree.selection_set(using)
+            tree.see(using)
+        view["count"].set(f"{len(packs)} packs" if len(shown) == len(packs) else f"{len(shown)} of {len(packs)} packs")
+
+    def _pack_info(self, mouse, pack_id):
+        return next((p for p in self.asmr_packs[mouse] if p.id == pack_id), None)
+
+    def _pack_clicked(self, mouse, event=None):
+        tree = self.asmr_view[mouse]["tree"]
+        if event is not None:
+            if tree.identify_region(event.x, event.y) != "cell":
+                return
+            pack_id = tree.identify_row(event.y)
+        else:
+            pack_id = (tree.selection() or ("",))[0]
+        info = self._pack_info(mouse, pack_id)
+        if info is None:
+            return
+        if event is not None and tree.identify_column(event.x) == "#1":
+            self._asmr_preview(info)
+        else:
+            self._asmr_choose(info)
+
+    def _asmr_choose(self, info):
+        a = self.state.asmr
+        key = "mouse_pack" if info.mouse else "keyboard_pack"
+        if a[key] == info.id:
+            return
+        a[key] = info.id
+        self.state.save()
+        self._asmr_show(info.mouse)
+        self._show_asmr_now()
+        self.log(f"{'Mouse' if info.mouse else 'Keyboard'} sounds: {info.name}." +
+                 ("" if a["on"] else " Turn on Sounds on to hear it everywhere."))
+        if a["on"]:
+            self._asmr_load_chosen()
+
+    def _asmr_pack(self, info):
+        """A pack loaded for listening: the one in use, or a cached copy (a handful are kept)."""
+        engine = self.asmr
+        current = (engine.mouse, engine.mouse_id) if info.mouse else (engine.keyboard, engine.keyboard_id)
+        if current[0] is not None and current[1] == info.id:
+            return current[0]
+        key = (info.mouse, info.id)
+        with self.asmr_cache_lock:
+            if key in self.asmr_cache:
+                return self.asmr_cache[key]
+        pack = load_pack(info, self.state.asmr["mouse_volume" if info.mouse else "keyboard_volume"])
+        with self.asmr_cache_lock:
+            self.asmr_cache[key] = pack
+            while len(self.asmr_cache) > 6:
+                self.asmr_cache.popitem(last=False)
+        return pack
+
+    def _asmr_load_chosen(self):
+        """Load the chosen packs that aren't loaded yet, away from the window, then switch to them."""
+        a, engine = self.state.asmr, self.asmr
+        for mouse, key, loaded in ((False, "keyboard_pack", engine.keyboard_id), (True, "mouse_pack", engine.mouse_id)):
+            info = self._pack_info(mouse, a[key])
+            if info is None or info.id == loaded:
+                continue
+
+            def load(info=info):
+                try:
+                    pack = self._asmr_pack(info)
+                except Exception as problem:
+                    asmr_log(f"can't load {info.id}: {problem}")
+                    self.events.put(("log", f"Couldn't load the {info.name} sounds: {problem}"))
+                    return
+                self.events.put(("call", lambda: self._asmr_loaded(info, pack)))
+            threading.Thread(target=load, daemon=True).start()
+
+    def _asmr_loaded(self, info, pack):
+        if self.state.asmr["mouse_pack" if info.mouse else "keyboard_pack"] == info.id:  # still the one picked
+            self.asmr.use(info, pack)
+
+    def _asmr_preview(self, info):
+        """A short demo of a pack: a few typed words, or some clicks and scrolls."""
+        def load():
+            try:
+                pack = self._asmr_pack(info)
+            except Exception as problem:
+                self.events.put(("log", f"Couldn't load the {info.name} sounds: {problem}"))
+                return
+            self.events.put(("call", lambda: self._asmr_demo(pack)))
+        threading.Thread(target=load, daemon=True).start()
+
+    def _asmr_demo(self, pack):
+        for job in self.asmr_demo_jobs:
+            self.root.after_cancel(job)
+        steps = []  # (ms after the one before, sound)
+        if isinstance(pack, KeyboardPack):
+            for index, (vk, code) in enumerate(PREVIEW_TYPING):
+                steps.append((1 if index == 0 else random.randint(25, 80), pack.down(vk, code)))
+                steps.append((random.randint(55, 95), pack.up(vk, code)))
+        else:
+            for index in range(3):
+                steps += [(1 if index == 0 else 170, pack.down("left")), (85, pack.up("left"))]
+            if pack.wheel:
+                steps += [(220 if index == 0 else 45, pack.pick(pack.wheel)) for index in range(5)]
+            steps += [(260, pack.down("right")), (90, pack.up("right"))]
+        moment, self.asmr_demo_jobs = 0, []
+        for gap, sound in steps:
+            moment += gap
+            self.asmr_demo_jobs.append(self.root.after(moment, lambda s=sound: self.asmr.play(s)))
+
+    def _asmr_volume(self, mouse, volume):
+        key = "mouse_volume" if mouse else "keyboard_volume"
+        if self.state.asmr[key] == volume:
+            return
+        self.state.asmr[key] = volume
+        self.state.save()
+        gain = gain_for(volume)
+        packs = [self.asmr.mouse if mouse else self.asmr.keyboard]
+        with self.asmr_cache_lock:
+            packs += [pack for (is_mouse, _id), pack in self.asmr_cache.items() if is_mouse == mouse]
+        for pack in {id(p): p for p in packs if p is not None}.values():
+            pack.set_volume(gain)
+
+    def _asmr_flag(self, key, var):
+        self.state.asmr[key] = bool(var.get())
+        self.state.save()
+        self._refresh_hub()
+        names = {"keyboard_on": "Keyboard sounds", "mouse_on": "Mouse sounds", "wheel_on": "Scroll ticks",
+                 "release_on": "Key-up sounds"}
+        self.log(f"{names[key]} {'on' if var.get() else 'off'}.")
+
+    def _asmr_switched(self, by_key=False):
+        a = self.state.asmr
+        a["on"] = bool(self.v_asmr_on.get())
+        self.state.save()
+        if a["on"]:
+            self._asmr_load_chosen()
+        if not self._refresh_hub() and a["on"]:
+            a["on"] = False
+            self.v_asmr_on.set(False)
+            self.state.save()
+            return
+        self._show_asmr_now()
+        key = " (Ctrl+Alt+M)" if by_key else ""
+        self.log(f"ASMR clicker sounds on{key}." if a["on"] else f"ASMR clicker sounds off{key}.")
+        if a["on"] and exe_running("ClickMaster.exe"):
+            self.log("ClickMaster is open too, so every key would click twice. Quit it from its tray icon "
+                     "(right-click, Quit).")
+
+    def _asmr_key_switched(self):
+        self.state.asmr["toggle_key"] = bool(self.v_asmr_key.get())
+        self.state.save()
+
+    def _show_asmr_now(self):
+        a = self.state.asmr
+        names = [(self._pack_info(m, a[k]) or PackInfo(None, a[k], a[k], "", "", "", m)).name
+                 for m, k in ((False, "keyboard_pack"), (True, "mouse_pack"))]
+        state = "Playing" if a["on"] else "Off. When on, it plays"
+        self.v_asmr_now.set(f"{state} {names[0]} for keys and {names[1]} for the mouse. Change them in the "
+                            "Keyboard and Mouse tabs.")
+
+    def _open_pack_folder(self, mouse):
+        folder = ASMR_MINE / ("Mouse" if mouse else "Keyboard")
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            os.startfile(folder)
+        except (OSError, AttributeError) as problem:
+            self.log(f"Couldn't open {folder}: {problem}")
+
+    def _open_asmr_log(self):
+        if not ASMR_LOG.exists():
+            self.log("Nothing in the ASMR clicker's log yet. Turn the sounds on first.")
+            return
+        try:
+            os.startfile(ASMR_LOG)
+        except (OSError, AttributeError) as problem:
+            self.log(f"Couldn't open {ASMR_LOG}: {problem}")
+
+    # Rolling credits, the way ClickMaster had them: everything by Claude, except the recordings.
+    CREDITS = (
+        ("title", "ASMR clicker"), ("sub", "ClickMaster 2.0, now inside MacroEZ"), ("gap",),
+        ("role", "Directed by", "Claude"), ("role", "Produced by", "Claude"), ("role", "Executive producer", "Claude"),
+        ("gap",),
+        ("role", "Lead programmer", "Claude"), ("role", "Keyboard hook wrangler", "Claude"),
+        ("role", "Mouse hook wrangler", "Claude"), ("role", "Audio engine", "Claude"), ("role", "UI design", "Claude"),
+        ("role", "Moving into MacroEZ", "Claude"), ("gap",),
+        ("role", "Sound design", "Claude"), ("role", "36 keyboard packs", "Claude"), ("role", "21 mouse packs", "Claude"),
+        ("role", "Retiring 427 synthesized packs", "Claude"), ("role", "Listening without ears", "Claude"),
+        ("role", "Spectrum analysis", "Claude"), ("role", "Making the snare drum stop", "Claude"), ("gap",),
+        ("role", "Quality assurance", "Claude"), ("role", "Bug creation", "Claude"), ("role", "Bug fixing", "Claude"),
+        ("role", "Blaming the sandbox", "Claude"), ("gap",),
+        ("role", "Catering", "Claude"), ("role", "Moral support", "Claude"), ("role", "Stunt typist", "Claude"),
+        ("role", "Key grip", "Claude"), ("role", "Best boy", "Claude"), ("gap",),
+        ("head", "Recorded sound packs"), ("role", "NK Cream", "Ryan"),
+        ("role", "Cherry MX Black, Blue, Brown, Red", "Mechvibes"), ("role", "EG Crystal Purple, EG Oreo", "Mechvibes"),
+        ("role", "Topre Purple Hybrid", "Mechvibes"), ("role", "Wooden (mouse)", "MechvibesDX"),
+        ("role", "WhiteFox", "grcekh"), ("role", "Clacky Board", "JayeWilde"),
+        ("note", "Mechvibes and MechvibesDX packs are used under the MIT license."),
+        ("note", "WhiteFox and Clacky Board are CC0 recordings from Freesound.org."), ("gap",),
+        ("head", "Recordings the packs are built from"), ("role", "Switch recordings", "kbsim (Thomas Lai)"),
+        ("role", "Yellow and blue switch typing", "aalorv"), ("role", "Logitech M187 clicks", "designerschoice"),
+        ("role", "Mouse sound effect", "davilca"), ("role", "Old mouse scroll wheel", "pfranzen"),
+        ("role", "Mouse wheel scrolling", "rar2k"),
+        ("note", "kbsim is MIT licensed. aalorv, designerschoice, davilca and pfranzen"),
+        ("note", "are CC BY 4.0, rar2k is CC BY 3.0, all from Freesound.org."), ("gap",),
+        ("note", "Plus CC0 recordings from Freesound.org by"),
+        ("note", "16FPanskaVyskocil_Tom, achinverma, AdrianoAnjos, aliyahb, blwuens,"),
+        ("note", "dansotak, dnewtonjr, dr19, eclectic-kitty, Elias79,"),
+        ("note", "el_boss, escritor1, grcekh, guidofm, JayeWilde,"),
+        ("note", "JL_barrett, joebro10, justamudkip, Katsuhira, khenshom,"),
+        ("note", "kintana24, lartti, loganzsound, ManDaKi, MegaPenguin13,"),
+        ("note", "nvmbky, olehenriksen, PhillipArthurSimmons, rafael45, redpanda69,"),
+        ("note", "Sadiquecat, SmeckoGeck, sonically_sound, SoundBiterSFX, Techrul,"),
+        ("note", "tofu_delivery, valli39, Vladislav_Sazonov, yfjesse, z2cradio,"),
+        ("note", "zrrion."), ("note", "Cut, pitched and EQ'd into packs by Claude."), ("gap",),
+        ("head", "Special thanks"), ("role", "Everyone who ever pressed a key", "Claude"), ("gap",),
+        ("note", "No keyboards were harmed in the making of this app."), ("note", "Several snare drums were, though."),
+        ("gap",), ("gap",), ("title", "Thanks for typing."),
+    )
+
+    def _build_credits_tab(self):
+        tab = card(self.asmr_tabs, padding=0)
+        self.asmr_tabs.add(tab, text="Credits")
+        tab.rowconfigure(0, weight=1)
+        canvas = tk.Canvas(tab, bg=PANEL, highlightthickness=0, bd=0)
+        canvas.grid(row=0, column=0, sticky="nsew", padx=2, pady=12)
+        self.credits = {"canvas": canvas, "tab": tab, "offset": 0.0, "paused": False, "job": None, "fades": ()}
+        canvas.bind("<Configure>", lambda _e: self._credits_draw())
+        canvas.bind("<Enter>", lambda _e: self.credits.update(paused=True))
+        canvas.bind("<Leave>", lambda _e: self.credits.update(paused=False))
+        canvas.bind("<MouseWheel>", self._credits_wheel)
+
+    def _credits_draw(self):
+        """Lay the credits out at the current offset."""
+        c = self.credits
+        canvas = c["canvas"]
+        canvas.delete("all")
+        width, height = max(canvas.winfo_width(), 100), max(canvas.winfo_height(), 100)
+        middle, y = width // 2, height * 0.82 - c["offset"]
+        f = self.font
+        fonts = {"title": (self.display_font, 22, "bold"), "sub": (f, 11), "head": (f, 12, "bold"),
+                 "note": (f, 9, "italic"), "role": (f, 10), "name": (f, 10, "bold")}
+        heights = {"title": 52, "sub": 30, "head": 34, "note": 26, "role": 28, "gap": 28}
+        for line in self.CREDITS:
+            kind = line[0]
+            if kind in ("title", "head"):
+                canvas.create_text(middle, y, text=line[1].upper() if kind == "head" else line[1], fill=GLASS,
+                                   font=fonts[kind], anchor="n", tags="roll")
+            elif kind in ("sub", "note"):
+                canvas.create_text(middle, y, text=line[1], fill=MUTED, font=fonts[kind], anchor="n", tags="roll")
+            elif kind == "role":
+                canvas.create_text(middle - 14, y, text=line[1], fill=MUTED, font=fonts["role"], anchor="ne",
+                                   tags="roll")
+                canvas.create_text(middle + 14, y, text=line[2], fill=TEXT, font=fonts["name"], anchor="nw",
+                                   tags="roll")
+            y += heights[kind]
+        c["end"] = y  # where the last line ends, at this offset
+        fade = 70
+        if not c["fades"] or c["fades"][0].width() != width:
+            colour = tuple(int(PANEL[i:i + 2], 16) for i in (1, 3, 5))
+            ramp = Image.new("RGBA", (width, fade))
+            for row in range(fade):
+                ImageDraw.Draw(ramp).line([(0, row), (width, row)], fill=colour + (round(255 * (1 - row / fade)),))
+            c["fades"] = (ImageTk.PhotoImage(ramp), ImageTk.PhotoImage(ramp.transpose(Image.FLIP_TOP_BOTTOM)))
+        canvas.create_image(0, 0, image=c["fades"][0], anchor="nw")
+        canvas.create_image(0, height, image=c["fades"][1], anchor="sw")
+
+    def _credits_showing(self):
+        return self.page == "asmr" and self.asmr_tabs.select() == str(self.credits["tab"])
+
+    def _credits_roll(self, restart=True):
+        """Start the credits rolling while their tab is open; stop when it isn't."""
+        c = self.credits
+        if c["job"] is not None:
+            self.root.after_cancel(c["job"])
+            c["job"] = None
+        if not self._credits_showing():
+            return
+        if restart:
+            c["offset"] = 0.0
+            self._credits_draw()
+        c["job"] = self.root.after(16, self._credits_tick)
+
+    def _credits_tick(self):
+        c = self.credits
+        c["job"] = None
+        if not self._credits_showing():
+            return
+        if not c["paused"]:
+            self._credits_move(0.6)
+        c["job"] = self.root.after(16, self._credits_tick)
+
+    def _credits_move(self, pixels):
+        c = self.credits
+        if c["offset"] + pixels < 0:
+            pixels = -c["offset"]
+        c["offset"] += pixels
+        c["end"] = c.get("end", 0) - pixels
+        c["canvas"].move("roll", 0, -pixels)
+        if c["end"] < 0:  # all of it has rolled past: start again from just below
+            c["offset"] = -c["canvas"].winfo_height() * 0.25
+            self._credits_draw()
+
+    def _credits_wheel(self, event):
+        self._credits_move(-event.delta * 0.4)
+        return "break"
+
     def _build_settings(self, outer):
         outer.columnconfigure(0, weight=1)
         outer.rowconfigure(0, weight=1)
@@ -5211,11 +7031,16 @@ class App:
             item.set(key == name)
             item.badge.configure(text="●" if key == self.state.settings["mode"] else "")
         title, _, about = MODE_INFO[name]
-        self.title_label.configure(text=title if name in ("settings", "autoclick", "profiles", "presets", "swaps") else
+        self.title_label.configure(text=title if name in ("settings", "autoclick", "profiles", "presets", "swaps",
+                                                          "guard", "asmr") else
                                    f"{title} macro")
         self.subtitle_label.configure(text=about)
         if name == "image":
             self._tab_changed()
+        if name == "asmr":
+            self._credits_roll()
+        if name == "guard":
+            self._show_guard_live()
         self._paint_start()
 
     @property
@@ -6137,18 +7962,36 @@ class App:
 
     def _hotkey_loop(self):
         """Watch the keyboard directly, so hotkeys work even if a game or another app has grabbed them."""
-        was_down = set()
+        was_down, counted, was_combo = set(), {}, False
         while not self.closing:
             try:
                 wanted = self._key_bindings()
             except RuntimeError:  # a setting changed mid-read; try again next time round
                 wanted = {}
+            # the Mouse guard leaves alone any button MacroEZ uses itself
+            self.guard.skip = frozenset(wanted) | (frozenset(self.swap_rules.rules) if self.swapper.running
+                                                   else frozenset())
+            combo = key_is_down(0x4D) and key_is_down(0x11) and key_is_down(0x12)  # Ctrl+Alt+M
+            if combo and not was_combo and self.state.asmr["toggle_key"]:
+                self.events.put(("asmr_toggle", None))
+            was_combo = combo
             now = time.monotonic()
             for name, vk in HOTKEY_KEYS.items():
                 if not vk:
                     continue
+                # A key MacroEZ pressed a moment ago is its own press, not yours, so it's ignored. A real press
+                # always counts, so a macro that keeps pressing its own stop key can still be stopped. The key is
+                # read first: a real press reaches the count before it shows as down, so it's never missed here.
                 down = key_is_down(vk)
-                if down and vk not in was_down and now - _sent_at.get(vk, -1e9) > 0.3:
+                presses = self.real_keys.presses[vk]
+                real = presses != counted.get(vk, presses)
+                counted[vk] = presses
+                # Not while you hold a key that was counted already: once a macro lets go of that same key, your
+                # hold's repeats would look like a brand new press.
+                fresh = down and vk not in was_down and now - _sent_at.get(vk, -1e9) > 0.3 and \
+                    not self.real_keys.held(vk)
+                down = down or real
+                if real or fresh:
                     self.events.put(("keyseen", name))
                     if self._stop_now(vk, wanted.get(vk, ())):
                         was_down.add(vk)
@@ -6218,6 +8061,9 @@ class App:
                     value()
                 elif kind == "keyseen":
                     self.v_key_seen.set(value)
+                elif kind == "asmr_toggle":
+                    self.v_asmr_on.set(not self.state.asmr["on"])
+                    self._asmr_switched(by_key=True)
                 elif kind == "hotkey_up":
                     if self._picking_key():
                         continue
@@ -6290,6 +8136,8 @@ class App:
                     image_list.tree.set(target_id, "score", f"{score:.0%}")
         if self.page == "autoclick":
             self._show_live(running)
+        if self.page == "guard":
+            self._show_guard_live()
         self.pump_count = getattr(self, "pump_count", 0) + 1
         if self.pump_count % 8 == 0:
             self._check_pending_preset()
@@ -6313,6 +8161,9 @@ class App:
     def close(self):
         self.closing = True
         self.swapper.stop()
+        self.input_hub.stop()
+        self.asmr.close()
+        self.real_keys.stop()
         if self.recorder:
             self.recorder.stop()
             self.recorder = None

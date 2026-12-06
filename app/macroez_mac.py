@@ -566,7 +566,7 @@ def attach(app):
         root.after(900, lambda: permissions_window(app, missing))
 
 
-MAC_ICONS = {"image": "▣", "classic": "⌨", "hybrid": "⇄", "reaction": "ϟ", "autoclick": "◉", "swaps": "⇆", "presets": "☰",
+MAC_ICONS = {"image": "▣", "classic": "⌨", "hybrid": "⇄", "reaction": "ϟ", "autoclick": "◉", "swaps": "⇆", "guard": "⛨", "asmr": "♫", "presets": "☰",
              "profiles": "☷", "settings": "⚙"}
 MAC_LABELS = {"Win": "⌘", "Alt": "⌥", "Ctrl": "⌃", "Menu": "Menu", "PrtSc": "F13", "ScrLk": "F14", "Pause": "F15",
               "Ins": "Help", "Backspace": "Delete", "Del": "Del ⌦", "Num": "Clear"}

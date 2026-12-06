@@ -45,7 +45,11 @@ r = app.root
 for page in ("image", "classic", "hybrid", "reaction", "autoclick", "swaps", "presets", "profiles", "settings"):
     app.select_page(page)
     r.update()
-assert len(app.pages) == 9
+assert len(app.pages) == 11
+# the Mouse guard and the ASMR clicker are Windows-only: built, but not in a Mac's sidebar
+for page in gc.WINDOWS_ONLY_PAGES:
+    assert app.nav[page].frame.winfo_manager() == "", page
+assert app.nav["swaps"].frame.winfo_manager() == "pack"
 # key swaps can start and stop the Mac event tap code path without errors (it may need permission here)
 rules = gc.SwapRules(); swapper = gc.KeySwapper(rules)
 assert swapper.__class__ is mac.KeySwapper
