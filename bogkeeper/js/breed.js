@@ -16,7 +16,24 @@ dionaea:{trap:1,pet:1,wid:1,lobe:1,bow:0,view:1},ping:{lw:1,s:1,low:0},heliampho
 const TEETH={tn:19,tl:.30,tw:.020,tj:0,tin:1},EITHER={flute:1,wing:1,low:1,pil:1};
 const GROUP={flava:'sar',leucophylla:'sar',purpurea:'sar'},grp=s=>GROUP[s]||s;
 const AFREE={justina:2,purgreen:2,othello:2};
-const CROSSN={'flava+leucophylla':'Sarracenia × moorei','flava+purpurea':'Sarracenia × catesbaei','leucophylla+purpurea':'Sarracenia × mitchelliana'};
+/* named hybrids: you only ever get these by crossing the two right plants yourself. Keys are the true species of the parents. */
+const GREX={
+ 'flava+leucophylla':{sci:'Sarracenia × moorei',n:'Moore’s pitcher plant',d:'Yellow pitcher × White trumpet. Tall, with a lacy white top over a yellow tube.'},
+ 'flava+purpurea':{sci:'Sarracenia × catesbaei',n:'Catesby’s pitcher plant',d:'Yellow pitcher × Purple pitcher plant. Mid-height, wide-mouthed and veined red.'},
+ 'leucophylla+purpurea':{sci:'Sarracenia × mitchelliana',n:'Mitchell’s pitcher plant',d:'White trumpet × Purple pitcher plant. Short, fat pitchers with a white, red-netted top.'},
+ 'leucophylla+salata':{sci:'Sarracenia × areolata',n:'Areolata',d:'Pale pitcher plant × White trumpet. Pale tubes with a white-windowed top.'},
+ 'rubra+salata':{sci:'Sarracenia × ahlesii',n:'Ahles’ pitcher plant',d:'Pale pitcher plant × Sweet pitcher plant. Slim and coppery.'},
+ 'flava+rubra':{sci:'Sarracenia × popei',n:'Pope’s pitcher plant',d:'Yellow pitcher × Sweet pitcher plant. Slender trumpets flushed red.'},
+ 'purpurea+rubra':{sci:'Sarracenia × chelsonii',n:'Chelsea pitcher plant',d:'Purple pitcher plant × Sweet pitcher plant. Made in a London nursery in the 1880s.'},
+ 'purpurea+salata':{sci:'Sarracenia × exornata',n:'Exornata',d:'Pale pitcher plant × Purple pitcher plant. Low and veined.'},
+ 'nalata+ventricosa':{sci:'Nepenthes × ventrata',n:'Ventrata, remade',d:'Alata × Ventricosa: the same cross that gave the world Ventrata.'},
+ 'ampullaria+ventricosa':{sci:'Nepenthes ‘Lady Luck’',n:'Lady Luck',d:'Ampullaria × Ventricosa. Round, cream and pink pitchers.'},
+ 'ampullaria+rafflesiana':{sci:'Nepenthes × hookeriana',n:'Hooker’s pitcher plant',d:'Ampullaria × Rafflesiana. Grows wild wherever both parents meet.'},
+ 'agnata+moctezumae':{sci:'Pinguicula ‘Aphrodite’',n:'Aphrodite',d:'Agnata × Moctezumae. Long leaves and big pink flowers.'}};
+const TSP={alata:'nalata',ventricosa:'ventricosa',ventred:'ventricosa',porcelain:'ventricosa'},GENUS={ventrata:'Nepenthes',flava:'Sarracenia',leucophylla:'Sarracenia',purpurea:'Sarracenia',ping:'Pinguicula',spatulata:'Drosera',capensis:'Drosera'};
+const tspOf=k=>TSP[k]||(FORMS[k]&&FORMS[k].tsp)||(FORMS[k]?FORMS[k].sp:k);
+const grexOf=(a,b)=>{const x=tspOf(a),y=tspOf(b);return x!==y&&GREX[[x,y].sort().join('+')]?[x,y].sort().join('+'):null};
+function grexFound(k){W.grex=W.grex||{};if(W.grex[k])return;W.grex[k]=W.t;goal('grex');say(null,'A new named hybrid: '+GREX[k].sci+'. You can only get it by crossing those two plants. See Shop, Hybrid book.','good')}
 const tab=(f,n=40)=>Array.from({length:n+1},(_,i)=>+f(i/n).toFixed(4)),untab=T=>t=>{const x=clamp(t)*(T.length-1),i=Math.min(T.length-2,x|0);return lerp(T[i],T[i+1],x-i)};
 const norm=()=>{let s=0;for(let i=0;i<5;i++)s+=Math.random();return(s-2.5)/.645};
 const mixc=(a,b,t)=>'#'+new THREE.Color(a).lerp(new THREE.Color(b),clamp(t)).getHexString();
@@ -77,7 +94,7 @@ function cross(a,b,T){   // T: a planned cross, each trait placed between mother
   for(const k of['leaf','mature','life','cap','digest'])r.o[k]=+lerp(s[k],u[k],t).toFixed(1);if(s.pit)r.o.pit=s.pit;r.o.max=Math.round(lerp(s.max,u.max,t));r.o.low=+lerp(s.low,u.low,r.g.cy?clamp(r.t.shape):t).toFixed(2);
   r.o.years=+(lerp(s.years,u.years,t)*.72).toFixed(2);r.price=Math.round(lerp(s.price,u.price,t)*1.35+6);r.hard=Math.max(1,Math.floor(lerp(s.hard,u.hard,t)));
   if(!T&&Math.random()<.11){const z=pick(SPORT);if(!(r.af===2&&z===SPORT[0])){r.star=z[0];z[1](r);r.price=Math.round(r.price*1.7)}}
-  const sa=A.s.short,sb=B.s.short,key=[A.sp,B.sp].sort().join('+');const vk=k=>/^ven(tricosa|tred)$|^porcelain$/.test(k);r.sci=(sp==='ventrata'&&vk(a)&&vk(b)?'Nepenthes ventricosa':CROSSN[key]||SPECIES[sp].sci.replace(/ (var\.|subsp\.).*/,''))+', '+(a===b?sa+' selfed':sa+' × '+sb);
+  const sa=A.s.short,sb=B.s.short,gx=grexOf(a,b),ta=tspOf(a);r.sci=(gx?GREX[gx].sci:ta!==tspOf(b)?(GENUS[sp]||SPECIES[sp].sci.split(' ')[0])+' hybrid':FORMS[a]&&FORMS[a].tsp?FORMS[a].sci:ta==='ventricosa'?'Nepenthes ventricosa':ta==='nalata'?'Nepenthes alata':SPECIES[sp].sci.replace(/ (var\.|subsp\.).*/,''))+', '+(a===b?sa+' selfed':sa+' × '+sb);if(gx){r.grex=gx;r.price=Math.round(r.price*1.4)}
   r.look=traits(r,A,B);r.short=T?'Design':'Seedling';if(T)r.plan=1;delete r.t;return r;
 }
 function traits(r,A,B){

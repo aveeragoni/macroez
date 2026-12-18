@@ -17,10 +17,9 @@ const GEAR={
 GOALS.push(['gear','Under the lights','Buy some equipment',10]);
 const gearOn=k=>!!(W.gear&&W.gear[k]&&W.gear[k].on!==false);
 /* what a plant feels with the equipment around it: called for every plant on every step */
-function gearEnv(p,E,hr){const G=W.gear;if(!G)return E;const s=SPOT[p.spot];if(!s)return E;const id=s.id,lit=hr>=6&&hr<20;let ppfd=0,day=0,T=0,rh=0,air=0;
-  if(gearOn('led_warm')&&/^w\d/.test(id)){ppfd+=lit?GEAR.led_warm.ppfd:0;day=14}
-  if(gearOn('led_cold')&&/^c\d/.test(id)){ppfd+=lit?GEAR.led_cold.ppfd:0;day=14}
-  if(gearOn('led_hang')&&/^h\d$/.test(id)){ppfd+=lit?GEAR.led_hang.ppfd:0;day=14}
+const ledHrs=k=>(W.gear[k]&&W.gear[k].hrs)||14,ledPct=k=>((W.gear[k]&&W.gear[k].pct)||100)/100,ledLit=(k,hr)=>hr>=6&&hr<6+ledHrs(k);
+function gearEnv(p,E,hr){const G=W.gear;if(!G)return E;const s=SPOT[p.spot];if(!s)return E;const id=s.id;let ppfd=0,day=0,T=0,rh=0,air=0;
+  for(const[k,re]of[['led_warm',/^w\d/],['led_cold',/^c\d/],['led_hang',/^h\d$/]])if(gearOn(k)&&re.test(id)){ppfd+=ledLit(k,hr)?GEAR[k].ppfd*ledPct(k):0;day=Math.max(day,ledHrs(k))}
   if(gearOn('mat')&&/^w\d/.test(id)&&(p.stage==='seed'||p.stage==='cut'))T=5;
   if(s.z==='warm'&&!id.startsWith('g')){if(gearOn('humid'))rh=12;if(gearOn('fan'))air=.2}
   if(!ppfd&&!day&&!T&&!rh&&!air)return E;
@@ -57,11 +56,12 @@ const Gear={M:{},
   buy(k){const g=GEAR[k];if(!g||W.gear[k])return;if(W.money<g.price)return UI.say('You need $'+g.price+'.');W.money-=g.price;W.gear[k]={on:true};this.sync();Snd.coin();goal('gear');UI.say(g.n+' fitted.');UI.cash();UI.sheet('gear')},
   /* every frame: lights follow their timer, the mist drifts, the fan spins */
   step(dt,T){if(!W)return;if(this.W!==W){this.W=W;this.sync()}if(!W.gear)return;const hr=hourOf(),lit=hr>=6&&hr<20;
-    for(const k in this.M){const o=this.M[k],on=gearOn(k);for(const l of o.lights){const v=on&&lit;l.glow.color.setScalar(v?1:.18);l.L.intensity=v?GEAR[k].ppfd/380*4.6:0}
+    for(const k in this.M){const o=this.M[k],on=gearOn(k);for(const l of o.lights){const v=on&&ledLit(k,hr),f=ledPct(k);l.glow.color.setScalar(v?.3+.7*f:.18);l.L.intensity=v?GEAR[k].ppfd*f/380*4.6:0}
       if(o.mist){o.mist.pts.visible=on;if(on){const P=o.mist.pts.geometry.attributes.position,A=o.mist.A;for(let i=0;i<o.mist.N;i++){A[i]=(A[i]+dt*.22)%1;const a=A[i],j=i*7.31;P.setXYZ(i,146+Math.sin(j)*3*a+Math.sin(T*.7+j)*2*a,53+a*34+Math.sin(j*1.7)*2,-3+a*22+Math.cos(j)*4*a)}P.needsUpdate=true;o.mist.pm.opacity=.16}}
       if(o.blades&&on)o.blades.rotation.z-=dt*28}}};
 /* the equipment page, from the shop */
 SHEETS.gear=function(){const ic=k=>k.startsWith('led')?'<svg viewBox="0 0 24 24"><path d="M3 7h18v3H3zM6 10l-1.5 5M12 10v6M18 10l1.5 5"/></svg>':k==='mat'?'<svg viewBox="0 0 24 24"><path d="M3 15h18v3H3zM7 11c0-2 2-2 2-4M12 11c0-2 2-2 2-4M17 11c0-2 2-2 2-4"/></svg>':k==='humid'?'<svg viewBox="0 0 24 24"><path d="M7 21h10V11H7zM12 11V7M9 5c1-1 2 1 3 0s2 1 3 0"/></svg>':'<svg viewBox="0 0 24 24"><circle cx="12" cy="11" r="7"/><path d="M12 11l3-5M12 11l-6 1M12 11l3 5M12 18v3M8 21h8"/></svg>';
   return['Equipment',`<p>Fitted in the greenhouse straight away. Click anything you own to turn it on or off, here or in the greenhouse itself.</p><ul class="rows gear">${Object.entries(GEAR).map(([k,g])=>{const own=W.gear&&W.gear[k];
-    return`<li><span class="gi" aria-hidden="true">${ic(k)}</span><div><b>${g.n}</b><span>${g.d}</span></div>${own?`<button data-a="gearflip" data-v="${k}" aria-pressed="${gearOn(k)}">${gearOn(k)?'On':'Off'}</button>`:`<button data-a="gearbuy" data-v="${k}">Buy $${g.price}</button>`}</li>`}).join('')}</ul>`]};
-Object.assign(UI.A,{gearbuy(v){Gear.buy(v)},gearflip(v){Gear.flip(v)}});
+    return`<li><span class="gi" aria-hidden="true">${ic(k)}</span><div><b>${g.n}</b><span>${g.d}</span>${own&&k.startsWith('led')?`<div class="ledc"><small>Brightness</small>${[25,50,75,100].map(v=>`<button data-a="ledpct" data-v="${k}:${v}" aria-pressed="${ledPct(k)*100===v}">${v}%</button>`).join('')}<small>On from 6:00 for</small>${[10,12,14,16].map(v=>`<button data-a="ledhrs" data-v="${k}:${v}" aria-pressed="${ledHrs(k)===v}">${v} h</button>`).join('')}</div>`:''}</div>${own?`<button data-a="gearflip" data-v="${k}" aria-pressed="${gearOn(k)}">${gearOn(k)?'On':'Off'}</button>`:`<button data-a="gearbuy" data-v="${k}">Buy $${g.price}</button>`}</li>`}).join('')}</ul>`]};
+Object.assign(UI.A,{gearbuy(v){Gear.buy(v)},gearflip(v){Gear.flip(v)},
+  ledpct(v){const[k,n]=v.split(':');W.gear[k].pct=+n;Gear.step(0,0);UI.sheet('gear')},ledhrs(v){const[k,n]=v.split(':');W.gear[k].hrs=+n;Gear.step(0,0);UI.say(+n<12?'Short days: plants under it can go dormant in autumn.':'Long days: plants under it keep growing through winter.');UI.sheet('gear')}});

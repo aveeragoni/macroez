@@ -2,6 +2,8 @@
 /* Bogkeeper: the pitcher plants. Ventrata first, then trumpets, cobra lily, Albany pitcher, sun pitcher, bladderwort. */
 
 /* liquid surface inside a pitcher */
+/* some pitchers grow at an odd angle: real ones lean, twist and flop. The same pitcher always does it */
+const oddPitch=o=>((o.seed*37)%101)/101<.21?.55+.35*((o.seed*53)%89)/89:0;
 function fluidDisc(c,rx,rz,M=new Mesher()){
   return M.sheet(18,3,(u,v,o)=>{const a=u*TAU;o.x=c[0]+Math.cos(a)*rx*v;o.y=c[1]+.02*v*v;o.z=c[2]+Math.sin(a)*rz*v});
 }
@@ -55,7 +57,7 @@ leaf(o){
   const out={parts:[part('nepLeaf',M)]},A={leafTip:[E.x,E.y,E.z]};
   if(g>.55&&!o.nop){
     const Q=TF[TF.length-1],op=smooth(.90,1,pg),per=smooth(.91,1,pg),fat=lerp(.42,1,smooth(.25,.88,pg)),hk=.20;
-    const P=curve(54,H*1.14,t=>t<hk?lerp(-1.48,1.36,smooth(0,hk,t)):lerp(1.36,1.62,smooth(hk,.8,t)),yw,0,[Q.x,Q.y,Q.z]);
+    const od=oddPitch(o),P=curve(54,H*1.14,t=>t<hk?lerp(-1.48,1.36-od*.4,smooth(0,hk,t)):lerp(1.36-od*.4,1.62-od,smooth(hk,.8,t)),yw+(od?(o.seed%2?.55:-.55):0),0,[Q.x,Q.y,Q.z]);
     {const ex=H*Math.max(0,V.rb-.178)*1.3;if(ex>0){const n=P.length-1,m=P[Math.round(n*hk)],dx=m.x-Q.x,dz=m.z-Q.z,d=Math.hypot(dx,dz)||1;P.forEach((f,i)=>{const e=ex*smooth(0,hk*1.1,i/n);f.x+=dx/d*e;f.z+=dz/d*e})}}   // a wider body needs a wider hook, or the tendril would run through it
     const tf=V.tf,rb=H*V.rb,r=t=>{                                       // bulb, waist, flare
       const b=S*.125+(rb-S*.125)*Math.pow(smooth(.015,.34,t),.62);
@@ -107,7 +109,7 @@ function sarrPitcher(o,c0){
   const c=o.v&&o.v.c?{...c0,...o.v.c}:c0;
   const R=rng(o.seed),g=o.g,S=o.S,dr=o.droop||0,leg=o.leg,op=smooth(.80,1,g),infl=smooth(.55,.98,g);
   const H=S*c.H*R.r(.86,1.10)*(1+.18*leg)*(.06+.94*smooth(0,.90,g)),k=S*(1-.28*leg)*lerp(.30,1,infl)*(.5+.5*smooth(0,.6,g));
-  const pA=lerp(1.45,o.pitch,c.lean),tw=R.r(-.22,.22),bend=c.pitch(pA);
+  const pA=lerp(1.45,o.pitch,c.lean),tw=R.r(-.22,.22),od=oddPitch(o),b0=c.pitch(pA),bend=od?t=>b0(t)-od*smooth(.18,.75,t):b0;
   const P=curve(46,H,t=>bend(t)-dr*1.5*t*t+(R.n()*0),t=>tw*t*.6,t=>tw*t);
   const r=t=>c.r(t)*k;
   const tilt=c.tilt*r(1)/H,top=th=>1-tilt*(1+Math.cos(th))/2*lerp(.3,1,op);

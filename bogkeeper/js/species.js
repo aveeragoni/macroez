@@ -74,8 +74,8 @@ min:{n:'Gritty mix',d:'Peat, perlite, sand and pumice. For butterworts and Alban
 pot:{n:'Houseplant potting soil',d:'Full of fertiliser and lime. Kills carnivorous plants.',cost:2,hold:.55,tds:1500,age:365,c:'loam',feed:9}
 };
 const WATERS={
-rain:{n:'Rainwater',tds:8,d:'From the water butt. About 8 ppm.'},
-dist:{n:'Distilled water',tds:0,d:'Pure, 0 ppm. Costs a little.',cost:.2},
+rain:{n:'Rainwater',tds:8,d:'From the water butt, which fills when it rains. About 8 ppm.'},
+dist:{n:'Distilled water',tds:0,d:'Pure, 0 ppm. Bought in jugs from the shop.'},
 tap:{n:'Tap water',tds:270,d:'Hard water, about 270 ppm of minerals.'},
 fert:{n:'Water with plant food',tds:1100,d:'Houseplant fertiliser, about 1100 ppm.'}
 };

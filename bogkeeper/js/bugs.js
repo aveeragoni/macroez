@@ -91,7 +91,7 @@ const Visit={
         b.t2+=dt;const wait=s.trap==='snap'?1.7:s.trap==='sticky'?.15:2.1,k=clamp(b.t2/wait),to=s.trap==='snap'?v.toWorld(ov,A.pt(.5,.35+.25*Math.sin(b.s),1)):v.toWorld(ov,A.trap);
         const p=tg.clone().lerp(to,s.trap==='pit'?smooth(.55,1,k):k*.9);if(s.trap==='pit')p.add(new THREE.Vector3(Math.sin(b.t2*3)*.25,0,Math.cos(b.t2*2.3)*.25));this.face(b.g,p.clone().sub(b.g.position),dt*7);b.g.position.copy(p);BUG.pose(b.g,'walk',T);
         if(k>=1){if(s.trap==='snap'&&!b.one){b.one=1;b.t2=wait*.55;if(Ev.hair)Ev.hair(b.p,b.o);continue}b.st='caught';b.t3=0}
-      }else{b.t3+=dt;if(s.trap==='pit'){b.g.position.y-=dt*14;b.g.rotation.x+=dt*9;if(b.t3>.28){this.got(b);Snd.plop();drop()}}else{this.got(b);drop()}}
+      }else{b.t3+=dt;if(s.trap==='pit'){b.g.position.y-=dt*14;b.g.rotation.x+=dt*9;b.g.scale.multiplyScalar(Math.exp(-dt*7));if(b.t3>.28){this.got(b);Snd.plop();drop()}}else{this.got(b);drop()}}
     }
   },
   got(b){if(openTrap(b.p,b.o)&&catchPrey(b.p,b.o,b.k,true)==='ok')Flies.caught(b,b.o.prey[b.o.prey.length-1])},

@@ -1,6 +1,6 @@
 'use strict';
 /* Bogkeeper: the parts that make it a game. Pollen and crosses, the insect net, slow motion, time-lapse, letters, plant shows, the next-step card. */
-const WDEF=()=>({gear:{},hyb:{},pollen:[],jar:{},mail:[],mailN:0,nextMail:1.4,rep:0,show:{t:26,n:0},tut:{},step:0,known:{},rib:0});
+const WDEF=()=>({stock:{dist:8,butt:60,soil:{peat:5,nep:5}},gear:{},hyb:{},pollen:[],jar:{},mail:[],mailN:0,nextMail:1.4,rep:0,show:{t:26,n:0},tut:{},step:0,known:{},rib:0});
 function fixWorld(){const d=WDEF();for(const k in d)if(W[k]===undefined||W[k]===null)W[k]=d[k];if(W.show.t===undefined)W.show=d.show;const s=W.stats;for(const k of['net','cross','letters','lapse'])s[k]=s[k]||0;loadHyb()}
 const RANKS=[[0,'Windowsill grower'],[6,'Keen grower'],[16,'Nursery hand'],[32,'Collector'],[55,'Plant breeder'],[90,'Master grower']];
 const rank=()=>{let i=0;while(i<RANKS.length-1&&W.rep>=RANKS[i+1][0])i++;return i};

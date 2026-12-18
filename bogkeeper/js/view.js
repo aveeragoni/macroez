@@ -161,9 +161,9 @@ class PlantView{
     const seen=new Set();let i=0;
     for(const q of L.slice(-7)){const id=q.id||(q.id=W.id++);seen.add(id);let b=v.prey.get(id);if(!b||b.kind!==q.k){if(b)v.in.remove(b);b=BUG.make(q.k);v.prey.set(id,b);v.in.add(b);b.rotation.set(0,q.a||0,0)}
       const live=PREY[q.k].live&&!q.husk&&(q.die?W.t<q.die:q.d<.06),dead=q.die&&!live&&!q.husk,f=live&&q.die?.2+.8*Math.pow(clamp((q.die-W.t)/Math.max(1e-9,q.die-q.t0)),.6):1;
-      if(sp.trap==='snap'&&A.pt){const c=A.trap;b.position.set(c[0],c[1]-A.L*.10,c[2]);b.rotation.y=(q.a||0)*.3;b.scale.setScalar(PREY[q.k].len*(q.husk?.86:1)*(1-.30*smooth(.35,1,v.cl)))}
+      b.visible=true;if(sp.trap==='snap'&&A.pt){const c=A.trap;b.position.set(c[0],c[1]-A.L*.10,c[2]);b.rotation.y=(q.a||0)*.3;b.scale.setScalar(PREY[q.k].len*(q.husk?.86:1)*(1-.30*smooth(.35,1,v.cl)))}
       else if(sp.trap==='sticky'&&A.on){const c=A.on(q.s,.03),f=A.frame(q.s);b.position.set(c[0]+f.B[0]*q.q*.1,c[1],c[2]+f.B[2]*q.q*.1);b.rotation.z=Math.atan2(f.T[1],Math.hypot(f.T[0],f.T[2]));b.scale.setScalar(PREY[q.k].len*(q.husk?.8:1))}
-      else if(A.pool){const r=A.poolR*(.3+.5*hash1(i+o.seed)),a=(q.a||0)+i*2.1,k=clamp(q.d*1.5);b.position.set(A.pool[0]+Math.cos(a)*r,A.pool[1]+.03+(i%3)*.05-k*.1-(dead?.07:0),A.pool[2]+Math.sin(a)*r);b.rotation.set(.8+i,a,live?Math.sin(T*9)*.3*f:1.2);b.visible=!(q.at&&T<q.at)}
+      else if(A.pool){b.scale.setScalar(Math.min(PREY[q.k].len,A.poolR*.38)*(q.husk?.85:1));const r=A.poolR*(.12+.3*hash1(i+o.seed)),a=(q.a||0)+i*2.1,k=clamp(q.d*1.5);b.position.set(A.pool[0]+Math.cos(a)*r,A.pool[1]+.03+(i%3)*.05-k*.1-(dead?.07:0),A.pool[2]+Math.sin(a)*r);b.rotation.set(.8+i,a,live?Math.sin(T*9)*.3*f:1.2);b.visible=!(q.at&&T<q.at)}else b.visible=false;
       BUG.pose(b,live?'stuck':dead?'dead':'rest',T+i,f);i++}
     for(const[id,b]of v.prey)if(!seen.has(id)){v.in.remove(b);v.prey.delete(id)}
   }

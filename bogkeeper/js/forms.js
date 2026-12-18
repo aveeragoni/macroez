@@ -138,12 +138,53 @@ nutans:{sp:'heliamphora',short:'Nodding sun pitcher',sci:'Heliamphora nutans',pr
 pilosa:{sp:'heliamphora',short:'Hairy sun pitcher',sci:'Heliamphora minor var. pilosa',price:52,hard:4,seed:1,from:'Auyán-tepui, Venezuela',
   look:'The inside of the pitcher is lined with long white hairs.',o:{note:'The long hairs set it apart from the ordinary variety.'},g:{pil:1}},
 sandblue:{sp:'utricularia',short:'Blue bladderwort',sci:'Utricularia sandersonii, blue form',price:11,hard:2,seed:1,from:'A cultivated clone of the South African species',
-  look:'Wider, lavender-blue flowers with shorter ears.',o:{bloom:.5,note:'Growers find it flowers less freely than the white one.'},g:{uw:1.25,ue:.78},mat:{ptUtr:{cA:'#dfe0f8',cB:'#a9aee6',cR:'#6c6cc4',cW:'#b4b9ee'}}}
+  look:'Wider, lavender-blue flowers with shorter ears.',o:{bloom:.5,note:'Growers find it flowers less freely than the white one.'},g:{uw:1.25,ue:.78},mat:{ptUtr:{cA:'#dfe0f8',cB:'#a9aee6',cR:'#6c6cc4',cW:'#b4b9ee'}}},
+/* --- more plants: four Nepenthes species, three trumpets, two butterworts, a sundew and two flytraps --- */
+ampullaria:{sp:'ventrata',tsp:'ampullaria',short:'Ampullaria',sci:'Nepenthes ampullaria',price:34,hard:3,seed:1,from:'Peat swamp forest in Borneo, Sumatra, the Malay Peninsula and New Guinea',
+  look:'Round, squat pitchers with a tiny lid bent back, green freckled with red.',
+  o:{temp:[13,18,22,32,36,42],rh:[55,75],care:[...nepCare,'A lowland plant: keep nights above 18 °C, warm and very humid.',...nepFeed],note:'Its pitchers catch falling leaves as much as insects. Cross it with a Ventricosa for ‘Lady Luck’, or with a Rafflesiana for N. × hookeriana.'},
+  g:{h:.58,rb:.29,waist:.98,flare:1.04,tf:.74,per:1.28,lid:.42,lidw:.6,lw:1.1,ll:.85,tub:0},mat:{nepOut:{cA:'#b8cc6a',cB:'#7fa040',cR:'#8a2a2a',cW:'#cfdc96',iA:'#e2e6b4',iB:'#c4d08a',iR:'#a05050',flush:.18},nepLid:{cA:'#aec062',cB:'#7c9a3e',cR:'#8a3030',flush:.15},peri:{cA:'#9ab050',cB:'#6c8a34',cR:'#8a3a30',flush:.2}}},
+rafflesiana:{sp:'ventrata',tsp:'rafflesiana',short:'Rafflesiana',sci:'Nepenthes rafflesiana',price:32,hard:2,seed:1,from:'Heath forest and swamp edges in Borneo, Sumatra and Singapore',
+  look:'Fat, winged pitchers, cream with purple-brown blotches and a striped rim.',
+  o:{temp:[14,19,22,32,36,42],rh:[55,75],care:[...nepCare,'Lowland and warm: nights above 18 °C.',...nepFeed],note:'Very variable in the wild. With an Ampullaria it makes N. × hookeriana, which grows wild wherever both live.'},
+  g:{h:.95,rb:.215,waist:.74,flare:1.3,tf:.74,per:1.25,wing:1,lid:1.05,lidw:1.1,tub:.08},mat:{nepOut:{o:'nepGaya',cA:'#e6dfb4',cB:'#cfc690',cR:'#6e2a3a',cW:'#f0ead0',iA:'#f0e8cc',iB:'#ddd4a8',iR:'#8a4050',flush:.2},nepLid:{cA:'#d8d0a0',cB:'#b8b07c',cR:'#6e2a3a',flush:.2},peri:{cA:'#b05a6a',cB:'#6a1e34',cR:'#4a0c22',flush:.3}}},
+sanguinea:{sp:'ventrata',tsp:'sanguinea',short:'Sanguinea',sci:'Nepenthes sanguinea',price:30,hard:2,seed:1,from:'Mountain forest at 300 to 1,800 m in Peninsular Malaysia and southern Thailand',
+  look:'Tall, slim, blood-red pitchers with a narrow rim.',
+  o:{temp:[3,8,13,25,30,36],care:[...nepCare,'A highland plant: let nights cool to 12 to 16 °C.',...nepFeed],note:'Some plants are all red, others orange or yellow. Easy and quick, for a Nepenthes.'},
+  g:{h:1.28,rb:.15,waist:.88,flare:1.08,tf:.86,per:.82,lid:.95,lidw:.9,tub:.26},mat:{nepOut:{cA:'#a83030',cB:'#7a1a22',cR:'#5a0c18',cW:'#c06048',iA:'#d8a080',iB:'#b06850',iR:'#7a2a30',flush:.6},nepLid:{cA:'#a43a30',cB:'#7a2222',cR:'#5a1018',flush:.55},peri:{cA:'#8a1a26',cB:'#5c0c18',cR:'#400812',flush:.4}}},
+maxima:{sp:'ventrata',tsp:'maxima',short:'Maxima',sci:'Nepenthes maxima',price:38,hard:3,seed:1,from:'Sulawesi, New Guinea and the Moluccas, 400 to 2,600 m',
+  look:'Tall funnel-shaped pitchers, cream splashed with purple, under a big wavy lid.',
+  o:{temp:[4,9,14,26,31,37],care:[...nepCare,'Intermediate to highland: cool nights help.',...nepFeed],note:'A parent of many famous garden hybrids.'},
+  g:{h:1.3,rb:.13,waist:.86,flare:1.5,tf:.9,per:.85,lid:1.2,lidw:1.2,tub:.3},mat:{nepOut:{o:'nepGaya',cA:'#e4dcb8',cB:'#c4b890',cR:'#6a2440',cW:'#efe8d4',iA:'#efe6cc',iB:'#d8cca8',iR:'#7a3a50',flush:.25},nepLid:{cA:'#d6cca4',cB:'#b4a880',cR:'#6a2440',flush:.3},peri:{cA:'#7a3048',cB:'#4c1428',cR:'#3a0a1e',flush:.35}}},
+salata:{sp:'flava',tsp:'salata',short:'Pale pitcher plant',sci:'Sarracenia alata',price:22,hard:2,seed:1,from:'Pine savannas of Alabama, Mississippi, Louisiana and Texas',
+  look:'Pale yellow-green trumpets with fine red veins under a rounded lid.',o:{note:'The only trumpet pitcher west of the Mississippi. With a White trumpet it makes S. × areolata; with a Sweet pitcher plant, S. × ahlesii; with a Purple pitcher plant, S. × exornata.'},
+  g:{c:{W:4.7,L:8.0}},mat:{flvTube:{cA:'#d2d870',cB:'#a4b84a',cR:'#9a3a30',flush:.04},flvLid:{cA:'#dcdc70',cB:'#b4c050',cR:'#9a3a30'}}},
+rubra:{sp:'flava',tsp:'rubra',short:'Sweet pitcher plant',sci:'Sarracenia rubra',price:20,hard:2,seed:1,from:'Bogs and seeps of the Carolinas and Georgia',
+  look:'Slim, knee-high trumpets, coppery red with a small hooded lid. The flowers smell of roses.',o:{S:.66,note:'The smallest trumpet here. With a Yellow pitcher it makes S. × popei; with a Purple pitcher plant, S. × chelsonii.'},
+  g:{c:{W:3.2,L:4.6}},mat:{flvTube:{o:'flTrub',i:'flIrub',cA:'#a8a040',cB:'#8a6a2c',cR:'#7a1a1a',flush:.35},flvLid:{o:'flLrub',cA:'#a87a3a',cB:'#8a5a2a',cR:'#701818',flush:.3}}},
+oreophila:{sp:'flava',tsp:'oreophila',short:'Green pitcher plant',sci:'Sarracenia oreophila',price:28,hard:3,seed:1,from:'A few sandy streams and seeps in Alabama, Georgia and North Carolina',
+  look:'Stout green trumpets with a wide mouth and faint purple veins in the throat.',o:{note:'Endangered in the wild, so every plant sold is grown from seed.'},
+  g:{c:{W:5.4,L:8.6}},mat:{flvTube:{o:'flTrug',i:'flIrug',cA:'#b8c848',cB:'#7aa030',cR:'#5a2a40',flush:0},flvLid:{o:'flLrug',cA:'#c4ce50',cB:'#94b038'}}},
+agnata:{sp:'ping',tsp:'agnata',short:'Agnata',sci:'Pinguicula agnata',price:12,hard:1,seed:1,from:'Limestone cliffs in Hidalgo, Mexico',
+  look:'Blue-grey rosettes and white flowers with blue-violet tips.',o:{note:'Cross it with a Moctezumae and you get ‘Aphrodite’, one of the best-known butterworts.'},
+  g:{s:.95,lw:1.08},mat:{ping:{cA:'#a8c49a',cB:'#7aa07c',flush:.04},ptPing:{cA:'#f8f8ff',cB:'#c8ccf2',cR:'#6a62c4',cW:'#ffffff'}}},
+moctezumae:{sp:'ping',tsp:'moctezumae',short:'Moctezumae',sci:'Pinguicula moctezumae',price:15,hard:2,seed:1,from:'Wet limestone in one canyon on the border of Querétaro and Hidalgo, Mexico',
+  look:'Long, narrow upright leaves and large magenta-pink flowers.',o:{note:'Its leaves grow up to 12 cm long. One parent of ‘Aphrodite’.'},
+  g:{lw:.6,s:1.1},mat:{ping:{cA:'#b8cc6a',cB:'#88a83c',cR:'#a04060',flush:.16},ptPing:{cA:'#f05cc8',cB:'#d23aac',cR:'#9a1478',cW:'#e84cbc'}}},
+aliciae:{sp:'spatulata',tsp:'aliciae',short:'Alice sundew',sci:'Drosera aliciae',price:8,hard:1,seed:1,from:'Damp sandy flats in the Western Cape, South Africa',
+  look:'A flat rosette of wedge-shaped green leaves with red tentacles.',o:{note:'Sets plenty of seed and comes up all over the greenhouse if you let it.'},
+  g:{c:{pet:1.15,lam:.9,wid:.38,arc:.22}},mat:{spaLeaf:{cA:'#a8c040',cB:'#7a9a2c',flush:.18}}},
+sawtooth:{sp:'dionaea',short:'Sawtooth',sci:'Dionaea muscipula ‘Sawtooth’',price:16,hard:2,seed:.25,from:'A garden cultivar',
+  look:'Short, triangular teeth like a saw blade, with a red trap.',o:{note:'Selected for its teeth. Like all named flytraps, only division or tissue culture keeps it true.'},
+  g:{tn:24,tl:.12,tw:.05,tj:.15,trap:1.05},mat:{dioIn:{cR:'#b00e24',flush:.12}}},
+bigmouth:{sp:'dionaea',short:'Big Mouth',sci:'Dionaea muscipula ‘Big Mouth’',price:17,hard:2,seed:.25,from:'A garden cultivar',
+  look:'Wide traps that open almost flat, bright red inside.',o:{note:'The traps gape wider than most, so they look bigger than they are.'},
+  g:{trap:1.2,wid:1.25,lobe:1.1,view:1.1},mat:{dioIn:{cR:'#b8102a',flush:.14}}}
 };
 for(const k in FORMS){const f=FORMS[k],b=SPECIES[f.sp];f.id=k;f.spec=Object.assign(Object.create(b),{short:f.short,sci:f.sci,from:f.from,price:f.price,hard:f.hard,n:f.short,look:f.look},f.o||{});f.g=f.g||{}}
 SPECIES.ventrata.look='The classic: green bulb, red neck, pointed lid.';SPECIES.dionaea.look='The wild type: green leaves, red inside the trap.';SPECIES.capensis.look='Strap leaves that curl around their catch.';SPECIES.spatulata.look='A flat red rosette the size of a coin.';SPECIES.ping.look='Greasy flypaper leaves and big magenta flowers.';
 SPECIES.flava.look='Tall yellow trumpets with red veins in the throat.';SPECIES.leucophylla.look='White lace tops, at their best in autumn.';SPECIES.purpurea.look='Low, open pitchers that fill with rain.';SPECIES.darlingtonia.look='Hooded pitchers with a forked tongue.';SPECIES.cephalotus.look='Thumb-sized pitchers with a striped lid and claws.';SPECIES.heliamphora.look='Rolled leaves with a red nectar spoon.';SPECIES.utricularia.look='Moss-like leaves under tiny white rabbits.';
 const NOGEO={},SP=p=>(p.f&&FORMS[p.f]&&FORMS[p.f].sp===p.sp)?FORMS[p.f].spec:SPECIES[p.sp],GEO=p=>(p.f&&FORMS[p.f])?FORMS[p.f].g:NOGEO;
 const kind=id=>FORMS[id]?{sp:FORMS[id].sp,f:id}:{sp:id};
-const CATALOG=Object.fromEntries(ORDER.map(s=>[s,[s,...Object.keys(FORMS).filter(k=>FORMS[k].sp===s)]]));
+const CATALOG=Object.fromEntries(ORDER.map(s=>[s,[s,...Object.keys(FORMS).filter(k=>FORMS[k].sp===s&&!FORMS[k].rare)]]));
 const SHELVES=[['nep','Ventrata and kin',['ventrata']],['snap','Flytraps',['dionaea']],['sticky','Sundews, butterworts',['capensis','spatulata','ping']],['tall','Trumpets, cobras',['flava','leucophylla','purpurea','darlingtonia']],['small','Small jewels',['cephalotus','heliamphora','utricularia']]];

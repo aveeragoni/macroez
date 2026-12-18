@@ -45,7 +45,7 @@ SHEETS.deco=function(){
 Object.assign(UI.A,{
   deco(v){const[k,x]=v.split(':'),p=Play.plant();if(!p)return;if(x)p[k]=x;else delete p[k];Snd.soil();UI.sheet('deco')},
   dsp(v){Design.sp=v;Design.a=Design.b=null;UI.sheet('design')},
-  dmake(){const D=Design;D.fix();const r=cross(D.a,D.b,D.T),cost=W.sandbox?0:D.price();if(W.money<cost)return UI.say('You need $'+cost+'.');
+  dmake(){const D=Design;D.fix();if(grexOf(D.a,D.b))return UI.say(GREX[grexOf(D.a,D.b)].sci+' can only be made by crossing real plants: pollinate one with the other.','warn');const r=cross(D.a,D.b,D.T),cost=W.sandbox?0:D.price();if(W.money<cost)return UI.say('You need $'+cost+'.');
     r.short=suggest(r.sp);r.named=1;r.plan=1;r.price=cost;const id=addHyb(r);W.known[id]=1;const p=buy(id);if(typeof p==='string'){dropHyb(id);return UI.say(p)}
     const sell=Math.round(lerp(SP(kind(D.a)).price||20,SP(kind(D.b)).price||20,.5)*1.15);r.price=sell;FORMS[id].spec.price=sell;if(W.sandbox){p.size=.95;p.shock=0}else p.size=.32;
     Snd.coin();UI.sheet(null);Views.sync(0,Play.T);Cam.focus(p);UI.say('Your design, ‘'+r.short+'’, is in the greenhouse. Give it a better name from its tag.')}
