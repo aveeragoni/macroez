@@ -233,7 +233,7 @@ const World={
     let el=w.el,az=w.az,cl=w.cloud,rain=w.rain;if(o.steady){const d=doy();const s=solar(d,10.2);el=Math.max(26,s.el);az=s.az;cl=.22+.3*this.avgCloud(w,dt);rain=0}
     const lampOn=o.lamp&&el<7?smooth(7,-1,el):0,u=this;u.cl=u.cl===undefined?cl:u.cl+(cl-u.cl)*(1-Math.exp(-dt*(o.jump?99:1.4)));u.el=u.el===undefined||o.jump||Math.abs(el-u.el)>25&&!o.steady?el:u.el+(el-u.el)*(1-Math.exp(-dt*5));u.az=u.az===undefined||Math.abs(az-u.az)>90||o.jump?az:u.az+(az-u.az)*(1-Math.exp(-dt*5));u.lp=u.lp===undefined?lampOn:u.lp+(lampOn-u.lp)*(1-Math.exp(-dt*3));u.rn=(u.rn||0)+(rain-(u.rn||0))*(1-Math.exp(-dt*1.2));
     const key=[u.el*1.2,u.az*.8,u.cl*16,u.lp*9].map(Math.round).join();
-    G.setSky(u.el,u.az,u.cl,u.lp);const z=o.zone,sh=z==='warm'?W.set.warm.shade*.62:z==='cabinet'?.1:0;this.zs=this.zs===undefined?sh:this.zs+(sh-this.zs)*(1-Math.exp(-dt*3));G.sun.intensity*=1-this.zs;
+    G.setSky(u.el,u.az,u.cl,u.lp);const z=o.zone,sh=z==='warm'?W.set.warm.shade*.62:z==='cabinet'?.1:z==='jungle'?.6:0;this.zs=this.zs===undefined?sh:this.zs+(sh-this.zs)*(1-Math.exp(-dt*3));G.sun.intensity*=1-this.zs;
     if((key!==this.key&&T-this.last>.12)||this.last<0){this.key=key;this.last=T;G.bakeEnv();G.shadowDirty=2;
       const c=new THREE.Color().copy(SKY.sunC).multiplyScalar(.30).add(new THREE.Color().copy(SKY.top).lerp(SKY.hor,.6).multiplyScalar(.85));for(const m of this.out)m.color.copy(c);G.scene.fog.color.copy(SKY.hor).multiplyScalar(1.1)}
     SKY.wind=.4+.8*u.cl;this.glassM.uniforms.uT.value=T;this.glassM.uniforms.uRain.value=u.rn;this.glassM.uniforms.uFog.value=clamp(smooth(9,0,w.T)*.45+u.rn*.12);G.skyU.uT.value=o.steady?T*.5:W.t*86400*.02%4000;

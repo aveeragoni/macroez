@@ -180,7 +180,7 @@ function frame(now){
   Play.hold=Math.max(0,Play.hold-dt);const sp=Play.paused?0:Play.hold>0?Math.min(1,W.speed):W.speed;Play.sp=sp;stepWorld((sp<=1?Math.min(raw,.25):dt)*sp/86400);
   const w=weather(),st=W.speed>2e4&&!Play.paused;Views.tick=frames;Views.sync(dt*(Play.mo||1),T);Trip.step(dt,T);Gear.step(dt,T);Supplies.step(dt);Specials.speeds();Flies.step(dt*(Play.mo||1),T);Visit.step(dt*(Play.mo||1),T);Life.step(dt,T);
   FP.padPoll(dt);const fpOn=FP.step(dt,T);Ladder.step();if(!fpOn){if(!FP.flyStep(dt))Cam.step(dt);if(Play.inside&&(Cam.plant&&Play.tool!=='look'&&Play.tool!=='move')){if(frames%(Play.down?9:4)===0)Play.hit=cast(Play.px,Play.py);else Ray.setFromCamera(new THREE.Vector2(Play.px/innerWidth*2-1,1-Play.py/innerHeight*2),G.camera)}}
-  Hand.step(dt,T);stepHold(dt);World.light(dt,T,w,{steady:st,zone:Cam.zone,tx:Cam.tg.x,lamp:Play.lamp});World.stepDrops(dt);if(Play.under)World.stepUnder(dt,T);
+  Hand.step(dt,T);stepHold(dt);World.light(dt,T,w,{steady:st,zone:Trip.on&&Trip.zone||Cam.zone,tx:Cam.tg.x,lamp:Play.lamp});World.stepDrops(dt);if(Play.under)World.stepUnder(dt,T);
   const mo=World.motes.material.uniforms;mo.uT.value=T;mo.uC.value.copy(Cam.tg);mo.uS.value=clamp(Cam.dist*.42,6,90);mo.uP.value=Post.h||1080;World.motes.visible=SKY.sunI>.2&&!Play.under;
   for(const m of Marks.L)m.scale.setScalar(1+.06*Math.sin(T*4));
   if(FP.on){const C=G.camera,f=V3(0,0,-1).applyQuaternion(C.quaternion);f.y=0;f.normalize();G.fitShadow(V3(C.position.x+f.x*95,92,C.position.z+f.z*95),Trip.on?260:150)}else{const foc=Cam.plant?Math.max(10,Cam.dist*.52):Cam.zone==='cabinet'?74:150;G.fitShadow(Cam.tg,foc)}if(G.shadowDirty>0||Cam.moving||frames%45===0){G.renderer.shadowMap.needsUpdate=true;G.shadowDirty=Math.max(0,G.shadowDirty-1)}

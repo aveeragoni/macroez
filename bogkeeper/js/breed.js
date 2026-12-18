@@ -29,6 +29,15 @@ const GREX={
  'nalata+ventricosa':{sci:'Nepenthes × ventrata',n:'Ventrata, remade',d:'Alata × Ventricosa: the same cross that gave the world Ventrata.'},
  'ampullaria+ventricosa':{sci:'Nepenthes ‘Lady Luck’',n:'Lady Luck',d:'Ampullaria × Ventricosa. Round, cream and pink pitchers.'},
  'ampullaria+rafflesiana':{sci:'Nepenthes × hookeriana',n:'Hooker’s pitcher plant',d:'Ampullaria × Rafflesiana. Grows wild wherever both parents meet.'},
+ 'ampullaria+gracilis':{sci:'Nepenthes × trichocarpa',n:'Trichocarpa',d:'Ampullaria × Gracilis. Small round pitchers. Common in the wild where both grow.'},
+ 'rajah+villosa':{sci:'Nepenthes × kinabaluensis',n:'Kinabaluensis',d:'Rajah × Villosa. Big red urns with a ribbed rim. Wild only on Kinabalu and Tambuyukon.'},
+ 'edwardsiana+villosa':{sci:'Nepenthes × harryana',n:'Harryana',d:'Edwardsiana × Villosa. Red and yellow, widest at the middle.'},
+ 'ampullaria+mirabilis':{sci:'Nepenthes × kuchingensis',n:'Kuchingensis',d:'Ampullaria × Mirabilis. Named after Kuching in Sarawak.'},
+ 'gracilis+mirabilis':{sci:'Nepenthes × sharifah-hapsahii',n:'Sharifah Hapsah',d:'Gracilis × Mirabilis. Slim, speckled pitchers, wild in Malaysia.'},
+ 'lowii+rajah':{sci:'Nepenthes rajah × lowii',n:'Rajah × Lowii',d:'Rajah × Lowii. A rare and prized cross between two Bornean giants.'},
+ 'leucophylla+rubra':{sci:'Sarracenia × readii',n:'Read’s pitcher plant',d:'White trumpet × Sweet pitcher plant. Slim, with a pink-washed white top.'},
+ 'oreophila+purpurea':{sci:'Sarracenia oreophila × purpurea',n:'Mountain purple',d:'Green pitcher plant × Purple pitcher plant. Squat, wide-mouthed, green veined purple.'},
+ 'gigantea+ping':{sci:'Pinguicula gigantea × moranensis',n:'Giant moranensis',d:'Gigantea × Butterwort. Big leaves, pink-violet flowers.'},
  'agnata+moctezumae':{sci:'Pinguicula ‘Aphrodite’',n:'Aphrodite',d:'Agnata × Moctezumae. Long leaves and big pink flowers.'}};
 const TSP={alata:'nalata',ventricosa:'ventricosa',ventred:'ventricosa',porcelain:'ventricosa'},GENUS={ventrata:'Nepenthes',flava:'Sarracenia',leucophylla:'Sarracenia',purpurea:'Sarracenia',ping:'Pinguicula',spatulata:'Drosera',capensis:'Drosera'};
 const tspOf=k=>TSP[k]||(FORMS[k]&&FORMS[k].tsp)||(FORMS[k]?FORMS[k].sp:k);

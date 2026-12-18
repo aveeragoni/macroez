@@ -52,7 +52,7 @@ const vineAt=(s,y,cap)=>{const q=stemAt(s,y);if(!(cap>0)||y<=0)return q;const to
   const v=u-11.5,a=s*2.399,k=(GH.ridge-GH.eave)/(GH.z1-GH.z0),hz=v*.74,hx=v*.3*Math.cos(a)+Math.sin(v*.09+s%7)*3.5*smooth(0,20,v);return[hx,cap+2.6+k*hz,hz]};
 BUILD.ventrata={
 leaf(o){
-  const V={h:1,rb:.178,waist:.60,flare:1.40,tf:.845,per:1,flute:0,lid:1,lidw:1,wing:0,lw:1,tub:0,...(o.v||{})};
+  const V={h:1,rb:.178,waist:.60,flare:1.40,tf:.845,per:1,flute:0,lid:1,lidw:1,wing:0,lw:1,tub:0,fang:0,...(o.v||{})};
   const g=o.g,S=o.S,{R,L,F,yw}=nepLeafFrames(o),un=1-smooth(.1,.75,g),W=S*2.45*V.lw*R.r(.92,1.08)*(1-.12*o.leg)*(.25+.75*smooth(.05,.95,g));
   const M=new Mesher(),T=new Mesher(),prof=t=>(.20+.80*Math.pow(smooth(.0,.48,t),.9))*Math.pow(Math.max(0,1-Math.pow(smooth(.52,1.01,t),1.55)),.80)+.02;
   blade(M,F,t=>W*prof(t),{nu:14,fold:t=>.20+un*1.25,cup:t=>-.30+un*1.3,wave:.035,wf:2.2,seed:o.seed%89,ao:(u,v)=>.5+.5*smooth(0,.2,v)});
@@ -103,6 +103,8 @@ leaf(o){
     blade(D,LF,t=>{const x=t*LL/(Lm*lerp(1,.92*lk,op)),m=mw(x)*1.05+wb*.12*(1-op),rd=Wm*.5*Math.pow(Math.max(0,Math.sin(PI*Math.pow(.05+.95*clamp(x),.82))),.5);return ks*lerp(m,lerp(m,rd,.45),op)},{nu:12,fold:-.04-.02*(1-op),cup:lerp(-.22,-.40,op),wave:.025*op,wf:1.2,s0:.97,s1:1,uv:[.2,.45,.8,.95]});
     D.rod([vadd(base,hf.T,-wb*.5),base,at(LF[1],0,0)],H*.02,6,{uv:[.4,.5,.6,.6],s0:.97,s1:.97});
     pr.push(part('nepLid',D,{grp:'p'}));
+    if(V.fang&&op>.3){const Fg=new Mesher(),mb0=vmix(rim(0),hb,.7);for(const k of[-1,1]){const p0=vadd(vadd(hb,sd,k*H*.085),hf.T,H*.02),p2=vadd(vadd(vmix(p0,mb0,.6),hf.T,-H*.16*V.fang*smooth(.3,.9,op)),sd,k*H*.012),p1=vadd(vadd(vmix(p0,p2,.45),hf.T,H*.03),sd,k*H*.02);   // two fangs under the lid (N. bicalcarata)
+      Fg.rod([p0,p1,p2],t=>H*.03*Math.pow(1-t,.75)+.03*S,6,{s0:.98,s1:1})}pr.push(part('peri',Fg,{grp:'p'}))}
     const sp=at(LF[0],.0,0,-.05*S);T.rod([base,vadd(sp,[-.16*S,.10*S,0]),vadd(sp,[-.30*S,.28*S,.03*S])],t=>S*.035*(1-t*.8),5,{s0:.98,s1:1});
     out.parts.push(...pr);
     const lv=lerp(.30,.46,clamp(o.fill===undefined?.5:o.fill)),ff=frameAt(P,lv);
