@@ -125,7 +125,7 @@ const O=window.Online={sb:null,user:null,prof:null,state:'off',form:{mode:'in',n
 
   /* ---------- the button in the menu ---------- */
   btn(){const m=document.getElementById('menu');if(!m)return;let b=m.querySelector('[data-a=online]');if(!b){const s=m.querySelector('[data-v=set]');if(!s)return;
-      s.insertAdjacentHTML('beforebegin','<button data-a="online" aria-label="Online"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.4c3 .1 5.5 2.2 5.5 5.6"/></svg><span>Online</span><i id="onb" hidden></i></button>');b=m.querySelector('[data-a=online]')}
+      s.insertAdjacentHTML('beforebegin','<button data-a="online" aria-label="Online" title="Play online: accounts, visits and gifts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.4c3 .1 5.5 2.2 5.5 5.6"/></svg><span>Online</span><i id="onb" hidden></i></button>');b=m.querySelector('[data-a=online]')}
     const d=document.getElementById('onb');if(d)d.hidden=!(this.gifts.length||this.pending)}};
 
 /* ---------- other players, drawn in the greenhouse ---------- */
@@ -209,11 +209,12 @@ const st=document.createElement('style');st.textContent=`
 #onlabs{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}.onlab{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:4px;will-change:transform}
 .onlab b{display:flex;align-items:center;gap:6px;padding:3px 10px 3px 7px;border-radius:999px;background:rgba(20,26,18,.78);color:#fff;font:600 15px "Alegreya Sans",sans-serif;white-space:nowrap}.onlab i{width:10px;height:10px;border-radius:50%}
 .onbub{background:#fffdf6;color:var(--ink);padding:5px 12px;border-radius:14px;font:600 17px "Alegreya Sans",sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.25);white-space:nowrap}
+#menu [data-a=online]{background:var(--green);color:#fff;border-radius:999px;padding-right:11px}#menu [data-a=online] svg{stroke:#fff}#menu [data-a=online] span{display:inline!important;font-weight:700}
 #onb{position:absolute;top:1px;right:-2px;width:11px;height:11px;border-radius:50%;background:var(--red)}`;document.head.appendChild(st);
 addEventListener('visibilitychange',()=>{if(document.hidden)O.up()});
 
 /* each frame: other players move, and you tell them where you are */
 let last=performance.now();(function loop(){const t=performance.now(),dt=Math.min(.1,(t-last)/1000);last=t;try{if(typeof G!=='undefined'&&G.scene){Av.step(dt);O.tick();if(O.visiting)Play.paused=true;O.btn()}}catch(e){}requestAnimationFrame(loop)})();
 /* start connecting a moment after the game is up, if this browser has been signed in before */
-setTimeout(()=>{try{if(localStorage.getItem('bogkeeper-auth'))O.load()}catch(e){}O.btn()},1500);
+setTimeout(()=>{let seen=1;try{if(localStorage.getItem('bogkeeper-auth'))O.load();seen=localStorage.getItem('bogkeeper-online-hint');localStorage.setItem('bogkeeper-online-hint','1')}catch(e){}O.btn();if(!seen&&!O.user)UI.say('New: play online. Press the green Online button at the top right to make an account, visit friends and send plants.','good')},2500);
 })();

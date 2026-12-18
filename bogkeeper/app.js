@@ -6,7 +6,8 @@ const APP=location.hostname==='127.0.0.1'&&/[?&]app\b/.test(location.search);   
 let install=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e;if(location.hash==='#install')offer()});
 addEventListener('appinstalled',()=>{install=null;const b=document.getElementById('instb');if(b)b.remove();UI.say&&UI.say('Bogkeeper is installed. Open it like any other app.')});
-if(!APP&&'serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if(!APP&&'serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller,t0=Date.now();let done=false;addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{}));
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||done)return;done=true;if(Date.now()-t0<25000){try{Save.write()}catch(e){}location.reload()}else UI.say&&UI.say('A new version of Bogkeeper is ready. It loads next time you open the game.')})}
 function offer(){if(!install||document.getElementById('instb'))return;const b=document.createElement('button');b.id='instb';b.textContent='Install Bogkeeper as an app';b.onclick=()=>doInstall();document.body.appendChild(b)}
 async function doInstall(){if(!install)return UI.say('Your browser can install it from its menu: look for “Install app” or “Add to Home Screen”.');install.prompt();try{await install.userChoice}catch(e){}install=null;const b=document.getElementById('instb');if(b)b.remove()}
 
