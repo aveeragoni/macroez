@@ -59,7 +59,7 @@ const TRAPWORD={snap:'trap',sticky:'sticky leaf',pit:'pitcher'};
 function whyNot(p,o){
   const s=SP(p);if(p.sp==='utricularia')return'Its traps are underground and feed themselves. Use “Look under the soil”.';if(!o||o.k!=='leaf')return'Aim for an open '+TRAPWORD[s.trap]+'.';
   if(o.dead>.15||o.dying)return'That leaf is dying back and can’t digest anything.';if(o.g<.97)return'That leaf is still growing.';if(o.win)return'Winter leaves don’t catch insects.';
-  if(p.sp==='ventrata'){if(o.nop)return'That leaf has no pitcher.';if(o.pg<.96)return'That pitcher hasn’t opened yet. Its fluid is still sealed inside.';return'That pitcher is past its best.'}
+  if(p.sp==='ventrata'){if(o.nop)return'That leaf has no pitcher.';if(o.pg<POPEN)return'That pitcher hasn’t opened yet. Its fluid is still sealed inside.';return'That pitcher is past its best.'}
   if(s.trap==='snap')return o.phase==='seal'?'It’s busy digesting. Try another trap.':'That trap is shut. If it caught nothing, it opens again in about a day.';if(s.trap==='sticky')return'There is no dew on that leaf, so nothing will stick.';return'That one isn’t open.';
 }
 function doFeed(p,o){

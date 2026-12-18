@@ -3,6 +3,9 @@
 
 /* liquid surface inside a pitcher */
 /* some pitchers grow at an odd angle: real ones lean, twist and flop. The same pitcher always does it */
+/* a Nepenthes pitcher's life, by o.pg: a bud at the tendril tip (to .14), a thin flat pitcher that lengthens (to .5), it swells with air (.48 to .72),
+   fluid is let in while the lid is still sealed (.66 on), the lid pops at POPEN, and it then grows to its final size (to 1) and colours up over weeks */
+const POPEN=.82;
 const oddPitch=o=>((o.seed*37)%101)/101<.21?.55+.35*((o.seed*53)%89)/89:0;
 function fluidDisc(c,rx,rz,M=new Mesher()){
   return M.sheet(18,3,(u,v,o)=>{const a=u*TAU;o.x=c[0]+Math.cos(a)*rx*v;o.y=c[1]+.02*v*v;o.z=c[2]+Math.sin(a)*rz*v});
@@ -49,29 +52,32 @@ leaf(o){
   M.rod(F.map(f=>at(f,-.07*S,0)),t=>S*lerp(.24,.10,t),7,{uv:[.47,0,.53,1],a:.85});
   // tendril: runs out of the leaf tip, hangs, then hooks up into the pitcher
   const E=F[F.length-1],pe=Math.atan2(E.T[1],Math.hypot(E.T[0],E.T[2])),pg=o.pg||0,psz=R.r(.90,1.08);
-  const H=S*13.5*V.h*psz*(1-.10*o.leg)*lerp(.05,1,Math.pow(smooth(0,.86,pg),1.35)),drop=S*R.r(3.2,6.4);
+  const Hf=lerp(.07,.80,Math.pow(smooth(.04,.5,pg),1.1))+.08*smooth(.5,POPEN,pg)+.12*smooth(POPEN,1,pg);
+  const H=S*13.5*V.h*psz*(1-.10*o.leg)*Hf,drop=S*R.r(3.2,6.4);
   const tl=(drop+S*13.5*V.h*psz*.92)*smooth(.35,1,g)*lerp(.42,1,smooth(0,.7,pg))+.2*S;
   const TF=curve(30,tl,t=>lerp(pe,-1.48,smooth(-.15,.42,t))+.10*Math.sin(t*7+R.n()*0),t=>yw+.18*Math.sin(t*4+o.seed%7),0,[E.x,E.y,E.z]);
   if(o.env)nepSettle(o.env,TF,E,{has:g>.55&&!o.nop,H,V,S,yw});
   T.rod(TF.map(f=>[f.x,f.y,f.z]),t=>S*lerp(.135,.115,t)*(1+.25*smooth(.9,1,t)),7,{s0:0,s1:1});
   const out={parts:[part('nepLeaf',M)]},A={leafTip:[E.x,E.y,E.z]};
   if(g>.55&&!o.nop){
-    const Q=TF[TF.length-1],op=smooth(.90,1,pg),per=smooth(.91,1,pg),fat=lerp(.42,1,smooth(.25,.88,pg)),hk=.20;
+    const Q=TF[TF.length-1],op=smooth(POPEN-.005,POPEN+.04,pg),per=smooth(POPEN-.02,1,pg),hk=.20;
+    const bud=1-smooth(.05,.2,pg),fat=lerp(.30,1,smooth(.48,.72,pg)),flat=lerp(.42,1,smooth(.46,.70,pg));   // girth, and how flat it is side to side
     const od=oddPitch(o),P=curve(54,H*1.14,t=>t<hk?lerp(-1.48,1.36-od*.4,smooth(0,hk,t)):lerp(1.36-od*.4,1.62-od,smooth(hk,.8,t)),yw+(od?(o.seed%2?.55:-.55):0),0,[Q.x,Q.y,Q.z]);
     {const ex=H*Math.max(0,V.rb-.178)*1.3;if(ex>0){const n=P.length-1,m=P[Math.round(n*hk)],dx=m.x-Q.x,dz=m.z-Q.z,d=Math.hypot(dx,dz)||1;P.forEach((f,i)=>{const e=ex*smooth(0,hk*1.1,i/n);f.x+=dx/d*e;f.z+=dz/d*e})}}   // a wider body needs a wider hook, or the tendril would run through it
     const tf=V.tf,rb=H*V.rb,r=t=>{                                       // bulb, waist, flare
       const b=S*.125+(rb-S*.125)*Math.pow(smooth(.015,.34,t),.62);
       const waist=lerp(1,V.waist,smooth(.39-V.tub*.2,.63,t)),fl=lerp(1,V.flare,smooth(.66,V.flute?.94:.89,t));
-      return b*waist*fl*fat*(t<.06?lerp(.8,1,t/.06):1);};
+      const nr=b*waist*fl*fat*(t<.06?lerp(.8,1,t/.06):1);if(bud<=0)return nr;
+      return lerp(nr,H*.27*Math.pow(Math.sin(PI*clamp(.03+t*.97)),.8)*(1-.35*smooth(.7,1,t)),bud)};   // the bud: a small pointed egg
     const back=th=>(1-Math.cos(th))/2,top=th=>tf+(1-tf)*Math.pow(back(th),2.2);
     const sq=(t)=>lerp(1,.40,Math.pow(smooth(tf,1.0,t),1.2));
-    const B=new Mesher(),pos=pitcherWall(B,P,(t,th)=>r(t)*(1+.018*Math.exp(-Math.pow((Math.abs(Math.atan2(Math.sin(th),Math.cos(th)))-.345)/.05,2))),{sg:-1,nu:56,nv:56,top,squash:sq,s0:0,s1:1,ao:(u,v)=>1});
-    if(V.wing)for(const sd of[-1,1]){const ww=t=>H*.050*V.wing*Math.pow(Math.sin(PI*clamp(.06+t*.90)),.7)*fat,wp=(u,v)=>{const t=lerp(.12,top(0)*.97,v),f=frameAt(P,t),a=sd*(.345+.10*u),rr=r(t)*1.01+u*ww(v);return at(f,-Math.cos(a)*rr,-Math.sin(a)*rr)};
+    const B=new Mesher(),pos=pitcherWall(B,P,(t,th)=>r(t)*(1+.018*Math.exp(-Math.pow((Math.abs(Math.atan2(Math.sin(th),Math.cos(th)))-.345)/.05,2))),{sg:-1,nu:56,nv:56,top,squash:t=>sq(t)*flat,s0:0,s1:1,ao:(u,v)=>1});
+    if(V.wing)for(const sd of[-1,1]){const ww=t=>H*.050*V.wing*Math.pow(Math.sin(PI*clamp(.06+t*.90)),.7)*Math.max(fat,.6),wp=(u,v)=>{const t=lerp(.12,top(0)*.97,v),f=frameAt(P,t),a=sd*(.345+.10*u),rr=r(t)*1.01+u*ww(v);return at(f,-Math.cos(a)*rr,-Math.sin(a)*rr*flat)};
       B.sheet(2,24,(u,v,q)=>{const p=wp(u,v);q.x=p[0];q.y=p[1];q.z=p[2];q.u=.06+.03*u;q.v=v;q.s=v;q.r=.75});
       for(let i=0;i<13;i++){const v=(i+.5+.3*R.n())/13,a=wp(1,clamp(v,.01,.99)),b=wp(0,clamp(v,.01,.99)),d=vsub(a,b);B.rod([a,vadd(vadd(a,d,.9),[0,-H*.004,0]),vadd(vadd(a,d,1.8),[0,-H*.018,0])],t=>H*.0042*(1-t*.8),4,{uv:[.05,.4,.08,.5],s0:v,s1:v,r:.6})}}
     const pr=[part('nepOut',B,{grp:'p'})];
     // ribbed collar around the mouth
-    const C=new Mesher(),w0=S*.46*V.per*lerp(.12,1,per),nt=V.flute?168:120,rim=th=>pos(th,1);
+    const C=new Mesher(),w0=S*.46*V.per*lerp(.12,1,per)*lerp(.35,1,smooth(.15,.8,Hf)),nt=V.flute?168:120,rim=th=>pos(th,1);
     C.sheet(nt,9,(u,v,q)=>{
       const th=u*TAU,p=rim(th),e=.02,ta=vnorm(vsub(rim(th+e),rim(th-e))),f=frameAt(P,top(th)),c=at({...f,x:0,y:0,z:0},-Math.cos(th),-Math.sin(th));
       let ra=vnorm(vsub(c,vscale(ta,vdot(c,ta)))),up=vcross(ta,ra);if(vdot(up,f.T)<0)up=vscale(up,-1);

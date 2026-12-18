@@ -784,6 +784,9 @@ BUILD.ping={leaf(o){
 
 /* liquid surface inside a pitcher */
 /* some pitchers grow at an odd angle: real ones lean, twist and flop. The same pitcher always does it */
+/* a Nepenthes pitcher's life, by o.pg: a bud at the tendril tip (to .14), a thin flat pitcher that lengthens (to .5), it swells with air (.48 to .72),
+   fluid is let in while the lid is still sealed (.66 on), the lid pops at POPEN, and it then grows to its final size (to 1) and colours up over weeks */
+const POPEN=.82;
 const oddPitch=o=>((o.seed*37)%101)/101<.21?.55+.35*((o.seed*53)%89)/89:0;
 function fluidDisc(c,rx,rz,M=new Mesher()){
   return M.sheet(18,3,(u,v,o)=>{const a=u*TAU;o.x=c[0]+Math.cos(a)*rx*v;o.y=c[1]+.02*v*v;o.z=c[2]+Math.sin(a)*rz*v});
@@ -830,29 +833,32 @@ leaf(o){
   M.rod(F.map(f=>at(f,-.07*S,0)),t=>S*lerp(.24,.10,t),7,{uv:[.47,0,.53,1],a:.85});
   // tendril: runs out of the leaf tip, hangs, then hooks up into the pitcher
   const E=F[F.length-1],pe=Math.atan2(E.T[1],Math.hypot(E.T[0],E.T[2])),pg=o.pg||0,psz=R.r(.90,1.08);
-  const H=S*13.5*V.h*psz*(1-.10*o.leg)*lerp(.05,1,Math.pow(smooth(0,.86,pg),1.35)),drop=S*R.r(3.2,6.4);
+  const Hf=lerp(.07,.80,Math.pow(smooth(.04,.5,pg),1.1))+.08*smooth(.5,POPEN,pg)+.12*smooth(POPEN,1,pg);
+  const H=S*13.5*V.h*psz*(1-.10*o.leg)*Hf,drop=S*R.r(3.2,6.4);
   const tl=(drop+S*13.5*V.h*psz*.92)*smooth(.35,1,g)*lerp(.42,1,smooth(0,.7,pg))+.2*S;
   const TF=curve(30,tl,t=>lerp(pe,-1.48,smooth(-.15,.42,t))+.10*Math.sin(t*7+R.n()*0),t=>yw+.18*Math.sin(t*4+o.seed%7),0,[E.x,E.y,E.z]);
   if(o.env)nepSettle(o.env,TF,E,{has:g>.55&&!o.nop,H,V,S,yw});
   T.rod(TF.map(f=>[f.x,f.y,f.z]),t=>S*lerp(.135,.115,t)*(1+.25*smooth(.9,1,t)),7,{s0:0,s1:1});
   const out={parts:[part('nepLeaf',M)]},A={leafTip:[E.x,E.y,E.z]};
   if(g>.55&&!o.nop){
-    const Q=TF[TF.length-1],op=smooth(.90,1,pg),per=smooth(.91,1,pg),fat=lerp(.42,1,smooth(.25,.88,pg)),hk=.20;
+    const Q=TF[TF.length-1],op=smooth(POPEN-.005,POPEN+.04,pg),per=smooth(POPEN-.02,1,pg),hk=.20;
+    const bud=1-smooth(.05,.2,pg),fat=lerp(.30,1,smooth(.48,.72,pg)),flat=lerp(.42,1,smooth(.46,.70,pg));   // girth, and how flat it is side to side
     const od=oddPitch(o),P=curve(54,H*1.14,t=>t<hk?lerp(-1.48,1.36-od*.4,smooth(0,hk,t)):lerp(1.36-od*.4,1.62-od,smooth(hk,.8,t)),yw+(od?(o.seed%2?.55:-.55):0),0,[Q.x,Q.y,Q.z]);
     {const ex=H*Math.max(0,V.rb-.178)*1.3;if(ex>0){const n=P.length-1,m=P[Math.round(n*hk)],dx=m.x-Q.x,dz=m.z-Q.z,d=Math.hypot(dx,dz)||1;P.forEach((f,i)=>{const e=ex*smooth(0,hk*1.1,i/n);f.x+=dx/d*e;f.z+=dz/d*e})}}   // a wider body needs a wider hook, or the tendril would run through it
     const tf=V.tf,rb=H*V.rb,r=t=>{                                       // bulb, waist, flare
       const b=S*.125+(rb-S*.125)*Math.pow(smooth(.015,.34,t),.62);
       const waist=lerp(1,V.waist,smooth(.39-V.tub*.2,.63,t)),fl=lerp(1,V.flare,smooth(.66,V.flute?.94:.89,t));
-      return b*waist*fl*fat*(t<.06?lerp(.8,1,t/.06):1);};
+      const nr=b*waist*fl*fat*(t<.06?lerp(.8,1,t/.06):1);if(bud<=0)return nr;
+      return lerp(nr,H*.27*Math.pow(Math.sin(PI*clamp(.03+t*.97)),.8)*(1-.35*smooth(.7,1,t)),bud)};   // the bud: a small pointed egg
     const back=th=>(1-Math.cos(th))/2,top=th=>tf+(1-tf)*Math.pow(back(th),2.2);
     const sq=(t)=>lerp(1,.40,Math.pow(smooth(tf,1.0,t),1.2));
-    const B=new Mesher(),pos=pitcherWall(B,P,(t,th)=>r(t)*(1+.018*Math.exp(-Math.pow((Math.abs(Math.atan2(Math.sin(th),Math.cos(th)))-.345)/.05,2))),{sg:-1,nu:56,nv:56,top,squash:sq,s0:0,s1:1,ao:(u,v)=>1});
-    if(V.wing)for(const sd of[-1,1]){const ww=t=>H*.050*V.wing*Math.pow(Math.sin(PI*clamp(.06+t*.90)),.7)*fat,wp=(u,v)=>{const t=lerp(.12,top(0)*.97,v),f=frameAt(P,t),a=sd*(.345+.10*u),rr=r(t)*1.01+u*ww(v);return at(f,-Math.cos(a)*rr,-Math.sin(a)*rr)};
+    const B=new Mesher(),pos=pitcherWall(B,P,(t,th)=>r(t)*(1+.018*Math.exp(-Math.pow((Math.abs(Math.atan2(Math.sin(th),Math.cos(th)))-.345)/.05,2))),{sg:-1,nu:56,nv:56,top,squash:t=>sq(t)*flat,s0:0,s1:1,ao:(u,v)=>1});
+    if(V.wing)for(const sd of[-1,1]){const ww=t=>H*.050*V.wing*Math.pow(Math.sin(PI*clamp(.06+t*.90)),.7)*Math.max(fat,.6),wp=(u,v)=>{const t=lerp(.12,top(0)*.97,v),f=frameAt(P,t),a=sd*(.345+.10*u),rr=r(t)*1.01+u*ww(v);return at(f,-Math.cos(a)*rr,-Math.sin(a)*rr*flat)};
       B.sheet(2,24,(u,v,q)=>{const p=wp(u,v);q.x=p[0];q.y=p[1];q.z=p[2];q.u=.06+.03*u;q.v=v;q.s=v;q.r=.75});
       for(let i=0;i<13;i++){const v=(i+.5+.3*R.n())/13,a=wp(1,clamp(v,.01,.99)),b=wp(0,clamp(v,.01,.99)),d=vsub(a,b);B.rod([a,vadd(vadd(a,d,.9),[0,-H*.004,0]),vadd(vadd(a,d,1.8),[0,-H*.018,0])],t=>H*.0042*(1-t*.8),4,{uv:[.05,.4,.08,.5],s0:v,s1:v,r:.6})}}
     const pr=[part('nepOut',B,{grp:'p'})];
     // ribbed collar around the mouth
-    const C=new Mesher(),w0=S*.46*V.per*lerp(.12,1,per),nt=V.flute?168:120,rim=th=>pos(th,1);
+    const C=new Mesher(),w0=S*.46*V.per*lerp(.12,1,per)*lerp(.35,1,smooth(.15,.8,Hf)),nt=V.flute?168:120,rim=th=>pos(th,1);
     C.sheet(nt,9,(u,v,q)=>{
       const th=u*TAU,p=rim(th),e=.02,ta=vnorm(vsub(rim(th+e),rim(th-e))),f=frameAt(P,top(th)),c=at({...f,x:0,y:0,z:0},-Math.cos(th),-Math.sin(th));
       let ra=vnorm(vsub(c,vscale(ta,vdot(c,ta)))),up=vcross(ta,ra);if(vdot(up,f.T)<0)up=vscale(up,-1);
@@ -1752,13 +1758,13 @@ function addPlant(sp,spot,size,o={}){
   const n=o.leaves||0;
   if(sp==='utricularia'){if(size>.1)for(let i=0;i<Math.round(size*5);i++)flowerStalk(p,.9+Math.random()*.1,Math.random()*.9)}
   else for(let i=0;i<n;i++){const k=(n-1-i)/Math.max(1,n-1),g=newOrgan(p,(s.phyll&&i%3===0)?'phyll':'leaf');g.age=s.mature*1.05+k*s.life*.62;g.g=1;g.red=.7+Math.random()*.2;g.leg=.04;
-    if(sp==='ventrata'){const a=k*.9;g.pg=1;g.page=s.pit+a*s.pitLife*.8;g.pr=clamp(a*1.1);g.fill=.5;if(i===0)g.pdead=1,g.nop=true;if(i===n-1){g.g=.55;g.age=13;g.pg=0;g.page=0}if(i===n-2){g.pg=.62;g.page=20}g.hgt=p.stemH;p.stemH+=.6*size;}
-    else if(i===n-1){g.g=.5;g.age=s.mature*.5}
+    if(sp==='ventrata'){const a=k*.9;g.pg=1;g.page=s.pit+a*s.pitLife*.8;g.pr=clamp(a*1.1);g.fill=.5;if(i===0)g.pdead=1,g.nop=true;if(i===n-1){g.g=.55;g.age=13;g.pg=0;g.page=0;g.red=.12;g.fill=0}if(i===n-2){g.pg=.62;g.page=0;g.pr=0;g.fill=0;g.red=.3}g.hgt=p.stemH;p.stemH+=.6*size;}
+    else if(i===n-1){g.g=.5;g.age=s.mature*.5;g.red=.15}
     if(i<n-2&&s.trap==='pit'&&Math.random()<.5&&g.pg!==0)g.prey.push({k:'fly',d:Math.random()*.8,s:.5,q:0,b:0})}
   return p;
 }
 function newOrgan(p,k){
-  const s=SP(p),i=p.cnt=(p.cnt||0)+1,g={id:W.id++,k,seed:(Math.random()*1e6)|0,born:W.t,age:0,g:.02,S:clamp(p.size,.05,1.25)*s.S*(.93+Math.random()*.12)*(.72+.28*p.vig),az:p.az+i*2.39996,p:1.25,life:s.life*(.85+Math.random()*.3),dead:0,red:.45,leg:0,win:0,dew:.9,cl:0,prey:[],uses:0,cr:i%Math.max(1,Math.round(p.crowns)),pg:0,page:0,pdead:0,pr:0,fill:.5,droop:0};
+  const s=SP(p),i=p.cnt=(p.cnt||0)+1,g={id:W.id++,k,seed:(Math.random()*1e6)|0,born:W.t,age:0,g:.02,S:clamp(p.size,.05,1.25)*s.S*(.93+Math.random()*.12)*(.72+.28*p.vig),az:p.az+i*2.39996,p:1.25,life:s.life*(.85+Math.random()*.3),dead:0,red:.06,leg:0,win:0,dew:.9,cl:0,prey:[],uses:0,cr:i%Math.max(1,Math.round(p.crowns)),pg:0,page:0,pdead:0,pr:0,fill:.5,droop:0};
   if(k==='leaf'){if(p.dorm>.35&&s.dorm){g.win=1;g.S*=.85}if(p.sp==='ventrata'){g.hgt=p.stemH;p.stemH+=(p.size>1.02?3.4:.7)*p.size*Math.min(1,p.vig)}}
   p.organs.push(g);return g;
 }
@@ -1857,7 +1863,7 @@ function stepOrgan(p,o,dt,s,gr,E){
   if(o.k==='scape')return 0;
   if(o.dead<=0&&!o.dying){
     if(o.g<1)o.g=Math.min(1,o.g+dt*Math.max(.02,gr)*1.12/s.mature);
-    const rt=clamp(smooth(s.light[0]*.5,s.light[1]*1.15,p.dli)*(p.T7<14?1.12:1),.08,1);o.red+=(rt-o.red)*(1-Math.exp(-dt/(o.g<1?7:16)));
+    const rt=clamp(smooth(s.light[0]*.5,s.light[1]*1.15,p.dli)*(p.T7<14?1.12:1),.08,1);o.red+=(rt-o.red)*(1-Math.exp(-dt/(o.g<1?10:20)));
     if(o.g<.9)o.leg+=((1-smooth(s.light[0]*.7,s.light[1]*.85,p.dli))-o.leg)*(1-Math.exp(-dt/6));
     if(s.trap==='sticky'){const dw=(1-.9*smooth(.15,.75,Z.air||0))*(1-(Z.dry||0)*.95)*(1-.75*(Z.dim||0))*(1-.8*(p.wash||0));o.dew+=(clamp(dw)*smooth(.35,.95,o.g)-o.dew)*(1-Math.exp(-dt/.9))}
     const stress=Math.max(Z.dry||0,Z.salt||0,Z.cold||0,Z.heat||0);
@@ -1875,10 +1881,10 @@ function stepPitcher(p,o,dt,s,gr){
   if(o.k!=='leaf'||o.nop)return;const Z=p.st;
   if(o.g>=.97&&o.pg<1&&!o.dying){
     const need=(Z.air||0)<.42&&p.dli>s.light[0]*1.1&&p.size>.10;
-    if(need){const b=o.pg;o.pg=Math.min(1,o.pg+dt*Math.max(.02,gr)*1.12/s.pit);if(b<.95&&o.pg>=.95){say(p,'The lid of a new '+pname(p)+' pitcher has popped open.','good');W.stats.pitchers++;if(!p.f)goal('pitcher');o.fill=.5;o.pr=0}}
+    if(need){const b=o.pg;o.pg=Math.min(1,o.pg+dt*Math.max(.02,gr)*1.12/s.pit);if(o.pg>=.66&&o.pg<POPEN)o.fill=Math.max(o.fill||0,.5*smooth(.66,POPEN,o.pg));if(b<POPEN&&o.pg>=POPEN){say(p,'The lid of a new '+pname(p)+' pitcher has popped open. It will grow a little more and colour up over the next few weeks.','good');W.stats.pitchers++;if(!p.f)goal('pitcher');o.fill=.5;o.pr=0;o.page=0}}
     else{o.abort=(o.abort||0)+dt;if(o.abort>24){o.nop=o.pg<.35;if(!o.nop&&o.abort>40)o.pdead=Math.min(1,o.pdead+.2);if(o.nop)say(p,'A pitcher bud on '+pname(p)+' dried up. The air is too dry or the light too weak.','warn')}}
   }
-  if(o.pg>=1){o.page+=dt;o.pr=clamp(o.pr+dt/26*(.25+.75*o.red));if(o.pr>=.98&&o.red>.7&&!p.f)goal('red');
+  if(o.pg>=POPEN){o.page+=dt;o.pr=clamp(o.pr+dt/26*(.25+.75*o.red));if(o.pr>=.98&&o.red>.7&&!p.f)goal('red');
     const st=Math.max(Z.dry||0,Z.heat||0,Z.cold||0,(Z.air||0)*.6);if(!o.pdy&&(o.page>s.pitLife*(1.1-.5*st)||Math.random()<dt*.12*st*st))o.pdy=1}
   if((o.pdy||o.dying)&&o.pdead<1)o.pdead=Math.min(1,o.pdead+dt/18);
 }
@@ -1907,7 +1913,7 @@ function digest(p,o,dt,s,E){
 }
 /* ---------- wild visitors ---------- */
 const WILDP={ventrata:['ant','ant','fly','gnat'],dionaea:['ant','ant','fly','fruitfly'],capensis:['gnat','gnat','fruitfly','moth'],spatulata:['gnat','fruitfly'],ping:['gnat','gnat','fruitfly'],flava:['fly','fly','moth','fly'],leucophylla:['fly','moth','moth'],purpurea:['ant','ant','fly'],darlingtonia:['fly','ant'],cephalotus:['ant','ant','fruitfly'],heliamphora:['ant','gnat']};
-const openTrap=(p,o)=>{const s=SP(p);if(o.k!=='leaf'||o.dead>.15||o.dying||o.g<.97||o.win)return false;if(p.sp==='ventrata')return o.pg>=.96&&!o.pdy&&o.pdead<.1&&!o.nop;if(s.trap==='snap')return o.cl<.1&&o.phase!=='seal'&&o.phase!=='shut';if(s.trap==='sticky')return o.dew>.35;return true};
+const openTrap=(p,o)=>{const s=SP(p);if(o.k!=='leaf'||o.dead>.15||o.dying||o.g<.97||o.win)return false;if(p.sp==='ventrata')return o.pg>=POPEN+.03&&!o.pdy&&o.pdead<.1&&!o.nop;if(s.trap==='snap')return o.cl<.1&&o.phase!=='seal'&&o.phase!=='shut';if(s.trap==='sticky')return o.dew>.35;return true};
 function wild(p,s,dt,E){
   if(!s.lure||E.T<11)return;const z=SPOT[p.spot].z,k=(z==='cold'?1:z==='warm'?.55:.12)*smooth(11,22,E.T)*(.35+.65*Math.min(1,p.size))*(E.ppfd>20?1.6:.4);
   for(const o of p.organs)if(openTrap(p,o)&&Math.random()<dt*s.lure*k*(1+.4*o.red)){const b=pick(WILDP[p.sp]);if(s.trap==='snap'&&PREY[b].len>o.S*2.55*.6)continue;if(Ev.visit&&Ev.visit(p,o,b))continue;catchPrey(p,o,b,true)}
@@ -2288,11 +2294,11 @@ class PlantView{
       const q=this.lod===2?1:this.lod===1?.7:.4,r=(x,n)=>Math.round((x||0)*n);let key;
       if(o.k==='carpet')key='c'+r(p.size,14)+r(q,10)+p.pot;else if(o.k==='stem')key='s'+r(o.h,1.2)+'_'+r(o.S,12);
       else if(o.k==='scape')key='f'+r(o.g,26)+'_'+r(o.fl,p.sp==='capensis'||p.sp==='spatulata'?40:12)+'_'+r(o.fade,8)+'_'+r(o.pod,6)+'_'+r(p.male?1:0,1);
-      else key=r(o.g,o.g<1?30:1)+'_'+r(o.leg,7)+'_'+r(o.droop,9)+'_'+r(v.cl,v.snap?60:26)+'_'+r(v.pb,12)+'_'+(sp.trap==='sticky'?r(o.dew,5)+'_'+q+'_'+r(o.dead,4)+'_'+r(o.red,4)+'_'+o.prey.map(b=>r(b.b,9)+':'+r(b.s,20)).join():'')+(p.sp==='ventrata'?r(o.pg,o.pg<1?32:1)+(o.nop?'n':'')+r(v.pb,11)+p.pot+(this.spotO.hook?'H':this.spotO.lift?'L':''):'')+(o.prey.length&&sp.trap==='snap'?'p':'');
+      else key=r(o.g,o.g<1?30:1)+'_'+r(o.leg,7)+'_'+r(o.droop,9)+'_'+r(v.cl,v.snap?60:26)+'_'+r(v.pb,12)+'_'+(sp.trap==='sticky'?r(o.dew,5)+'_'+q+'_'+r(o.dead,4)+'_'+r(o.red,4)+'_'+o.prey.map(b=>r(b.b,9)+':'+r(b.s,20)).join():'')+(p.sp==='ventrata'?r(o.pg,o.pg<1?50:1)+(o.nop?'n':'')+r(v.pb,11)+p.pot+(this.spotO.hook?'H':this.spotO.lift?'L':''):'')+(o.prey.length&&sp.trap==='snap'?'p':'');
       if(key!==v.key)Views.queue.push({v:this,o,key,pri:v.snap?99:!v.key?60:this.lod===2?40+(v.key?0:20):10+Math.random()*5});
     }
     // colours
-    const dd=o.dead||0;for(const m of v.meshes){const u=m.material.u;if(!u)continue;m.material.envMapIntensity=this.spotO.z==='cabinet'?.5:1;const pt=m.userData.grp==='p';u.uS.value.set(pt?Math.max(dd,o.pdead||0):m.userData.grp==='f'?Math.max(dd,(o.fade||0)*.95):dd,m.userData.ripe?(p.sp==='ventrata'?clamp((o.pr||0)*1.0)*(.35+.65*o.red):o.red):o.red*(pt&&o.pg<.9?.35+.65*o.pg:1),o.g<1&&!pt?(1-o.g)*.9:pt&&o.pg<.85?(1-o.pg)*.5:0,0);u.uT.value.set(clamp((p.st.salt||0)*.35+(p.st.soil||0)*.3+(p.n<.06?.10:0)+(1-p.h)*.35),p.mould*(dd>.3?1:.45)*(p.mould>.12?1:0),v.hot||0,0);u.uX.value.y=SURF[m.userData.mat].deadDark||0}
+    const dd=o.dead||0;for(const m of v.meshes){const u=m.material.u;if(!u)continue;m.material.envMapIntensity=this.spotO.z==='cabinet'?.5:1;const pt=m.userData.grp==='p';u.uS.value.set(pt?Math.max(dd,o.pdead||0):m.userData.grp==='f'?Math.max(dd,(o.fade||0)*.95):dd,m.userData.ripe?(p.sp==='ventrata'?clamp((o.pr||0)*1.0)*(.35+.65*o.red):o.red):pt?o.red*(o.pg<POPEN?.12*smooth(.3,POPEN,o.pg):.12+.88*clamp((o.pr||0)*1.6)):o.red*lerp(.15,1,smooth(.25,1,o.g)),o.g<1&&!pt?(1-o.g)*.9:pt?(o.pg<POPEN?.46-.22*smooth(.4,POPEN,o.pg):.24*(1-clamp((o.pr||0)*2.5))):0,0);u.uT.value.set(clamp((p.st.salt||0)*.35+(p.st.soil||0)*.3+(p.n<.06?.10:0)+(1-p.h)*.35),p.mould*(dd>.3?1:.45)*(p.mould>.12?1:0),v.hot||0,0);u.uX.value.y=SURF[m.userData.mat].deadDark||0}
     if(v.dewM)v.dewM.visible=dd<.6&&o.dew>.04;
     this.preys(v,o,dt,T);
   }
@@ -2643,7 +2649,7 @@ const UI={
     if(p.dorm>.5)return s.dorm==='dry'?['Winter rosette','Small fleshy leaves that don’t catch insects. Keep it nearly dry.','']:['Resting for winter','Leaves die back and growth stops. Keep it cold and just damp: '+Math.round(p.chill)+' cool days so far, 60 to 90 are needed.',''];
     const g=p.gr||0;return p.h>.85?[g>.7?'Thriving':'Healthy',this.next(p),'']:p.h>.6?['A bit off',this.next(p),'']:p.h>.3?['Struggling','','bad']:['Dying','','bad']},
   next(p){const s=SP(p),g=Math.max(.02,p.gr||.02),rt=Math.pow(.5,0);if(p.sp==='utricularia')return'About '+Math.round(p.fired||0).toLocaleString()+' bladder traps have fired so far.';
-    if(p.sp==='ventrata'){const o=p.organs.filter(o=>o.k==='leaf'&&!o.nop&&o.g>=.97&&o.pg<.95&&o.pg>0).sort((a,b)=>b.pg-a.pg)[0];if(o)return'A new pitcher should open in about '+days((.95-o.pg)*s.pit/(g*1.12))+'.';const l=p.organs.find(o=>o.k==='leaf'&&o.g<1);if(l)return'A new leaf is unrolling. Its pitcher comes about a month after.'}
+    if(p.sp==='ventrata'){const o=p.organs.filter(o=>o.k==='leaf'&&!o.nop&&o.g>=.97&&o.pg<POPEN&&o.pg>0).sort((a,b)=>b.pg-a.pg)[0];if(o)return'A new pitcher should open in about '+days((POPEN-o.pg)*s.pit/(g*1.12))+'.';const l=p.organs.find(o=>o.k==='leaf'&&o.g<1);if(l)return'A new leaf is unrolling. Its pitcher comes about a month after.'}
     return'Next leaf in about '+days((1-Math.min(1,p.acc))*s.leaf/g)+'.'},
   gauge(n,v,t,lo,hi,max,min=0){const f=x=>clamp((x-min)/(max-min))*100,ok=v>=lo&&v<=hi;return`<div class="g${ok?'':' off'}"><span>${n}</span><b>${t}</b><div><i style="left:${f(lo)}%;width:${Math.max(1,f(hi)-f(lo))}%"></i><u style="left:${f(v)}%"></u></div></div>`},
   live(full){
@@ -2672,9 +2678,9 @@ const UI={
   tip(t){
     this.tipO=t;const e=$('tip');if(!t){e.hidden=true;return}const{p,o}=t,s=SP(p);if(!p.organs.includes(o)){this.tipO=null;e.hidden=true;return}const g=Math.max(.02,p.gr||.02);let a='',b=[];
     if(o.k==='scape'){a=o.ripe?'Ripe seed':o.pod>.2?'Seed pod':o.fl>.5?'Flower':'Flower stalk';b.push(o.ripe?'Cut it with Trim to collect the seed.':o.fl<.5?pct(o.g)+' grown.':o.pol?'Pollinated. Seed is forming.':s.flower.self==='sex'?(p.male?'Male flowers: yellow pollen.':'Female flowers, waiting for pollen.'):'Needs pollen from your brush.')}
-    else{a=o.k==='phyll'?'Flat leaf':o.win?'Winter leaf':{snap:'Trap',sticky:'Sticky leaf',pit:'Pitcher'}[s.trap];if(p.sp==='ventrata')a=o.nop||o.pg<.04?'Leaf':o.pg<.95?'Growing pitcher':'Pitcher';
+    else{a=o.k==='phyll'?'Flat leaf':o.win?'Winter leaf':{snap:'Trap',sticky:'Sticky leaf',pit:'Pitcher'}[s.trap];if(p.sp==='ventrata')a=o.nop||o.pg<.02?'Leaf':o.pg<.14?'Pitcher bud':o.pg<.48?'Young pitcher':o.pg<.66?'Swelling pitcher':o.pg<POPEN?'Filling pitcher':'Pitcher';
       if(o.dead>.4)b.push('Dead. Cut it off with Trim.');else if(o.dying)b.push('Old, and dying back.');else if(o.g<.97)b.push('Still growing, '+pct(o.g)+'.');
-      else if(p.sp==='ventrata'&&!o.nop){if(o.pg<.04)b.push('The tendril tip will swell into a pitcher.');else if(o.pg<.95)b.push('Opens in about '+days((.95-o.pg)*s.pit/(g*1.12))+'. The lid is still sealed.');else{b.push('Open for '+Math.round(o.page)+' days.');if(o.pdy)b.push(o.pdead>.6?'Brown and finished. Cut it off with Trim.':'Starting to brown from the top.');else if(o.pr<.4)b.push('The rim is still green and will redden.')}}
+      else if(p.sp==='ventrata'&&!o.nop){if(o.pg<.02)b.push('The tendril tip will swell into a pitcher.');else if(o.pg<POPEN){b.push(o.pg<.14?'A small bud at the end of the tendril.':o.pg<.48?'Thin and flat for now. It is getting longer.':o.pg<.66?'Swelling with air.':'Filling with its digestive fluid.');b.push('Opens in about '+days((POPEN-o.pg)*s.pit/(g*1.12))+'. The lid is still sealed.')}else{b.push('Open for '+Math.round(o.page)+' days.');if(o.pdy)b.push(o.pdead>.6?'Brown and finished. Cut it off with Trim.':'Starting to brown from the top.');else{if(o.pg<.99)b.push('Still growing to its full size.');if(o.pr<.4)b.push('Its colours are still coming in. The rim will redden over the next weeks.')}}}
       else b.push(Math.round(Math.max(0,o.age-s.mature))+' days old since it opened.');
       if(s.trap==='snap'&&o.g>=.97&&o.dead<.4)b.push(o.phase==='seal'?'Sealed and digesting.':o.phase==='shut'?'Shut loosely.':o.uses?'Has digested '+o.uses+(o.uses>1?' meals.':' meal.'):'Open and set.');
       for(const q of o.prey.slice(-3))b.push(PREY[q.k].n+(q.husk?': only the shell is left.':', '+pct(clamp(q.d))+' digested.'));}
@@ -2757,7 +2763,7 @@ const TRAPWORD={snap:'trap',sticky:'sticky leaf',pit:'pitcher'};
 function whyNot(p,o){
   const s=SP(p);if(p.sp==='utricularia')return'Its traps are underground and feed themselves. Use “Look under the soil”.';if(!o||o.k!=='leaf')return'Aim for an open '+TRAPWORD[s.trap]+'.';
   if(o.dead>.15||o.dying)return'That leaf is dying back and can’t digest anything.';if(o.g<.97)return'That leaf is still growing.';if(o.win)return'Winter leaves don’t catch insects.';
-  if(p.sp==='ventrata'){if(o.nop)return'That leaf has no pitcher.';if(o.pg<.96)return'That pitcher hasn’t opened yet. Its fluid is still sealed inside.';return'That pitcher is past its best.'}
+  if(p.sp==='ventrata'){if(o.nop)return'That leaf has no pitcher.';if(o.pg<POPEN)return'That pitcher hasn’t opened yet. Its fluid is still sealed inside.';return'That pitcher is past its best.'}
   if(s.trap==='snap')return o.phase==='seal'?'It’s busy digesting. Try another trap.':'That trap is shut. If it caught nothing, it opens again in about a day.';if(s.trap==='sticky')return'There is no dew on that leaf, so nothing will stick.';return'That one isn’t open.';
 }
 function doFeed(p,o){
@@ -2953,7 +2959,7 @@ function shows(p){
   if(p.stage==='seed'){const need=s.strat&&(p.cold||0)<s.strat*.85;return need&&zoneEnv(SPOT[p.spot].z).T>12&&!W.seeds.length?[{label:'Watch for seedlings',p,until:()=>p.stage!=='seed',speed:4*day,max:240,late:'Still nothing. These seeds need cold first: a winter in the cold house.'}]:[{label:'Watch for seedlings',p,until:()=>p.stage!=='seed',speed:4*day,max:240,done:'There they are.',late:'Still nothing after 8 months. Check warmth and water.'}]}
   if(p.stage==='cut')return[{label:'Watch it root',p,until:()=>p.stage!=='cut',speed:4*day,max:160,done:()=>p.stage==='plant'?'It has rooted. One plant became two.':'It didn’t make it. Cuttings don’t always take.'}];
   const org=p.organs;
-  if(p.sp==='ventrata'){const o=org.filter(o=>o.k==='leaf'&&!o.nop&&!o.dying&&o.g>=.97&&o.pg<.95).sort((a,b)=>b.pg-a.pg)[0];if(o){const d=(1-o.pg)*s.pit/(g*1.12);L.push({label:o.pg>.04?'Watch this pitcher grow':'Watch a pitcher form',p,o,until:()=>o.pg>=.999||o.nop||o.dying,speed:clamp(d/9,.2,6)*day,max:d*3+10,done:()=>o.pg>=.95?'The lid has popped. It took '+Math.round(d)+' days for real.':'That bud dried up. The air is too dry or the light too weak.'})}}
+  if(p.sp==='ventrata'){const o=org.filter(o=>o.k==='leaf'&&!o.nop&&!o.dying&&o.g>=.97&&o.pg<POPEN).sort((a,b)=>b.pg-a.pg)[0];if(o){const d=(POPEN+.06-o.pg)*s.pit/(g*1.12);L.push({label:o.pg>.04?'Watch this pitcher grow':'Watch a pitcher form',p,o,until:()=>o.pg>=POPEN+.06||o.nop||o.dying,speed:clamp(d/9,.2,6)*day,max:d*3+10,done:()=>o.pg>=POPEN?'The lid has popped. It took '+Math.round(d)+' days for real.':'That bud dried up. The air is too dry or the light too weak.'})}}
   if(s.trap==='snap'){const o=org.find(o=>o.phase==='seal'&&o.prey.length&&!o.leak);if(o)L.push({label:'Watch it digest',p,o,until:()=>o.phase==='open'&&o.cl<.12||o.dying,speed:1.4*day,max:30,done:'It opens again. Only the shell is left.'})}
   if(s.trap==='sticky'&&p.sp!=='ping'){const o=org.find(o=>!o.dying&&o.prey.some(q=>q.d<.5&&(q.b||0)<.85));if(o)L.push({label:'Watch the leaf curl',p,o,until:()=>!o.prey.some(q=>q.d<.6&&(q.b||0)<.97),speed:(p.sp==='capensis'?.055:.09)*day,max:3,done:'Curled around its catch. The glands are drinking it now.'})}
   const f=org.filter(o=>o.k==='scape'&&!o.dead&&!o.cut).sort((a,b)=>b.g-a.g)[0];if(f&&p.sp!=='utricularia'){if(f.fl<.95)L.push({label:'Watch it flower',p,o:f,until:()=>f.fl>=.98||f.dead>0,speed:3*day,max:90,done:'In full flower. Use the brush while it lasts.'});else if(f.pol&&!f.ripe)L.push({label:'Watch the seed ripen',p,o:f,until:()=>f.ripe||f.dead>0,speed:5*day,max:120,done:'The seed is ripe. Harvest it with Trim.'})}
@@ -4050,10 +4056,10 @@ const O=window.Online={sb:null,user:null,prof:null,state:'off',form:{mode:'in',n
   /* ---------- accounts ---------- */
   read(){const v=id=>{const e=document.getElementById(id);return e?e.value.trim():''};this.form.name=v('onname')||this.form.name;this.form.email=v('onmail')||this.form.email;return{name:v('onname'),email:v('onmail'),pw:(document.getElementById('onpw')||{}).value||''}},
   okName(n){return/^[A-Za-z0-9 _.\-]{2,20}$/.test(n)&&/[A-Za-z0-9]/.test(n)},
-  async signUp(){const f=this.read();if(!this.okName(f.name))return this.fail('Pick a player name of 2 to 20 letters or numbers.');if(!/^\S+@\S+\.\S+$/.test(f.email))return this.fail('That email address doesn’t look right.');if(f.pw.length<6)return this.fail('Use a password of at least 6 characters.');
+  async signUp(){const f=this.read();if(this.user&&!this.prof)return this.setName();if(!this.okName(f.name))return this.fail('Pick a player name of 2 to 20 letters or numbers.');if(!/^\S+@\S+\.\S+$/.test(f.email))return this.fail('That email address doesn’t look right.');if(f.pw.length<6)return this.fail('Use a password of at least 6 characters.');
     this.busy=true;this.refresh();const{data,error}=await this.sb.auth.signUp({email:f.email,password:f.pw});this.busy=false;if(error)return this.fail(error.message);
     if(!data.session)return this.fail('Account made, but Supabase wants the email confirmed first. Check your inbox, then sign in.');this.user=data.user;await this.makeProfile(f.name)},
-  async makeProfile(n){const c=pick(COLORS),{error}=await this.sb.from('profiles').insert({id:this.user.id,name:n,color:c});if(error)return this.fail(error.code==='23505'?'Someone already has that name. Try another.':error.message);
+  async makeProfile(n){const c=pick(COLORS),{error}=await this.sb.from('profiles').insert({id:this.user.id,name:n,color:c});if(error)return this.fail(error.code==='23505'?'Someone already has that name. Try another.':error.code==='42501'||/permission denied/i.test(error.message||'')?'Your name is fine, but the server isn’t finished being set up: its owner still has to give players permission to save (the second setup step in Supabase). Try again once that’s done.':error.message);
     this.err='';this.prof={name:n,color:c};await this.connect();UI.say('Welcome, '+n+'. Your greenhouse is now saved online.')},
   async setName(){const f=this.read();if(!this.okName(f.name))return this.fail('Pick a player name of 2 to 20 letters or numbers.');await this.makeProfile(f.name)},
   async signIn(){const f=this.read();if(!f.email||!f.pw)return this.fail('Type your email and password.');this.busy=true;this.greet=1;this.refresh();const{error}=await this.sb.auth.signInWithPassword({email:f.email,password:f.pw});this.busy=false;

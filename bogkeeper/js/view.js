@@ -118,11 +118,11 @@ class PlantView{
       const q=this.lod===2?1:this.lod===1?.7:.4,r=(x,n)=>Math.round((x||0)*n);let key;
       if(o.k==='carpet')key='c'+r(p.size,14)+r(q,10)+p.pot;else if(o.k==='stem')key='s'+r(o.h,1.2)+'_'+r(o.S,12);
       else if(o.k==='scape')key='f'+r(o.g,26)+'_'+r(o.fl,p.sp==='capensis'||p.sp==='spatulata'?40:12)+'_'+r(o.fade,8)+'_'+r(o.pod,6)+'_'+r(p.male?1:0,1);
-      else key=r(o.g,o.g<1?30:1)+'_'+r(o.leg,7)+'_'+r(o.droop,9)+'_'+r(v.cl,v.snap?60:26)+'_'+r(v.pb,12)+'_'+(sp.trap==='sticky'?r(o.dew,5)+'_'+q+'_'+r(o.dead,4)+'_'+r(o.red,4)+'_'+o.prey.map(b=>r(b.b,9)+':'+r(b.s,20)).join():'')+(p.sp==='ventrata'?r(o.pg,o.pg<1?32:1)+(o.nop?'n':'')+r(v.pb,11)+p.pot+(this.spotO.hook?'H':this.spotO.lift?'L':''):'')+(o.prey.length&&sp.trap==='snap'?'p':'');
+      else key=r(o.g,o.g<1?30:1)+'_'+r(o.leg,7)+'_'+r(o.droop,9)+'_'+r(v.cl,v.snap?60:26)+'_'+r(v.pb,12)+'_'+(sp.trap==='sticky'?r(o.dew,5)+'_'+q+'_'+r(o.dead,4)+'_'+r(o.red,4)+'_'+o.prey.map(b=>r(b.b,9)+':'+r(b.s,20)).join():'')+(p.sp==='ventrata'?r(o.pg,o.pg<1?50:1)+(o.nop?'n':'')+r(v.pb,11)+p.pot+(this.spotO.hook?'H':this.spotO.lift?'L':''):'')+(o.prey.length&&sp.trap==='snap'?'p':'');
       if(key!==v.key)Views.queue.push({v:this,o,key,pri:v.snap?99:!v.key?60:this.lod===2?40+(v.key?0:20):10+Math.random()*5});
     }
     // colours
-    const dd=o.dead||0;for(const m of v.meshes){const u=m.material.u;if(!u)continue;m.material.envMapIntensity=this.spotO.z==='cabinet'?.5:1;const pt=m.userData.grp==='p';u.uS.value.set(pt?Math.max(dd,o.pdead||0):m.userData.grp==='f'?Math.max(dd,(o.fade||0)*.95):dd,m.userData.ripe?(p.sp==='ventrata'?clamp((o.pr||0)*1.0)*(.35+.65*o.red):o.red):o.red*(pt&&o.pg<.9?.35+.65*o.pg:1),o.g<1&&!pt?(1-o.g)*.9:pt&&o.pg<.85?(1-o.pg)*.5:0,0);u.uT.value.set(clamp((p.st.salt||0)*.35+(p.st.soil||0)*.3+(p.n<.06?.10:0)+(1-p.h)*.35),p.mould*(dd>.3?1:.45)*(p.mould>.12?1:0),v.hot||0,0);u.uX.value.y=SURF[m.userData.mat].deadDark||0}
+    const dd=o.dead||0;for(const m of v.meshes){const u=m.material.u;if(!u)continue;m.material.envMapIntensity=this.spotO.z==='cabinet'?.5:1;const pt=m.userData.grp==='p';u.uS.value.set(pt?Math.max(dd,o.pdead||0):m.userData.grp==='f'?Math.max(dd,(o.fade||0)*.95):dd,m.userData.ripe?(p.sp==='ventrata'?clamp((o.pr||0)*1.0)*(.35+.65*o.red):o.red):pt?o.red*(o.pg<POPEN?.12*smooth(.3,POPEN,o.pg):.12+.88*clamp((o.pr||0)*1.6)):o.red*lerp(.15,1,smooth(.25,1,o.g)),o.g<1&&!pt?(1-o.g)*.9:pt?(o.pg<POPEN?.46-.22*smooth(.4,POPEN,o.pg):.24*(1-clamp((o.pr||0)*2.5))):0,0);u.uT.value.set(clamp((p.st.salt||0)*.35+(p.st.soil||0)*.3+(p.n<.06?.10:0)+(1-p.h)*.35),p.mould*(dd>.3?1:.45)*(p.mould>.12?1:0),v.hot||0,0);u.uX.value.y=SURF[m.userData.mat].deadDark||0}
     if(v.dewM)v.dewM.visible=dd<.6&&o.dew>.04;
     this.preys(v,o,dt,T);
   }
