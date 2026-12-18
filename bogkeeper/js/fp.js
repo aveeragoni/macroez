@@ -11,7 +11,7 @@ const FP={
   jy:0,jv:0,lad:null,lk:0,fly:null,pad:null,pj:{x:0,y:0},padT:0,run:false,
   init(el){
     this.el=el;const g=GH;
-    this.base=[[-900,g.x1+2,-900,13],[-900,g.x0,-900,900],[g.x1-1,g.x1+4,-900,DOORZ[0]],[g.x1-1,g.x1+4,DOORZ[1],900],[-900,3000,g.z1,3000],[g.x1,3000,-3000,-800],[1700,3000,-3000,3000],[-180,-30,198,900],[g.part-2,g.part+2,0,98],[g.part-2,g.part+2,172,900]];this.BOX=this.base.concat(Farm.box);
+    this.base=[[-900,g.x1+2,-900,13],[-900,g.x0,-900,900],[g.x1-1,g.x1+4,-900,DOORZ[0]],[g.x1-1,g.x1+4,DOORZ[1],900],[-900,3000,g.z1,3000],[g.x1,3000,-3000,-800],[1700,3000,-3000,3000],[-180,-30,198,900],[g.part-2,g.part+2,0,98],[g.part-2,g.part+2,172,900],[LOFT.sx1-1,LOFT.sx1+3,LOFT.sz0+18,LOFT.sz1+3],[-70.2,-65.8,148,152.4],[1.8,6.2,148,152.4]];this.BOX=this.base.concat(Farm.box);
     document.addEventListener('pointerlockchange',()=>{this.lock=document.pointerLockElement===el;if(!this.lock){this.zt=0;this.rlook=false;this.unT=performance.now();Play.down=false}else{tut('look');Play.down=false;this.fails=0}this.hud(1)});
     document.addEventListener('pointerlockerror',()=>{this.lock=false;if(performance.now()-(this.unT||0)>1600){this.fails=(this.fails||0)+1;if(this.fails>1)this.canLock=false}this.hud(1)});
     addEventListener('keyup',e=>this.key(e,false));addEventListener('blur',()=>{this.keys.clear();this.zt=0;Play.down=false});
@@ -19,11 +19,18 @@ const FP={
     this.touch=matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches;this.setTouch(this.touch);
     document.body.classList.add('fp');if(UI.small())$('plant').classList.add('fold');Ladder.init();
   },
-  eyeH(){return lerp(EYE,EYEC,this.cr)+this.lk*LAD.step+this.jy},
+  eyeH(){return lerp(EYE,EYEC,this.cr)+this.lk*LAD.step+this.jy+(this.fyS||0)},
+  /* which floor you are on: 0 the ground, 1 the stairs, 2 the gallery. The stairs are a ramp you walk up */
+  level(dt){const L=LOFT;if(Trip.on){this.lv=0;this.fy=this.fyS=0;return}const inS=this.x>L.sx0-2&&this.x<L.sx1+2&&this.z>=L.sz0&&this.z<=L.sz1;
+    if(inS)this.lv=1;else if(this.lv===1)this.lv=this.z>L.sz1?2:0;
+    this.fy=this.lv===2?L.y:this.lv===1?L.y*clamp((this.z-L.sz0)/(L.sz1-L.sz0)):0;const k=dt>=1?1:1-Math.exp(-dt*16);this.fyS=(this.fyS||0)+(this.fy-(this.fyS||0))*k},
+  /* what you bump into depends on the floor you are on */
+  boxes(){const L=LOFT;if(!this.lv||Trip.on)return this.BOX;if(this.lv===1)return[[-900,L.sx0,-900,900],[L.sx1,3000,-900,900],[-900,3000,GH.z1,3000]];
+    return[[-900,L.x0,-900,900],[L.x1,3000,-900,900],[-900,3000,L.z1,3000],[L.sx1,3000,-900,L.z0],[L.sx1-1,L.sx1+3,L.z0,L.sz1],[-106,-4,206,900]]},
   fovB(){return clamp(Play.opt.fov||70,50,95)},
   setTouch(t){if(t===this.touch&&this.tset)return;this.tset=1;this.touch=t;document.body.classList.toggle('touch',t);this.hud(1);UI.tools&&UI.tools()},
-  place(d){const p0=W.plants.find(q=>SPOT[q.spot]&&!SPOT[q.spot].bed),h=p0?SPOT[p0.spot]:SPOT.h0,x=h.x+(h.hook?30:0),z=Math.max(h.zz+80,40),o=d&&isFinite(d.x)&&isFinite(d.z)?d:{x,z,yaw:Math.atan2(x-h.x,z-h.zz),pitch:Math.atan2(h.y+8-EYE,Math.hypot(x-h.x,z-h.zz))};this.x=o.x;this.z=o.z;this.yaw=o.yaw;this.pitch=o.pitch;this.crouch=!!o.cr;this.cr=this.crouch?1:0;this.v={x:0,z:0};this.lad=null;this.lk=0;this.jy=this.jv=0;this.collide()},
-  save(){return{x:+this.x.toFixed(1),z:+this.z.toFixed(1),yaw:+this.yaw.toFixed(3),pitch:+this.pitch.toFixed(3),cr:this.crouch?1:0}},
+  place(d){const p0=W.plants.find(q=>SPOT[q.spot]&&!SPOT[q.spot].bed),h=p0?SPOT[p0.spot]:SPOT.h0,x=h.x+(h.hook?30:0),z=Math.max(h.zz+80,40),o=d&&isFinite(d.x)&&isFinite(d.z)?d:{x,z,yaw:Math.atan2(x-h.x,z-h.zz),pitch:Math.atan2(h.y+8-EYE,Math.hypot(x-h.x,z-h.zz))};this.x=o.x;this.z=o.z;this.yaw=o.yaw;this.pitch=o.pitch;this.crouch=!!o.cr;this.cr=this.crouch?1:0;this.v={x:0,z:0};this.lad=null;this.lk=0;this.jy=this.jv=0;{const L=LOFT;this.lv=o.lv===2&&this.x>L.x0&&this.x<L.x1&&this.z>L.z0&&this.z<L.z1?2:o.lv===1?1:0}this.level(1);this.collide()},
+  save(){return{x:+this.x.toFixed(1),z:+this.z.toFixed(1),yaw:+this.yaw.toFixed(3),pitch:+this.pitch.toFixed(3),cr:this.crouch?1:0,lv:this.lv||0}},
   /* the mouse */
   grab(){if(!this.canLock||this.lock||UI.open)return;clearTimeout(this.gto);this.gto=setTimeout(()=>{if(!this.lock&&this.on&&performance.now()-(this.unT||0)>1600){this.fails=(this.fails||0)+1;if(this.fails>1)this.canLock=false;this.hud(1)}},900);try{const r=this.el.requestPointerLock({unadjustedMovement:true});if(r&&r.catch)r.catch(()=>{try{const q=this.el.requestPointerLock();if(q&&q.catch)q.catch(()=>{})}catch(e){}})}catch(e){try{this.el.requestPointerLock()}catch(e2){}}},
   free(){if(document.pointerLockElement)try{document.exitPointerLock()}catch(e){}},
@@ -48,13 +55,17 @@ const FP={
   joyMove(e){if(e.pointerId!==this.joy.id)return false;let x=(e.clientX-this.joy.cx)/48,y=(e.clientY-this.joy.cy)/48;const n=Math.hypot(x,y);if(n>1){x/=n;y/=n}this.joy.x=x;this.joy.y=y;$('joy').firstChild.style.transform=`translate(${x*36}px,${y*36}px)`;this.auto=null;if(!this.on&&!this.fly&&n>.1)this.flyOn();return true},
   joyUp(e){if(e.pointerId!==this.joy.id)return false;this.joy={x:0,y:0,id:null};$('joy').firstChild.style.transform='';return true},
   /* walking */
-  collide(){const r=this.R,L=Ladder.box(),B=L?this.BOX.concat([L]):this.BOX;for(let n=0;n<2;n++)for(const[a,b,c,d]of B){const cx=clamp(this.x,a,b),cz=clamp(this.z,c,d),dx=this.x-cx,dz=this.z-cz,q=Math.hypot(dx,dz);
+  collide(){const r=this.R,L=this.lv?null:Ladder.box(),B0=this.boxes(),B=L?B0.concat([L]):B0;for(let n=0;n<2;n++)for(const[a,b,c,d]of B){const cx=clamp(this.x,a,b),cz=clamp(this.z,c,d),dx=this.x-cx,dz=this.z-cz,q=Math.hypot(dx,dz);
     if(q>=r)continue;if(q>1e-6){this.x=cx+dx/q*r;this.z=cz+dz/q*r}else{const o=[[this.x-a+r,-1,0],[b-this.x+r,1,0],[this.z-c+r,0,-1],[d-this.z+r,0,1]].sort((p,q)=>p[0]-q[0])[0];this.x+=o[1]*o[0];this.z+=o[2]*o[0]}}},
   zoneAt(){return this.x>GH.x1?Farm.zoneAt(this.x,this.z):this.x<GH.part?'cold':this.x>166&&this.z<70?'cabinet':'warm'},
   /* walk to a plant and look at it: used by "Show me". Hanging baskets: the stepladder comes too */
-  face(p){if(!p||!W.plants.includes(p))return;if(this.lad)Ladder.down(true);if(Ladder.carry)Ladder.cancel();const s=SPOT[p.spot],v=Views.get(p.id),c=v?v.center():V3(s.x,s.y+8,s.zz),small=v&&v.radius()<9&&!s.hook,hook=!!s.hook&&!Trip.on;
-    const st=Farm.stand(s),x=st?st.x:clamp(s.x+(s.z==='cold'?-4:4),GH.x0+this.R+6,GH.x1-this.R-6),z=st?st.z:13+this.R+(hook?2:small?6:14),way=Farm.route(this.x,this.z,x,z,st&&st.f),fx=way.length?way[way.length-1][0]:this.x;
-    if(!st&&(fx<GH.part)!==(x<GH.part)){const d=fx<GH.part?-1:1;way.push([GH.part+d*32,135],[GH.part-d*32,135])}way.push([x,z]);
+  face(p){if(!p||!W.plants.includes(p))return;if((SPOT[p.spot]||0).cg&&!(Trip.on&&Trip.on.garden))return UI.say(pname(p)+' is in the community glasshouse. Open Online to go and see it.');if(this.lad)Ladder.down(true);if(Ladder.carry)Ladder.cancel();const s=SPOT[p.spot],v=Views.get(p.id),c=v?v.center():V3(s.x,s.y+8,s.zz),small=v&&v.radius()<9&&!s.hook,hook=!!s.hook&&!Trip.on;
+    const up=!!s.loft,lv=this.lv||0,sx=(LOFT.sx0+LOFT.sx1)/2,st=up?null:Farm.stand(s),x=up?clamp(s.x,-100,-10):st?st.x:clamp(s.x+(s.z==='cold'?-4:4),GH.x0+this.R+6,GH.x1-this.R-6),z=up?188:st?st.z:13+this.R+(hook?2:small?6:14);
+    // up on the gallery you get round the top of the stair rail by the back wall
+    const land=this.x<LOFT.sx1+4,top=[[sx,LOFT.sz1+20],[-124,192]],pre=up?(lv===2?(land?top.slice(1):[]):lv===1?top:null):(lv===2?(land?[]:[[-124,192],[-150,218]]).concat([[sx,LOFT.sz1+8],[sx,LOFT.sz0-14]]):lv===1?[[sx,LOFT.sz0-14]]:[]);
+    let way;if(up&&lv===0){way=Farm.route(this.x,this.z,sx,LOFT.sz0-14);const fx=way.length?way[way.length-1][0]:this.x;if((fx<GH.part)!==(sx<GH.part))way.push([GH.part+32,135],[GH.part-32,135]);way.push([sx,LOFT.sz0-14],...top)}
+    else{const ox=pre.length?pre[pre.length-1][0]:this.x,oz=pre.length?pre[pre.length-1][1]:this.z;way=pre.concat(up?[]:Farm.route(ox,oz,x,z,st&&st.f));const fx=way.length?way[way.length-1][0]:this.x;
+      if(!up&&!st&&(fx<GH.part)!==(x<GH.part)){const d=fx<GH.part?-1:1;way.push([GH.part+d*32,135],[GH.part-d*32,135])}}way.push([x,z]);
     this.auto={way,c,id:p.id,crouch:small,ladder:hook};this.carry&&this.drop(false);this.pick(p)},
   /* lean in: the close-up camera, starting from where your eyes are */
   close(p){if(!p)return;if(this.carry)this.drop(false);if(Ladder.carry)Ladder.cancel();this.free();this.on=false;this.fly=null;this.auto=null;this.zt=0;const C=G.camera,v=Views.get(p.id),tg=v?v.center():Cam.tg.clone(),d=Math.max(20,C.position.distanceTo(tg)),dir=C.position.clone().sub(tg).normalize();
@@ -162,7 +173,7 @@ const FP={
       else{const yw=Math.atan2(-dx,-dz);this.yaw+=angd(this.yaw,yw)*(1-Math.exp(-dt*6));this.pitch+=(-.25-this.pitch)*(1-Math.exp(-dt*4))}}
     if(this.lad){const st=Ladder.stand(),k=1-Math.exp(-dt*9);this.x+=(st.x-this.x)*k;this.z+=(st.z-this.z)*k;this.v.x=this.v.z=0;if(this.ladT>0){this.ladT-=dt;const L=this.ladLook,k=1-Math.exp(-dt*6);if(L){const q=L.clone().sub(V3(this.x,this.eyeH(),this.z));this.yaw+=angd(this.yaw,Math.atan2(-q.x,-q.z))*k;this.pitch+=(Math.atan2(q.y,Math.hypot(q.x,q.z))-this.pitch)*k}else{this.yaw+=angd(this.yaw,Ladder.yaw)*k;this.pitch+=(Math.min(this.pitch,-.35)-this.pitch)*k}}}
     else{const a=1-Math.exp(-dt*(n>.05||A?10:13));this.v.x+=(tx-this.v.x)*a;this.v.z+=(tz-this.v.z)*a;this.x+=this.v.x*dt;this.z+=this.v.z*dt;this.collide()}
-    this.lk+=((this.lad?1:0)-this.lk)*(1-Math.exp(-dt*6));if(!this.lad&&this.lk<.002)this.lk=0;
+    this.level(dt);this.lk+=((this.lad?1:0)-this.lk)*(1-Math.exp(-dt*6));if(!this.lad&&this.lk<.002)this.lk=0;
     if(this.jv||this.jy>0){this.jv-=980*dt;this.jy=Math.max(0,this.jy+this.jv*dt);if(this.jy===0){if(this.jv<-150)Snd.foot(1.3);this.jv=0}}
     const sp=Math.hypot(this.v.x,this.v.z);this.walked+=sp*dt;if(this.walked>300)tut('walk');
     const ph0=this.ph;this.ph+=sp*dt*.034;if(Math.floor(ph0/PI)!==Math.floor(this.ph/PI)&&sp>40&&this.jy===0)Snd.foot(this.crouch?.5:sp>260?1.25:1);
@@ -260,7 +271,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='kfov'){Play.op
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='kinv')Play.opt.inv=t.checked;else if(t.id==='kbob')Play.opt.bob=t.checked;else if(t.id==='kstep')Play.opt.steps=t.checked;else return;Save.write()});
 
 /* ---------- Move to…: send the plant to any room straight from its tag, standing or close up ---------- */
-const AREAS=[['c','Cold house'],['w','Warm house'],['h','Hanging baskets'],['k','Cool cabinet'],['gb','Bog garden'],['gh','Highland house'],['ghh','Highland house baskets'],['gt','Growing tunnel'],['gu','Second tunnel']];
+const AREAS=[['c','Cold house'],['u','Upstairs gallery'],['w','Warm house'],['h','Hanging baskets'],['k','Cool cabinet'],['gb','Bog garden'],['gh','Highland house'],['ghh','Highland house baskets'],['gt','Growing tunnel'],['gu','Second tunnel']];
 const placeName=id=>{const s=SPOT[id],a=s&&AREAS.find(x=>x[0]===areaOf(s));return a?a[1].toLowerCase():s?ZNAME[s.z].toLowerCase():''};
 const areaOf=s=>s.id.startsWith('g')?(s.id.startsWith('gh')&&s.hook?'ghh':s.id.slice(0,2)):s.id[0];
 const bestZone=p=>{const s=SP(p);return['heliamphora','cephalotus','darlingtonia'].includes(p.sp)?'cabinet':s.place==='hook'?'warm':s.dorm==='cold'?'cold':'warm'};

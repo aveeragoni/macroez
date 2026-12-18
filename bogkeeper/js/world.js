@@ -1,6 +1,11 @@
 'use strict';
 /* Bogkeeper: the greenhouse. South is -z, so you look through the plants towards the sun. Everything in cm. */
-const GH={x0:-200,x1:248,z0:-62,z1:240,eave:190,ridge:330,sill:68,part:10,roofY:z=>190+(z+62)/302*140};
+const GH={x0:-200,x1:248,z0:-62,z1:240,eave:190,ridge:450,sill:68,part:10,roofY:z=>GH.eave+(z-GH.z0)/(GH.z1-GH.z0)*(GH.ridge-GH.eave)};
+/* the gallery over the back of the cold house, and the stairs up to it along the left wall (sx, sz: the stair's footprint, rising to the back) */
+const LOFT={x0:-198,x1:6,z0:150,z1:238,y:170,sx0:-198,sx1:-140,sz0:60,sz1:198};
+/* holes in the roof above the hanging baskets: a vine that reaches the glass goes out through them */
+WALL_U.uGHa.value.set(GH.x0,GH.x1,GH.z0,GH.z1);WALL_U.uGHb.value.set(GH.eave,GH.ridge,0,0);
+const HOLES=()=>SPOTS.filter(s=>s.hole).map(s=>({id:s.id,x:s.x,z:s.zz,y:GH.roofY(s.zz),r:6.5}));
 class Beams{                                              // square timbers between two points, joined in one mesh
   constructor(k=1/60){this.p=[];this.n=[];this.t=[];this.i=[];this.k=k;this.c=0}
   add(a,b,w,h,up=[0,1,0]){
@@ -75,19 +80,19 @@ const World={
     mesh(B.build(),paint);
     const K=new Beams(1/90);for(let i=0;i<32;i++){const x=g.x0+i*14;K.box(x+.2,-6,g.z0-2,x+13.8,g.sill-4,g.z0+1)}mesh(K.build(),paint);
     /* panes */
-    const gl=this.glassM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uEnv:DEW_U.uEnv,uAmb:DEW_U.uAmb,uT:{value:0},uRain:{value:0},uFog:{value:0}},vertexShader:'varying vec3 vW,vN;varying vec2 vU;void main(){vU=uv;vec4 p=modelMatrix*vec4(position,1.);vW=p.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}',
-      fragmentShader:GLSL_LIB+`varying vec3 vW,vN;varying vec2 vU;uniform samplerCube uEnv;uniform vec3 uAmb;uniform float uT,uRain,uFog;
+    const gl=this.glassM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uEnv:DEW_U.uEnv,uAmb:DEW_U.uAmb,uT:{value:0},uRain:{value:0},uFog:{value:0},uHole:{value:[0,1,2,3,4,5].map(()=>new THREE.Vector4(0,-9999,0,0))}},vertexShader:'varying vec3 vW,vN;varying vec2 vU;void main(){vU=uv;vec4 p=modelMatrix*vec4(position,1.);vW=p.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}',
+      fragmentShader:GLSL_LIB+`varying vec3 vW,vN;varying vec2 vU;uniform samplerCube uEnv;uniform vec3 uAmb;uniform float uT,uRain,uFog;uniform vec4 uHole[6];
       vec3 dr(vec2 p,float s,float sl){p*=s;float c=floor(p.x);p.y+=uT*sl*(.4+h1(vec2(c,3.)))+h1(vec2(c,9.))*20.;vec2 i=floor(p),f=fract(p)-.5;vec2 o=(h2(i)-.5)*.6;float r=(.10+.26*h1(i+7.))*step(h1(i+4.),uRain*.9+.05*step(sl,.01));vec2 d=(f-o)/vec2(1.,.8);float L=length(d)/max(r,.001);return vec3(d/max(r,.001),smoothstep(1.,.75,L)*step(.01,r));}
-      void main(){vec3 V=normalize(cameraPosition-vW),N=normalize(vN);if(dot(N,V)<0.)N=-N;float F=.03+.97*pow(1.-dot(N,V),5.);vec3 c=textureCube(uEnv,reflect(-V,N)).rgb;float a=F*.55;vec3 o=c*a;
+      void main(){for(int i=0;i<6;i++){if(distance(vW,uHole[i].xyz)<uHole[i].w)discard;}vec3 V=normalize(cameraPosition-vW),N=normalize(vN);if(dot(N,V)<0.)N=-N;float F=.03+.97*pow(1.-dot(N,V),5.);vec3 c=textureCube(uEnv,reflect(-V,N)).rgb;float a=F*.55;vec3 o=c*a;
         float ed=min(min(vU.x,1.-vU.x),min(vU.y,1.-vU.y));float di=smoothstep(.06,0.,ed)*.16*fbm(vW.xy*.2+vW.z)+smoothstep(.16,0.,vU.y)*fbm(vW.xy*.35+vW.z*.3)*.34;o+=uAmb*vec3(.55,.62,.42)*di;a+=di;
         float fg=uFog*(.35+.65*smoothstep(1.,.1,vU.y))*(.55+.6*fbm(vW.xy*.06+vW.z*.06));o+=uAmb*fg*.85;a+=fg*.9;
         if(uRain>.01){vec2 q=abs(vN.y)>.3?vW.xz:(abs(vN.x)>.5?vW.zy:vW.xy);for(int i=0;i<3;i++){vec3 d=dr(q+float(i)*3.7,i==0?.8:i==1?.42:.30,i==2?1.3:0.);vec3 Q=normalize(N+vec3(d.x,d.y,0.)*.75);vec3 k=textureCube(uEnv,refract(-V,Q,.75)).rgb*.9;o=mix(o,k,d.z*.7);a=mix(a,.8,d.z*.7);}}
         gl_FragColor=vec4(o/max(a,.001),clamp(a,0.,1.));}`});
-    const pane=(w,h,p,r)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),gl);m.position.set(...p);m.rotation.set(...r);m.renderOrder=3;m.raycast=()=>{};S.add(m);return m},rs=Math.atan2(140,302),rl=Math.hypot(302,140);
-    for(let i=0;i<8;i++){const x=g.x0+28+i*56;for(const[y0,y1]of[[g.sill,138],[139.6,g.eave-4]])pane(54,y1-y0,[x,(y0+y1)/2,g.z0],[0,0,0]);pane(54,rl,[x,260+1,89],[-PI/2-rs+0,0,0]).rotation.x=-PI/2-rs}
+    const pane=(w,h,p,r)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),gl);m.position.set(...p);m.rotation.set(...r);m.renderOrder=3;m.raycast=()=>{};S.add(m);return m},rs=Math.atan2(g.ridge-g.eave,g.z1-g.z0),rl=Math.hypot(g.z1-g.z0,g.ridge-g.eave);this.rs=rs;
+    for(let i=0;i<8;i++){const x=g.x0+28+i*56;for(const[y0,y1]of[[g.sill,138],[139.6,g.eave-4]])pane(54,y1-y0,[x,(y0+y1)/2,g.z0],[0,0,0]);pane(54,rl,[x,(g.eave+g.ridge)/2+1,(g.z0+g.z1)/2],[-PI/2-rs+0,0,0]).rotation.x=-PI/2-rs}
     pane(300,g.eave-g.sill,[g.x0,(g.sill+g.eave)/2,89],[0,PI/2,0]);{const a=g.z0+1,b=DOORZ[0]-4,c=DOORZ[1]+4,d=g.z1-1;pane(b-a,g.eave-g.sill,[g.x1,(g.sill+g.eave)/2,(a+b)/2],[0,PI/2,0]);pane(d-c,g.eave-g.sill,[g.x1,(g.sill+g.eave)/2,(c+d)/2],[0,PI/2,0]);const dB=new Beams(1/60),dx=g.x1+3,z=DOORZ[1]+3;dB.box(dx,2,z,dx+50,6,z+4).box(dx,184,z,dx+50,188,z+4).box(dx,2,z,dx+4,188,z+4).box(dx+46,2,z,dx+50,188,z+4).box(dx,96,z,dx+50,99,z+4);mesh(dB.build(),this.paint);pane(42,176,[dx+25,95,z+2],[0,0,0])}pane(92,120,[g.part,129,-14],[0,PI/2,0]).material=this.dryM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:gl.vertexShader,fragmentShader:gl.fragmentShader,uniforms:{uEnv:DEW_U.uEnv,uAmb:DEW_U.uAmb,uT:{value:0},uRain:{value:0},uFog:{value:.02}}});
     /* shade cloth over the warm half */
-    const sc=this.shade=new THREE.Mesh(new THREE.PlaneGeometry(g.x1-g.part-4,rl),new THREE.MeshBasicMaterial({color:0x0d1410,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}));sc.position.set((g.x1+g.part)/2,253,89);sc.rotation.x=-PI/2-rs;sc.renderOrder=2;sc.raycast=()=>{};S.add(sc);
+    const sc=this.shade=new THREE.Mesh(new THREE.PlaneGeometry(g.x1-g.part-4,rl),new THREE.MeshBasicMaterial({color:0x0d1410,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}));sc.position.set((g.x1+g.part)/2,(g.eave+g.ridge)/2-7,(g.z0+g.z1)/2);sc.rotation.x=-PI/2-rs;sc.renderOrder=2;sc.raycast=()=>{};S.add(sc);
     /* floor */
     const fl=SH.std(1024,1024,`vec4 paint(vec2 p){float f=fbm(p*6.);vec3 c=cells(p*26.,26.,.95),d=cells(p*52.+4.,52.,.95);vec3 k=mix(vec3(.15,.145,.13),vec3(.46,.43,.38),c.y);k=mix(k,vec3(.42,.30,.20),step(.80,c.y)*.6);k*=.30+1.5*ss(0.,.26,c.x);k*=.75+.4*d.y;return vec4(k*(.7+.5*f),ss(0.,.3,c.x)*.9+.1*d.y);}`,{bump:7});fl.map.repeat.set(7,5);fl.bumpMap.repeat.set(7,5);
     const f=mesh(new THREE.PlaneGeometry(g.x1-g.x0,g.z1-g.z0+40),fl,false);f.rotation.x=-PI/2;f.position.set((g.x0+g.x1)/2,0,(g.z0+g.z1)/2+20);
@@ -97,7 +102,7 @@ const World={
     bench(-186,3,81.6,-43,13);bench(20,166,81.6,-43,13);bench(169,238,81.6,-43,13);mesh(D.build(),wood);
     /* pipe the baskets hang from */
     const steel=SH.wire,P=new Mesher();P.rod([[12,196.05,-6],[90,196.05,-6],[168,196.05,-6]],.95,14);for(const x of[22,66,110,160])P.rod([[x,196,-6],[x,205,-6],[x,g.roofY(-6)-3,-6]],.35,8);P.rod([[12,192.05,-36],[90,192.05,-36],[168,192.05,-36]],.95,14);for(const x of[30,88,146])P.rod([[x,192,-36],[x,g.roofY(-36)-3,-36]],.35,8);mesh(P.build(),steel);
-    this.cabinet(mesh);this.props(mesh,steel);this.room(mesh,steel);this.weather();this.under();
+    this.cabinet(mesh);this.props(mesh,steel);this.room(mesh,steel);this.loft(mesh,steel);this.weather();this.under();
     const mt=new THREE.BufferGeometry(),mp=new Float32Array(150*3);for(let i=0;i<150;i++)mp.set([R.r(-1,1),R.r(-1,1),R.r(-1,1)],i*3);mt.setAttribute('position',new THREE.BufferAttribute(mp,3));
     this.motes=new THREE.Points(mt,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uC:{value:new THREE.Vector3()},uS:{value:20},uL:DEW_U.uSunC,uP:{value:1}},vertexShader:'uniform float uT,uS,uP;uniform vec3 uC;varying float a;void main(){vec3 p=position;p+=vec3(sin(uT*.11+p.y*9.),sin(uT*.07+p.z*7.)+uT*.012,cos(uT*.09+p.x*8.))*.35;p=mod(p+1.,2.)-1.;a=(1.-dot(p,p)*.6)*(.4+.6*sin(uT*.6+position.x*40.)*sin(uT*.35+position.z*31.));vec4 q=viewMatrix*vec4(uC+p*uS,1.);gl_Position=projectionMatrix*q;gl_PointSize=clamp(uP*uS*.0042/-q.z,1.,3.);}',fragmentShader:'uniform vec3 uL;varying float a;void main(){vec2 p=gl_PointCoord-.5;gl_FragColor=vec4(uL*.30*max(a,0.)*smoothstep(.5,.1,length(p)),1.);}'}));this.motes.frustumCulled=false;this.motes.raycast=()=>{};S.add(this.motes);
   },
@@ -129,6 +134,29 @@ const World={
     this.dials={};for(const[z,x,y]of[['cold',-88,151],['warm',80,151]]){const face=label(256,256,'#f3f2ea',c=>{c.translate(128,128);c.strokeStyle='#22302a';c.fillStyle='#22302a';c.textAlign='center';c.textBaseline='middle';c.font='600 25px "Alegreya Sans",sans-serif';for(let t=-10;t<=50;t+=2){const q=(t-20)/60*4.4-PI/2,m=t%10===0;c.lineWidth=m?5:2;c.beginPath();c.moveTo(Math.cos(q)*112,Math.sin(q)*112);c.lineTo(Math.cos(q)*(m?95:102),Math.sin(q)*(m?95:102));c.stroke();if(m)c.fillText(t,Math.cos(q)*74,Math.sin(q)*74)}c.font='500 22px "Alegreya Sans",sans-serif';c.fillText('°C',0,52)});
       const d=mesh(new THREE.CylinderGeometry(6.2,6.2,1.4,48),[steel,new THREE.MeshStandardMaterial({map:face,roughness:.3}),steel]);d.rotation.set(PI/2,PI/2,0);d.position.set(x,y,GH.z0+5);(this.dialM=this.dialM||{})[z]=d;const n=new THREE.Mesh(new THREE.BoxGeometry(.28,4.6,.1),new THREE.MeshStandardMaterial({color:0x9c1c3d,roughness:.4}));n.geometry.translate(0,1.7,0);n.position.set(x,y,GH.z0+5.8);G.scene.add(n);this.dials[z]=n}
   },
+  /* the gallery: a timber floor on posts over the back of the cold house, stairs up the left wall, a rail, and a bench of its own.
+     The roof above has holes over the hanging baskets, each with a rubber collar */
+  loft(mesh,steel){
+    const L=LOFT,wood=this.wood,B=new Beams(1/70),F=new Beams(1/70),y=L.y,t=3;
+    F.box(L.x0,y-t,L.sz1,L.x1,y,L.z1).box(L.sx1,y-t,L.z0,L.x1,y,L.sz1);                                            // boards, with the stairwell left open
+    B.box(L.sx1,y-12,L.z0-2,L.x1,y-t,L.z0+2).box(L.sx1-2,y-12,L.z0,L.sx1+2,y-t,L.sz1).box(L.x0,y-12,L.z1-4,L.x1,y-t,L.z1).box(L.x1-4,y-12,L.z0,L.x1,y-t,L.z1).box(L.x0,y-12,L.sz1,L.sx1,y-t,L.sz1+3);
+    for(let x=L.sx1+30;x<L.x1-10;x+=34)B.box(x-2,y-10,L.z0,x+2,y-t,L.z1);                                          // joists
+    for(const x of[L.sx1,-68,L.x1-2])B.box(x-2.2,0,L.z0-2,x+2.2,y-12,L.z0+2.4);B.box(L.sx1-2.2,0,L.sz1-2,L.sx1+2.2,y-12,L.sz1+2.4);   // posts
+    // the rail round the open edges
+    const R=new Beams(1/60),rh=y+94;R.box(L.sx1,rh-3,L.z0-1.6,L.x1,rh,L.z0+1.6).box(L.sx1,y+44,L.z0-1,L.x1,y+46.5,L.z0+1);R.add([L.sx1,rh-1.5,L.z0],[L.sx1,rh-1.5,L.sz1],3.2,3).add([L.sx1,y+45,L.z0],[L.sx1,y+45,L.sz1],2,2.5);
+    for(let x=L.sx1;x<=L.x1;x+=12)R.box(x-.8,y,L.z0-.8,x+.8,rh-3,L.z0+.8);for(let z=L.z0+12;z<L.sz1;z+=12)R.box(L.sx1-.8,y,z-.8,L.sx1+.8,rh-3,z+.8);
+    // the stairs: two strings, ten treads, a handrail on the open side
+    const n=10,run=(L.sz1-L.sz0)/n,rise=y/n,S=new Beams(1/70),ang=Math.atan2(y,L.sz1-L.sz0);
+    for(const x of[L.sx0+2.5,L.sx1-2.5])S.add([x,-6,L.sz0-6],[x,y-6,L.sz1+2],4,20,[0,Math.cos(ang),-Math.sin(ang)]);
+    for(let i=1;i<=n;i++)S.box(L.sx0+4,rise*i-3,L.sz0+(i-1)*run-1.5,L.sx1-4,rise*i,L.sz0+i*run+.5);
+    R.add([L.sx1-1,rise+88,L.sz0+run],[L.sx1-1,y+92,L.sz1],3.4,3.4);for(let i=1;i<n;i+=2)R.box(L.sx1-2,rise*i,L.sz0+i*run-.8,L.sx1,rise*i+88,L.sz0+i*run+.8);
+    mesh(F.build(),wood);mesh(B.build(),wood);mesh(R.build(),this.paint);mesh(S.build(),wood);
+    // a bench up here, against the house wall
+    const D=new Beams(1/70),by=y+76,bz0=206,bz1=236,bx0=-106,bx1=-4;for(let i=0;i<6;i++){const w=(bz1-bz0)/6;D.box(bx0,by-2.2,bz0+i*w,bx1,by,bz0+i*w+w-1.2)}
+    for(const x of[bx0+3,bx1-3,(bx0+bx1)/2])for(const z of[bz0+3,bz1-3])D.box(x-2.4,y,z-2.4,x+2.4,by-2.2,z+2.4);D.box(bx0,by-9,bz0-1,bx1,by-2.3,bz0+1);mesh(D.build(),wood);
+    // roof holes: the glass shader cuts them, and a black rubber collar seals each one
+    const hs=HOLES(),u=this.glassM.uniforms.uHole.value,rub=new THREE.MeshStandardMaterial({color:0x1a1b1a,roughness:.7});hs.forEach((h,i)=>{if(i<u.length)u[i].set(h.x,h.y,h.z,h.r);
+      const c=mesh(new THREE.TorusGeometry(h.r+.6,1.1,10,40),rub);c.position.set(h.x,h.y,h.z);c.rotation.x=-PI/2-this.rs})},
   /* the walkway side: the house wall the greenhouse leans on, the glass ends, the partition and the potting bench */
   room(mesh,steel){
     const g=GH,S=G.scene,R=rng(77),wood=this.wood,clk=this.clk=[],zw=g.z1,dx0=150,dx1=234,dh=205;

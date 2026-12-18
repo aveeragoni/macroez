@@ -19,11 +19,18 @@ const clim=()=>CLIM[W&&W.clim]||CLIM.carolina,lat=()=>clim().lat*DEG;
 const SPOTS=(()=>{const a=[];
   for(let r=0;r<2;r++)for(let i=0;i<6;i++)a.push({id:'c'+r+i,z:'cold',x:-166+i*30,y:81.6,zz:r?-2:-27});
   for(let r=0;r<2;r++)for(let i=0;i<5;i++)a.push({id:'w'+r+i,z:'warm',x:37+i*28,y:81.6,zz:r?-1:-27});
-  for(let i=0;i<3;i++)a.push({id:'h'+i,z:'warm',hook:1,x:44+i*44,y:150,zz:-6});
-  for(let i=0;i<2;i++)a.push({id:'h'+(3+i),z:'warm',hook:1,x:66+i*44,y:146,zz:-36});
+  for(let i=0;i<3;i++)a.push({id:'h'+i,z:'warm',hook:1,hole:1,x:44+i*44,y:150,zz:-6});
+  for(let i=0;i<2;i++)a.push({id:'h'+(3+i),z:'warm',hook:1,hole:1,x:66+i*44,y:146,zz:-36});
   for(let i=0;i<4;i++)a.push({id:'k'+i,z:'cabinet',x:187+(i%2)*29,y:82.6,zz:i<2?-25:-3});
+  for(let i=0;i<4;i++)a.push({id:'u'+i,z:'cold',loft:1,x:-92+i*24,y:246,zz:221});        // the bench up on the gallery
   return a})();
 const SPOT=Object.fromEntries(SPOTS.map(s=>[s.id,s]));
+/* the community glasshouse (online): four raised beds and a rail of hooks, shared by every player. Kept out of SPOTS, so nothing at home
+   ever lands there by itself. The cool beds are on the left, the warm ones on the right */
+const CGSPOTS=(()=>{const a=[];let n=0;
+  for(const[x0,z0]of[[-640,140],[-640,-340],[120,140],[120,-340]])for(const zz of[z0+50,z0+150])for(let i=0;i<6;i++){const x=x0+50+i*84;a.push({id:'m'+String(n++).padStart(2,'0'),z:x<0?'cold':'warm',cg:1,wild:1,bed:1,x,y:35,zz})}
+  let k=0;for(const x of[-500,-260,260,500])for(const zz of[-110,110])a.push({id:'mh'+k++,z:'warm',cg:1,hook:1,x,y:150,zz});
+  for(const s of a)SPOT[s.id]=s;return a})();
 const ZNAME={cold:'Cold house',warm:'Warm house',cabinet:'Cool cabinet',out:'Outside'};
 
 let W=null;                                  // the whole world: this object is what gets saved
@@ -153,7 +160,9 @@ function stepPlant(p,dt,E,w){
   if(s.dorm==='cold'){if(E.T<11)p.chill+=dt;p.sinceChill+=dt;if(p.rest===undefined)p.rest=p.dorm>.5?1:0;if(p.rest&&p.dorm<.35){p.rest=0;if(p.chill>=60){p.sinceChill=0;say(p,pname(p)+' wakes from its winter rest. New growth is on the way.','good');if(W.t>90)goal('winter')}else say(p,pname(p)+' starts growing, but its winter was too short or too warm.','warn');p.chill=0}
     if(!p.rest&&p.dorm>.6){p.rest=1;p.chill=Math.min(p.chill,25);say(p,pname(p)+' is going dormant. Leaves dying back now is normal.')}}
   /* stresses, each 0 to 1 */
-  const c=s.temp,Z=p.st,set=(k,v,tau=2)=>{Z[k]=(Z[k]||0)+(clamp(v)-(Z[k]||0))*(1-Math.exp(-dt/tau))};
+  let T0=STT.get(p);if(!T0)STT.set(p,T0={});
+  if((SPOT[p.spot]||0).cg){const m=s.moist;p.wet=Math.max(p.wet,(m[1]+m[2])/2*(p.dorm>.5&&s.dorm==='dry'?.45:1));p.n=Math.max(p.n,.55)}   // the glasshouse keeper waters and feeds
+  const c=s.temp,Z=p.st,set=(k,v,tau=2)=>{const x=T0[k]=clamp(v);Z[k]=(Z[k]||0)+(x-(Z[k]||0))*(1-Math.exp(-dt/tau))};
   const salts=ppm(p),m=s.moist,win=p.dorm>.5&&s.dorm==='dry',cold=s.dorm==='cold'?lerp(0,0,p.dorm):0;
   set('dry',1-smooth(m[0]*.35,m[1]*.82,p.wet+(win?.22:0)),.8);
   set('wet',Math.max(0,m[3]<1.05?smooth(m[3]-.06,m[3]+.04,p.wet)*(rot?1:.45):0)+(win&&p.wet>.55?.5:0),9);
@@ -351,6 +360,8 @@ function treat(p,k){
   if(k==='dunk'){p.pest*=.06;p.wet=1;for(const o of p.organs)o.dew=0;return'Dunked in rainwater for a night. Most aphids drown, and the dew regrows in a day or two.'}
 }
 /* honest reading of what is wrong, worst first */
+/* where each stress is heading right now: water a dry plant and 'dry' heads for 0 at once, though the stress itself fades over hours */
+const STT=new WeakMap();
 function causes(p){
   const Z=p.st,s=SP(p),a=[],w=SPOT[p.spot],add=(k,t,fix,min=.18)=>{if((Z[k]||0)>min)a.push({k,v:Z[k],t,fix})};
   add('dry','Soil too dry','Water it now. Wilting leaves recover within hours if caught early.');
@@ -366,4 +377,4 @@ function causes(p){
 function price(p){if(p.stage!=='plant'||p.h<.3)return 0;return Math.max(1,Math.round(SP(p).price*.78*Math.pow(clamp(p.size),1.4)*p.h*(1+.35*(Math.floor(p.crowns)-1))))}
 function buy(id,big){const{sp,f}=kind(id),s=SP({sp,f}),pr=big?Math.round(s.price*2.5):s.price,spot=SPOTS.find(x=>(s.place==='hook'?x.hook:!x.hook&&fits(sp,x)&&x.z===(sp==='heliamphora'||sp==='cephalotus'||sp==='darlingtonia'?'cabinet':s.dorm==='cold'?'cold':'warm'))&&!plantAt(x.id))||SPOTS.find(x=>fits(sp,x)&&!x.hook===!(s.place==='hook')&&!plantAt(x.id))||(s.place==='hook'?SPOTS.find(x=>!x.hook&&x.z==='warm'&&!plantAt(x.id)):null);
   if(!spot)return'No free spot for it. Sell or move something first.';if(W.money<pr)return'You need $'+pr+'.';W.money-=pr;
-  const soil=Object.entries(s.soil).sort((a,b)=>b[1]-a[1])[0][0],p=addPlant(sp,spot.id,big?1:sp==='ventrata'?.5:.48,{f,soil,pot:GEO({f}).pot?GEO({f}).pot:s.place==='hook'?(spot.hook?'b20':big?'p17':'p12'):(sp==='flava'||sp==='leucophylla')?(big?'p17':'p12'):'p9',leaves:big?Math.min(s.max,12):Math.round(Math.min(s.max,9)*.7)});p.male=Math.random()<.5;p.shock=.2;say(p,(big?'A full-grown ':'A young ')+(f?s.short:s.n)+' joins the greenhouse.');return p}
+  const soil=Object.entries(s.soil).sort((a,b)=>b[1]-a[1])[0][0],p=addPlant(sp,spot.id,big?1:sp==='ventrata'?.5:.48,{f,soil,pot:GEO({f}).pot?GEO({f}).pot:s.place==='hook'?(spot.hook?'b20':big?'p17':'p12'):(sp==='flava'||sp==='leucophylla')?(big?'p17':'p12'):'p9',leaves:big?Math.min(s.max,12):Math.round(Math.min(s.max,9)*.7)});p.male=Math.random()<.5;p.shock=.2;p.box={from:'Bogkeeper Nursery',big:!!big};say(p,(big?'A full-grown ':'A young ')+(f?s.short:s.n)+' arrives by post, in a box.');return p}

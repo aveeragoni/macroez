@@ -46,10 +46,23 @@ float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `;
 /* uS = dead, red, young, wet ; uT = pale(chlorosis), mould, select, dry ; uX = flush, deadDark, gloss, veinDark */
+/* the greenhouse walls, for leaves that grow into the glass: they press flat against it instead of going through (set by world.js) */
+const WALL_U={uGHa:{value:new THREE.Vector4(-1e4,1e4,-1e4,1e4)},uGHb:{value:new THREE.Vector4(1e4,1e4,0,0)}};
+const WALL_GLSL=`uniform float uWall;uniform vec4 uGHa,uGHb;float wsoft(float d,float k){return d>k?d:k*exp((d-k)/k);}
+float roofAt(float z){return uGHb.x+(z-uGHa.z)/(uGHa.w-uGHa.z)*(uGHb.y-uGHb.x);}`;
+const WALL_VS=`
+#ifndef USE_INSTANCING
+if(uWall>.5){vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz,w0=wp;
+  if(uWall<1.5){wp.z=uGHa.z+1.5+wsoft(wp.z-uGHa.z-1.5,4.);wp.z=uGHa.w-1.5-wsoft(uGHa.w-1.5-wp.z,4.);wp.x=uGHa.x+1.5+wsoft(wp.x-uGHa.x-1.5,4.);wp.x=uGHa.y-1.5-wsoft(uGHa.y-1.5-wp.x,4.);
+    float ry=roofAt(wp.z)-2.;wp.y=ry-wsoft(ry-wp.y,5.);}
+  else{float ry=roofAt(wp.z)+2.;wp.y=ry+wsoft(wp.y-ry,3.);}
+  if(distance(wp,w0)>.0005)transformed=(inverse(modelMatrix)*vec4(wp,1.)).xyz;}
+#endif
+`;
 function leafMaterial(o){
   const u={tO:{value:o.tO},tI:{value:o.tI||o.tO},uTx:{value:new THREE.Vector2(1/(o.tw||512),1/(o.th||1024))},
     uS:{value:new THREE.Vector4(0,1,0,0)},uT:{value:new THREE.Vector4(0,0,0,0)},uX:{value:new THREE.Vector4(o.flush||0,o.deadDark||0,o.gloss||0,0)},
-    uBump:{value:o.bump===undefined?1:o.bump},uRough:{value:o.rough||.5},uTrans:{value:o.trans===undefined?.9:o.trans},uSeed:{value:0},uTwo:{value:o.tI?1:0}};
+    uBump:{value:o.bump===undefined?1:o.bump},uRough:{value:o.rough||.5},uTrans:{value:o.trans===undefined?.9:o.trans},uSeed:{value:0},uTwo:{value:o.tI?1:0},uWall:{value:0}};
   const C=(k,d)=>u[k]={value:new THREE.Color(o[k]||d)};
   C('cA','#9fb83c');C('cB','#4f7a22');C('cR','#7d1226');C('cW','#f4f5e6');C('cD','#6b4a2a');
   u.iA={value:new THREE.Color(o.iA||o.cA||'#9fb83c')};u.iB={value:new THREE.Color(o.iB||o.cB||'#4f7a22')};u.iR={value:new THREE.Color(o.iR||o.cR||'#7d1226')};u.iW={value:new THREE.Color(o.iW||o.cW||'#f4f5e6')};
@@ -57,8 +70,8 @@ function leafMaterial(o){
   if(o.coat){m.clearcoat=o.coat;m.clearcoatRoughness=.14}
   m.u=u;m.shadowSide=THREE.DoubleSide;
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,u);
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aux;varying vec4 vAux;varying vec3 vObj;varying vec2 vUv2;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAux=aux;vObj=position;vUv2=uv;');
+    Object.assign(s.uniforms,u,WALL_U);
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aux;varying vec4 vAux;varying vec3 vObj;varying vec2 vUv2;'+WALL_GLSL).replace('#include <begin_vertex>','#include <begin_vertex>\nvAux=aux;vObj=position;vUv2=uv;'+WALL_VS);
     let L=THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );rawC=directLight.color;')
       .replace(/RE_Direct\( directLight,[^;]*;/g,t=>t+`{float bk=saturate(-dot(geometryNormal,directLight.direction));float wp=saturate(.5-.5*dot(geometryNormal,directLight.direction));
         reflectedLight.directDiffuse+=(directLight.color*bk*.8+rawC*wp*.10)*lfTr*lfCol*RECIPROCAL_PI*PI*.55;}`);

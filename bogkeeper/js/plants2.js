@@ -43,6 +43,13 @@ function nepSettle(e,TF,E,k){
   for(let i=1;i<n;i++){const f=TF[i],gy=ground(f.x,f.z)+tr;if(f.y<gy)f.y=gy}                                    // a tendril drapes over what is under it
 }
 const stemAt=(s,y)=>{if(y<=0)return[0,y,0];const a=s*2.399,l=.0042*y*y/(1+y/90),w=.075*y,d=Math.max(0,y-38);return[Math.cos(a)*l+Math.sin(y*.12+s%5)*w,y-.0028*d*d,Math.sin(a)*l+Math.cos(y*.10+s%3)*w*.9]};      // where the vine is at height y
+/* a vine in a hanging basket that reaches the roof: it lines up under the hole above it, goes out through it, and climbs on up the glass outside.
+   cap is how high the roof is above the soil, or 0 when there is no hole */
+const vineAt=(s,y,cap)=>{const q=stemAt(s,y);if(!(cap>0)||y<=0)return q;const top=cap-9;let y1;
+  if(top<=38)y1=top;else{const D=1-4*.0028*(top-38);if(D<0)return q;y1=38+(1-Math.sqrt(D))/(2*.0028)}
+  const b=Math.max(0,y1-26);if(y<=b)return q;if(y<=y1){const k=1-smooth(b,y1,y);return[q[0]*k,q[1],q[2]*k]}
+  const u=y-y1;if(u<=11.5)return[0,top+u,0];
+  const v=u-11.5,a=s*2.399,k=(GH.ridge-GH.eave)/(GH.z1-GH.z0),hz=v*.74,hx=v*.3*Math.cos(a)+Math.sin(v*.09+s%7)*3.5*smooth(0,20,v);return[hx,cap+2.6+k*hz,hz]};
 BUILD.ventrata={
 leaf(o){
   const V={h:1,rb:.178,waist:.60,flare:1.40,tf:.845,per:1,flute:0,lid:1,lidw:1,wing:0,lw:1,tub:0,...(o.v||{})};
@@ -106,7 +113,7 @@ leaf(o){
   out.parts.push(part('tendril',T));out.anch=A;return out;
 },
 /* woody vine that carries the leaves */
-stem(o){const M=new Mesher(),n=Math.max(3,Math.round(o.h/1.2)),p=[];for(let i=0;i<=n;i++){const y=i/n*(o.h+.8)-.8;p.push(stemAt(o.seed,y))}
+stem(o){const M=new Mesher(),n=Math.max(3,Math.round(o.h/1.2)),p=[];for(let i=0;i<=n;i++){const y=i/n*(o.h+.8)-.8;p.push(vineAt(o.seed,y,o.cap))}
   M.rod(p,t=>o.S*lerp(.46,.30,t)*(1+.10*Math.sin(t*n*TAU*.5)),9,{});return{parts:[part(o.h>14?'stalkG':'stalkG',M)],anch:{}}}
 };
 

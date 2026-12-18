@@ -27,16 +27,26 @@ function stepFalls(dt){for(const f of[...Falls]){f.t+=dt;const k=clamp(f.t/f.d),
 
 /* ---------- time-lapse: run the clock until something worth seeing has happened ---------- */
 const Lapse={on:null,
-  start(o){if(o.p&&FP.on)FP.close(o.p);if(this.on)this.stop();Cine.end();UI.tool('look');this.on={...o,t0:W.t,old:W.speed<=3600?W.speed:1,n:0};W.speed=o.speed;Play.paused=false;Play.hold=0;Ev.helper=true;W.stats.lapse++;if(!o.skip)tut('lapse');UI.sheet(null);UI.clock(true);$('lapse').hidden=false},
+  start(o){if(o.p&&FP.on)FP.close(o.p);if(this.on)this.stop();Cine.end();UI.tool('look');this.on={...o,t0:W.t,old:W.speed<=3600?W.speed:1,n:0};{const b=$('lapsego');if(b)b.hidden=true}if(o.p)o.p.helped=0;W.speed=o.speed;Play.paused=false;Play.hold=0;Ev.helper=true;W.stats.lapse++;if(!o.skip)tut('lapse');UI.sheet(null);UI.clock(true);$('lapse').hidden=false},
   stop(msg){const L=this.on;if(!L)return;this.on=null;{const h=hourOf();if(L.speed>2e4&&(h<7.5||h>18.5)&&W.plants.length)stepWorld(((9-h+24)%24)/24)}Ev.helper=false;W.speed=L.old;$('lapse').hidden=true;UI.clock(true);if(L.p&&Cam.plant===L.p.id&&!UI.open){if(L.o&&L.p.organs.includes(L.o))aimAt(L.p,L.o);else if(W.plants.includes(L.p))Cam.focus(L.p);UI.live(true)}const m=msg||L.done;if(m)UI.say(typeof m==='function'?m():m);if(L.then)L.then()},
-  step(dt){const L=this.on;if(!L)return;if(W.speed!==L.speed||Play.paused){L.old=W.speed===L.speed?L.old:W.speed;L.done='';return this.stop()}
+  step(dt){const L=this.on;if(!L)return;const want=L.held?60:L.speed;if(W.speed!==want||Play.paused){L.old=W.speed===want?L.old:W.speed;L.done='';return this.stop()}
+    if(L.held&&this.cared(L.held))this.go(L.held.p.h>0&&W.plants.includes(L.held.p)?'That’s better. Back to watching.':'Back to watching.');
     const d=W.t-L.t0;L.n+=dt;$('lapset').textContent=d<1?Math.round(d*24)+' hours':d<60?Math.round(d)+(Math.round(d)===1?' day':' days'):(d/30.4).toFixed(0)+' months';
     if(L.feed&&L.p.n<.5)L.p.n=.8;
-    if(L.p){if(!W.plants.includes(L.p)||L.p.h<=0||(L.p.h<.5&&L.h0>.6))return this.stop('Stopped: '+(W.plants.includes(L.p)?pname(L.p)+' needs help.':'the plant is gone.'));if(L.h0===undefined)L.h0=L.p.h;
+    if(L.p){if(!W.plants.includes(L.p)||L.p.h<=0)return this.stop('Stopped: '+(W.plants.includes(L.p)?pname(L.p)+' has died.':'the plant is gone.'));if(!L.skip&&L.p.h<.5&&L.h0>.6&&!L.held&&!L.p.helped){L.p.helped=1;this.hold(L.p,pname(L.p)+' needs help.')}if(L.h0===undefined)L.h0=L.p.h;
       if(Cam.plant===L.p.id&&!L.free){if(L.o){const g=Cam.g,y=g.yaw,pi=g.pitch,ds=g.dist;if(L.p.organs.includes(L.o)&&aimAt(L.p,L.o)&&L.set){g.yaw=y;g.pitch=pi;g.dist=Math.max(ds,g.dist)}L.set=1}else if(L.n>(L.nx||.4)){L.nx=L.n+.6;const g=Cam.g,y=g.yaw,pi=g.pitch;Cam.focus(L.p);Cam.g.yaw=y;Cam.g.pitch=pi}}}
     if(L.until&&L.until())this.stop();else if(d>L.max)this.stop(L.late||L.done)},
+  /* something needs looking after: time drops to a minute a second until it is */
+  hold(p,m){const L=this.on;if(!L)return;const c=causes(p)[0];L.held={p,k:c&&c.k,t:W.t};W.speed=60;UI.clock(true);
+    let b=$('lapsego');if(!b){$('lapse').insertAdjacentHTML('beforeend','<button data-a="lapsego" id="lapsego">Keep watching</button>');b=$('lapsego')}b.hidden=false;
+    UI.say(m+' Time slows to a minute a second so you can help. Watching carries on once it’s sorted.','warn');Snd.warn&&Snd.warn()},
+  cared(h){const p=h.p;if(!W.plants.includes(p)||p.h<=0||p.h>.62)return true;if(h.k){const T=STT.get(p),x=T&&T[h.k];return(x!==undefined&&x<(h.k==='pest'?.1:h.k==='mould'?.12:.18))||!causes(p).some(c=>c.k===h.k)}return p.h>.55||W.t-h.t>.5},
+  go(m){const L=this.on;if(!L||!L.held)return;L.held=null;W.speed=L.speed;UI.clock(true);const b=$('lapsego');if(b)b.hidden=true;if(m)UI.say(m,'good')},
   event(k,d){const L=this.on;if(!L)return;
-    if(k==='show'||k==='pick'&&(L.skip||L.p===d))return this.stop(k==='pick'?'':'It’s the day of the plant show.');if(!L.skip||W.t-L.t0<.4)return;
+    if(k==='pick'&&(L.skip||L.p===d))return this.stop('');
+    if(k==='show'){if(L.skip)return this.stop('It’s the day of the plant show.');return UI.say('It’s the day of the plant show. Enter a plant from your Letters when you’re ready.')}
+    if(k==='log'&&!L.skip&&Play.guard&&d.p&&/ is (struggling|dying)[:.]/.test(d.m)){if(!L.held)this.hold(d.p,d.m);return}
+    if(!L.skip||W.t-L.t0<.4)return;
     if(k==='mail')return this.stop('A letter has come from '+mid(d.who)+'.');if(k==='log'&&/good|warn|bad/.test(d.kind)&&!/^Goal/.test(d.m)){const p=d.p;if(!p||/^The lid/.test(d.m)&&Cam.plant!==p.id)return;const m=d.m.split(pname(p)).join('').slice(0,24),S=W.seen=W.seen||{},was=S[m];S[m]=W.t;if(was!==undefined&&W.t-was<(/dying|died/.test(d.m)?1:16)&&W.t>=was)return;this.stop(d.m);if(p&&W.plants.includes(p)&&!UI.open)setTimeout(()=>{if(!Lapse.on&&!UI.open&&W.plants.includes(p))Cam.focus(p)},30)}}
 };
 /* what is worth watching on this plant right now */
@@ -180,7 +190,7 @@ const Show={
     const fl=p.organs.some(o=>o.k==='scape'&&o.fl>.6&&o.fade<.5),x=p.f&&FORMS[p.f].x;add('Interest',(fl?3:0)+(x?5:p.f?2:0)+(s.hard-1)*1.6,8,x?'A hybrid the judge has never seen.':fl?'In flower, too.':s.hard>2?'A hard plant, grown well.':'A familiar face.');return r;
   },
   day(){const s=W.show;if(!s.told&&W.t>s.t-6&&W.t<s.t){s.told=1;say(null,'The '+this.name().toLowerCase()+' is in six days. Trim, feed and colour up your best plant.')}
-    if(!s.open&&W.t>=s.t&&!s.done){s.open=1;say(null,'It’s the day of the '+this.name().toLowerCase()+'.');Ev.fire('show');UI.badge();if(!UI.open&&Play.T>20)UI.sheet('show')}
+    if(!s.open&&W.t>=s.t&&!s.done){s.open=1;say(null,'It’s the day of the '+this.name().toLowerCase()+'.');Ev.fire('show');UI.badge();if(!UI.open&&Play.T>20&&!(Lapse.on&&!Lapse.on.skip))UI.sheet('show')}
     if(s.open&&W.t>s.t+5){s.open=0;this.roll();UI.badge()}},
   roll(){const s=W.show;W.show={t:Math.max(W.t,s.t)+44,n:s.n+(s.res?1:0),last:s.res||s.last}},
   enter(p){
@@ -240,7 +250,7 @@ const SHEETS={
     const H=Object.keys(W.hyb).filter(k=>W.hyb[k].named);return['Book',seg+(H.length?`<div class="shop">${H.map(k=>{const f=FORMS[k],q=W.plants.filter(p=>p.f===k&&p.h>0);return card(`<img data-k="${k}" alt="">`,esc(f.spec.short),esc(f.sci),`<p class="lk">${f.look}</p><p>${q.length?'You have '+q.length+'.':'None left.'}</p>`,q.length?`<button data-a="go" data-v="${q[0].id}">Go to it</button>`:'')}).join('')}</div>`:'<p>You haven’t raised a hybrid yet.</p><div class="bt"><button data-a="sheet" data-v="cross">How to cross plants</button></div>')]}
 };
 Object.assign(UI.A,{
-  skip(){Lapse.on?Lapse.stop():skip()},stoplapse(){Lapse.on&&(Lapse.on.done='',Lapse.stop())},guide(){const s=STEPS[W.step];if(s){s.wait&&s.wait()?skip():s.go()}},
+  skip(){Lapse.on?Lapse.stop():skip()},stoplapse(){Lapse.on&&(Lapse.on.done='',Lapse.stop())},lapsego(){Lapse.go('Back to watching.')},guide(){const s=STEPS[W.step];if(s){s.wait&&s.wait()?skip():s.go()}},
   watch(v){const p=Play.plant(),s=p&&shows(p)[+v];if(s)Lapse.start(s)},book(v){if(v==='log')return UI.sheet('log');UI.book=v;UI.sheet('goals')},
   filed(v){W.mail=W.mail.filter(a=>a.id!=v);const p=find('dionaea',p=>p.organs.some(o=>o.k==='scape'&&o.fl>.4));UI.sheet(null);UI.badge();const q=W.pollen.find(x=>x.k==='akai');if(q)Play.opt.pol=q.id;if(p){Cam.focus(p);UI.tool('pollinate');seeFlower(true)}},
   sendplant(v,e){if(!e.dataset.sure){e.dataset.sure=1;e.textContent='Click again to send it';return}const[a,b]=v.split(':'),m=W.mail.find(x=>x.id==a),p=W.plants.find(x=>x.id==b);if(m&&p){Mail.send(m,p);UI.sheet('mail')}},sendbug(v){const m=W.mail.find(x=>x.id==v),n=m&&m.need;if(m&&(W.jar[n.bug]||0)>=n.n){W.jar[n.bug]-=n.n;Mail.send(m);UI.sheet('mail')}},

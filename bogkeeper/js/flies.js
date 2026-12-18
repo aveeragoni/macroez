@@ -6,7 +6,7 @@ const Flies={L:[],next:7,last:{},told:0,saw:0,
   calm(){return W&&W.set.flies!==false&&!Play.under&&!Lapse.on&&!Cine.on&&!Trip.on&&Play.sp<=60},
   /* a plant near you with an open trap, chosen by how strongly it lures */
   target(){const C=G.camera.position,now=performance.now()/1000,c=[];
-    for(const p of W.plants){const sp=SPOT[p.spot],s=SP(p);if(!sp||!s.lure||p.stage!=='plant'||p.h<=0||sp.z==='cabinet'||now<(this.last[p.id]||0))continue;
+    for(const p of W.plants){const sp=SPOT[p.spot],s=SP(p);if(!sp||sp.cg||!s.lure||p.stage!=='plant'||p.h<=0||sp.z==='cabinet'||now<(this.last[p.id]||0))continue;
       const v=Views.get(p.id);if(!v||!v.g.visible)continue;const d=v.center().distanceTo(C);if(d>520)continue;
       const os=p.organs.filter(o=>{const ov=v.org.get(o.id);return ov&&ov.anch&&openTrap(p,o)});if(!os.length)continue;
       c.push({p,v,os,w:s.lure*(d<240?3:1)*(Cam.plant===p.id?4:1)})}
