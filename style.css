@@ -397,3 +397,13 @@ kbd {
   .release time { margin-left: 0; width: 100%; }
   .btn-big { width: 100%; }
 }
+
+/* My other projects */
+.project { display: grid; gap: 16px; }
+.project-head { display: flex; align-items: center; gap: 16px; }
+.project-head img { border-radius: 18px; flex: none; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.project-head h2 { margin: 0; font-size: 28px; }
+.project-sub { margin: 2px 0 0; color: var(--muted); }
+.project > p { margin: 0; color: var(--muted); }
+.project-list { margin: 0; }
+.project .fine { margin: 0; }
