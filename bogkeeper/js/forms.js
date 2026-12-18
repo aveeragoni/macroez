@@ -89,7 +89,7 @@ capred:{sp:'capensis',short:'Cape red',sci:'Drosera capensis, red form',price:10
   g:{c:{wid:.20,lam:5.0,gland:'#6c0816',hair:[.42,.012,.03],hair0:[.55,.18,.08]}},mat:{capLeaf:{cA:'#b07a34',cB:'#7c5a24',cR:'#7a0e16',flush:.65}}},
 capnarrow:{sp:'capensis',short:'Cape narrow-leaf',sci:'Drosera capensis, narrow-leaved form',price:9,hard:1,seed:1,from:'Cape fynbos marshes, South Africa',
   look:'Longer, thinner leaves with fewer hairs. Rarely makes a tall stem.',o:{note:'The typical Cape sundew is the wide-leaved one.'},g:{c:{wid:.165,lam:5.9,pet:4.6,mar:29,inn:52,l1:.36}}},
-tokai:{sp:'spatulata',short:'Tokai sundew',sci:'Drosera tokaiensis',price:9,hard:1,seed:1,from:'Japan',
+tokai:{sp:'spatulata',tsp:'tokai',short:'Tokai sundew',sci:'Drosera tokaiensis',price:9,hard:1,seed:1,from:'Japan',
   look:'Rounder spoons than spatulata, and often mistaken for it.',o:{note:'This species began as a cross between Drosera rotundifolia and Drosera spatulata. It carries the full chromosomes of both parents.'},
   g:{c:{pet:1.05,lam:1.05,wid:.45,arc:.28}},mat:{spaLeaf:{cA:'#c9bb44',cB:'#92a032',flush:.20}}},
 sethos:{sp:'ping',short:'Sethos',sci:'Pinguicula ‘Sethos’',price:14,hard:1,seed:0,from:'A registered garden hybrid: P. moranensis × P. ehlersiae',
@@ -253,12 +253,47 @@ heterodoxa:{sp:'heliamphora',short:'Heterodoxa',sci:'Heliamphora heterodoxa',pri
   look:'Broad green pitchers with a big red nectar spoon.',o:{note:'One of the easier sun pitchers, and one of the lowest-growing in the wild.'},g:{h:1.15,spoon:1.35,view:1.15}},
 fused:{sp:'dionaea',short:'Fused Tooth',sci:'Dionaea muscipula ‘Fused Tooth’',price:15,hard:2,seed:.25,from:'A garden cultivar',
   look:'Its teeth are joined into short, blunt combs.',o:{note:'A mutation kept going by division.'},
-  g:{tn:12,tl:.07,tw:.11,tj:.05},mat:{dioIn:{cR:'#a8102a',flush:.1}}}
+  g:{tn:12,tl:.07,tw:.11,tj:.05},mat:{dioIn:{cR:'#a8102a',flush:.1}}},
+/* the odd ones */
+aldred:{sp:'aldrovanda',tsp:'aldrovanda',short:'Red waterwheel',sci:'Aldrovanda vesiculosa, red tropical form',price:30,hard:4,seed:0,from:'Warm wetlands in northern Australia',
+  look:'The same wheels of traps, flushed wine red in strong light.',o:{dorm:null,temp:[8,14,22,33,37,41],note:'Tropical waterwheels make no winter buds. Keep the water warm all year or it dies.'},
+  mat:{aldTrap:{cA:'#c88a70',cB:'#a4483c',cR:'#7c1422',flush:.55},aldStem:{cA:'#b88a52',cB:'#8c4a34',cR:'#7c1c22',flush:.4}}},
+genaurea:{sp:'genlisea',tsp:'genaurea',short:'Golden corkscrew',sci:'Genlisea aurea',price:24,hard:3,seed:1,from:'Wet sand and seeps in the highlands of eastern Brazil',
+  look:'Tight rosettes in slime, and bright yellow flowers.',o:{temp:[2,8,16,27,31,37],note:'It has one of the smallest genomes known in any flowering plant.'},
+  g:{lw:1,ll:.85,fs:1.15},mat:{genLeaf:{cA:'#c4cc54',cB:'#8fa238'},ptGen:{cA:'#f6e870',cB:'#e8d040',cR:'#d0a830',cW:'#f8ec80'}}},
+genviolacea:{sp:'genlisea',tsp:'genviolacea',short:'Violet corkscrew',sci:'Genlisea violacea',price:20,hard:2,seed:1,from:'Seasonally wet sandy ground in Minas Gerais, Brazil',
+  look:'Small spoon leaves and violet flowers with a pale eye.',o:{note:'One of the easier Brazilian species. Keep it wet, bright and warm.'},
+  g:{fs:1.25,sh:.8,ll:.8},mat:{ptGen:{cA:'#c49aee',cB:'#8a5ad4',cR:'#5c2ca8',cW:'#a274e0'}}},
+glutinosa:{sp:'triantha',tsp:'glutinosa',short:'Sticky false asphodel',sci:'Triantha glutinosa',price:20,hard:3,seed:1,from:'Fens and wet shores of eastern Canada and the northern United States',
+  look:'The eastern cousin: stickier, darker glands on a red-tinged stem.',o:{note:'Its stalks are sticky too. Whether it digests what it catches has not been tested as closely as in the western species.'},
+  g:{h:.85,gd:1.3},mat:{triStem:{cA:'#b0a85a',cB:'#8a7a3a',cR:'#8a3a2a',flush:.35}}},
+filifolia:{sp:'byblis',tsp:'filifolia',short:'Filifolia',sci:'Byblis filifolia',price:16,hard:3,seed:.5,from:'Seasonally wet sand across the top of northern Australia',
+  look:'Bigger than liniflora, with longer threads and larger violet flowers.',o:{flower:{m:[0,1,2,3,4,5,6,7,8,9,10,11],size:.6,days:18,self:'buzz'},note:'It needs buzz pollination: hum a tuning fork or an electric toothbrush by the anthers to shake the pollen out.'},
+  g:{ll:1.3,fs:1.35},mat:{ptByb:{cA:'#e0c8f6',cB:'#b07ae4',cR:'#7a44bc'}}},
+dentata:{sp:'roridula',tsp:'dentata',short:'Toothed bug bush',sci:'Roridula dentata',price:55,hard:4,seed:1,from:'Dry, rocky slopes of the Cederberg, South Africa',
+  look:'Leaves edged with stubby teeth, each ending in a sticky hair.',o:{moist:[.16,.32,.72,.9],note:'The other Roridula. It grows taller and drier, and its own species of bug lives on it.'},
+  g:{teeth:1,ll:.9}},
+/* sundews of cold bogs: all die back to a tight winter bud */
+filiformis:{sp:'capensis',tsp:'filiformis',short:'Thread-leaved sundew',sci:'Drosera filiformis',price:12,hard:2,seed:1,from:'Sandy bogs along the Atlantic coast of North America',
+  look:'Upright threads that unroll like fern fronds, covered in red dew.',o:{dorm:'cold',temp:[-12,3,17,30,36,42],flower:{m:[5,6,7],size:.65,days:40,self:'auto'},strat:40,low:1.25,note:'In autumn it shrinks to a hairy winter bud at the soil. That is normal: keep it cold and damp until spring.'},
+  g:{c:{pet:.25,lam:11,wid:.075,pw:.05,n:46,arc:.18,coil:15,wrap:.1,cup:1.2,mar:74,inn:90,tip:5,l1:.22,l0:.13,gland:'#a0142c',hair:[.60,.05,.10],hair0:[.60,.30,.16],prof:s=>s<0?0:1-.35*s}},mat:{capLeaf:{cA:'#b8c450',cB:'#84a032',cR:'#a03c30',flush:.15}}},
+tracyi:{sp:'capensis',tsp:'tracyi',short:'Tracy’s sundew',sci:'Drosera filiformis var. tracyi',price:16,hard:2,seed:1,from:'Wet pine savannas of the Gulf coast, Florida to Louisiana',
+  look:'Taller threads with clear, pale green dew.',o:{dorm:'cold',temp:[-8,5,19,33,38,44],flower:{m:[4,5,6],size:.7,days:40,self:'auto'},strat:30,low:1.25,note:'The Gulf coast form. Its glands stay green, so you judge the light by the dew, not by the colour.'},
+  g:{c:{pet:.25,lam:13.5,wid:.08,pw:.05,n:46,arc:.18,coil:15,wrap:.1,cup:1.2,mar:80,inn:96,tip:5,l1:.22,l0:.13,gland:'#b8c070',hair:[.72,.74,.45],hair0:[.70,.74,.42],prof:s=>s<0?0:1-.35*s}},mat:{capLeaf:{cA:'#c0d058',cB:'#8cae38',cR:'#c0b870',flush:.02},ptPink:{cA:'#ecd0ec',cB:'#e0b0d8',cR:'#c068b0',cW:'#f0c8e4'}}},
+intermedia:{sp:'spatulata',tsp:'intermedia',short:'Spoon-leaf sundew',sci:'Drosera intermedia',price:8,hard:1,seed:1,from:'Bogs and wet sand in Europe, eastern North America and the Caribbean',
+  look:'Small paddles on long stalks that stand up from the pot.',o:{dorm:'cold',temp:[-12,4,16,30,36,42],flower:{m:[5,6,7],size:.5,days:34,self:'auto'},strat:30,low:.95,note:'It will even grow in a flooded tray. Tropical plants of this species skip winter; this one rests.'},
+  g:{c:{pet:2.4,lam:1.2,wid:.32,pw:.08,arc:.22,mar:18,inn:36,tip:11,gland:'#9c1020'}},mat:{spaLeaf:{cA:'#c8b848',cB:'#8f9a34',cR:'#a8242c',flush:.35},ptSpa:{cA:'#f8f6ee',cB:'#f2eee6',cR:'#e6d8d0',cW:'#fcfaf6'}}},
+rotundifolia:{sp:'spatulata',tsp:'rotundifolia',short:'Round-leaved sundew',sci:'Drosera rotundifolia',price:8,hard:2,seed:1,from:'Peat bogs right round the north of the world',
+  look:'Coin-round leaves lying flat, fringed with long red hairs.',o:{dorm:'cold',temp:[-22,2,14,25,31,38],light:[6,16,50],flower:{m:[5,6,7],size:.5,days:34,self:'auto'},strat:60,low:.04,note:'It needs a real cold winter. Grown warm all year, it fades away.'},
+  g:{c:{pet:1.9,lam:.95,wid:.52,pw:.09,arc:.12,cup:.22,mar:26,inn:40,tip:14,l1:.34,gland:'#a80f1e',prof:s=>s<0?0:Math.sqrt(Math.max(0,1-Math.pow(clamp(s)*2-1,2)))*.97+.03}},mat:{spaLeaf:{cA:'#c4b44a',cB:'#90983a',cR:'#a82430',flush:.30},ptSpa:{cA:'#f8f6ee',cB:'#f2eee6',cR:'#e6d8d0',cW:'#fcfaf6'}}},
+anglica:{sp:'capensis',tsp:'anglica',short:'English sundew',sci:'Drosera anglica',price:10,hard:2,seed:1,from:'Fens and bogs across the north: Europe, northern Asia, Canada and the western United States',
+  look:'Long, narrow paddles held well up, red with dew.',o:{dorm:'cold',temp:[-25,2,14,26,31,38],flower:{m:[5,6,7],size:.5,days:34,self:'auto'},strat:60,low:.95,note:'It began as a cross of the round-leaved sundew and the slender-leaved Drosera linearis, and has the chromosomes of both.'},
+  g:{c:{pet:3.4,lam:2.6,wid:.24,pw:.09,n:30,arc:.30,coil:8,wrap:.4,cup:.10,mar:28,inn:44,l1:.30}},mat:{capLeaf:{cA:'#b8b84c',cB:'#8c9c36',cR:'#a42a2c',flush:.30},ptPink:{cA:'#f8f6ee',cB:'#f2eee6',cR:'#e6d8d0',cW:'#fcfaf6'}}}
 };
 for(const k in FORMS){const f=FORMS[k],b=SPECIES[f.sp];f.id=k;f.spec=Object.assign(Object.create(b),{short:f.short,sci:f.sci,from:f.from,price:f.price,hard:f.hard,n:f.short,look:f.look},f.o||{});f.g=f.g||{}}
 SPECIES.ventrata.look='The classic: green bulb, red neck, pointed lid.';SPECIES.dionaea.look='The wild type: green leaves, red inside the trap.';SPECIES.capensis.look='Strap leaves that curl around their catch.';SPECIES.spatulata.look='A flat red rosette the size of a coin.';SPECIES.ping.look='Greasy flypaper leaves and big magenta flowers.';
-SPECIES.flava.look='Tall yellow trumpets with red veins in the throat.';SPECIES.leucophylla.look='White lace tops, at their best in autumn.';SPECIES.purpurea.look='Low, open pitchers that fill with rain.';SPECIES.darlingtonia.look='Hooded pitchers with a forked tongue.';SPECIES.cephalotus.look='Thumb-sized pitchers with a striped lid and claws.';SPECIES.heliamphora.look='Rolled leaves with a red nectar spoon.';SPECIES.utricularia.look='Moss-like leaves under tiny white rabbits.';
+SPECIES.flava.look='Tall yellow trumpets with red veins in the throat.';SPECIES.leucophylla.look='White lace tops, at their best in autumn.';SPECIES.purpurea.look='Low, open pitchers that fill with rain.';SPECIES.darlingtonia.look='Hooded pitchers with a forked tongue.';SPECIES.cephalotus.look='Thumb-sized pitchers with a striped lid and claws.';SPECIES.heliamphora.look='Rolled leaves with a red nectar spoon.';SPECIES.utricularia.look='Moss-like leaves under tiny white rabbits.';SPECIES.aldrovanda.look='Floating wheels of tiny snapping traps.';SPECIES.genlisea.look='Spoon leaves above, corkscrew traps below.';SPECIES.triantha.look='A wildflower whose stalk catches gnats.';SPECIES.byblis.look='Threads of dew that flash every colour.';SPECIES.drosophyllum.look='A dry-land shrub that smells of honey.';SPECIES.roridula.look='A sticky bush with its own bugs.';
 const NOGEO={},SP=p=>(p.f&&FORMS[p.f]&&FORMS[p.f].sp===p.sp)?FORMS[p.f].spec:SPECIES[p.sp],GEO=p=>(p.f&&FORMS[p.f])?FORMS[p.f].g:NOGEO;
 const kind=id=>FORMS[id]?{sp:FORMS[id].sp,f:id}:{sp:id};
 const CATALOG=Object.fromEntries(ORDER.map(s=>[s,[s,...Object.keys(FORMS).filter(k=>FORMS[k].sp===s&&!FORMS[k].rare)]]));
-const SHELVES=[['nep','Ventrata and kin',['ventrata']],['snap','Flytraps',['dionaea']],['sticky','Sundews, butterworts',['capensis','spatulata','ping']],['tall','Trumpets, cobras',['flava','leucophylla','purpurea','darlingtonia']],['small','Small jewels',['cephalotus','heliamphora','utricularia']]];
+const SHELVES=[['nep','Ventrata and kin',['ventrata']],['snap','Flytraps',['dionaea']],['sticky','Sundews, butterworts',['capensis','spatulata','ping']],['tall','Trumpets, cobras',['flava','leucophylla','purpurea','darlingtonia']],['small','Small jewels',['cephalotus','heliamphora','utricularia']],['odd','Odd ones',['aldrovanda','genlisea','triantha','byblis','drosophyllum','roridula']]];

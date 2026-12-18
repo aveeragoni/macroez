@@ -103,10 +103,14 @@ class Mesher{
     g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(this.t),2));
     g.setAttribute('aux',new THREE.BufferAttribute(new Float32Array(this.x),4));
     g.setIndex(this.n>65535?new THREE.BufferAttribute(new Uint32Array(this.i),1):new THREE.BufferAttribute(new Uint16Array(this.i),1));
+    g.userData.w=this.w;Mesher.normals(g);g.computeBoundingSphere();return g;
+  }
+  /* smooth normals, joined up where a tube closes on itself */
+  static normals(g){
     g.computeVertexNormals();
     const N=g.attributes.normal.array;
-    for(const[b,nu,nv]of this.w){const W=nu+1;for(let j=0;j<=nv;j++){const a=(b+j*W)*3,c=a+nu*3;const x=N[a]+N[c],y=N[a+1]+N[c+1],z=N[a+2]+N[c+2],l=Math.hypot(x,y,z)||1;N[a]=N[c]=x/l;N[a+1]=N[c+1]=y/l;N[a+2]=N[c+2]=z/l}}
-    g.computeBoundingSphere();return g;
+    for(const[b,nu,nv]of g.userData.w||[]){const W=nu+1;for(let j=0;j<=nv;j++){const a=(b+j*W)*3,c=a+nu*3;const x=N[a]+N[c],y=N[a+1]+N[c+1],z=N[a+2]+N[c+2],l=Math.hypot(x,y,z)||1;N[a]=N[c]=x/l;N[a+1]=N[c+1]=y/l;N[a+2]=N[c+2]=z/l}}
+    g.computeBoundingSphere();
   }
 }
 /* matrix list for instanced hairs, dew and small leaves */

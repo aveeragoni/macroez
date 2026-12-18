@@ -70,7 +70,7 @@ leaf(o){
   M.rod(keel,t=>Lt*.048*(.7+.3*Math.sin(t*PI)),7,{uv:[.46,.5,.54,.9],s0:.82,s1:.9});
   const pt=(u,v,sd)=>q(lobe(u,v,sd));
   return{parts:[part('dioPet',M),part('dioOut',O),part('dioIn',I),part('dioCil',C)],
-    anch:{trap:q({x:Lt*.5,y:Lt*.21,z:0}),up:K.N,fwd:K.T,side:K.B,r:Lt*.62,pt,L:Lt,ready:g>.97,land:pt(.5,.95,1)}};
+    anch:{trap:q({x:Lt*.5,y:Lt*.21,z:0}),up:K.N,fwd:K.T,side:K.B,r:Lt*.62,pt,L:Lt,ready:g>.97,land:pt(.5,.95,1),hit:{K,L:Lt,lobe},path:F.filter((f,i)=>i%3===0).map(f=>at(f,.03*S,0)).concat([at(nk[2],.05*S,0)])}};
 }};
 
 /* ================= Sundews ================= */

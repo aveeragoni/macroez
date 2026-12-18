@@ -57,7 +57,7 @@ Play.plant=()=>W.plants.find(p=>p.id===Cam.plant);
 Play.slow=s=>{Play.hold=Math.max(Play.hold,s)};
 const TRAPWORD={snap:'trap',sticky:'sticky leaf',pit:'pitcher'};
 function whyNot(p,o){
-  const s=SP(p);if(p.sp==='utricularia')return'Its traps are underground and feed themselves. Use “Look under the soil”.';if(!o||o.k!=='leaf')return'Aim for an open '+TRAPWORD[s.trap]+'.';
+  const s=SP(p);if(p.sp==='utricularia')return'Its traps are underground and feed themselves. Use “Look under the soil”.';if(p.sp==='genlisea')return'Its traps are corkscrews under the soil, and they feed it by themselves. Use “Look under the soil”.';if(p.sp==='aldrovanda')return'Its traps are a few millimetres across and under the water. They catch water fleas and mosquito larvae by themselves. Use “Look into the water”.';if(p.sp==='triantha'&&(!o||o.k!=='leaf'))return'Only the top of its flower stalks is sticky. Aim there, in summer.';if(!o||o.k!=='leaf')return'Aim for an open '+(s.tw||TRAPWORD[s.trap])+'.';
   if(o.dead>.15||o.dying)return'That leaf is dying back and can’t digest anything.';if(o.g<.97)return'That leaf is still growing.';if(o.win)return'Winter leaves don’t catch insects.';
   if(p.sp==='ventrata'){if(o.nop)return'That leaf has no pitcher.';if(o.pg<POPEN)return'That pitcher hasn’t opened yet. Its fluid is still sealed inside.';return'That pitcher is past its best.'}
   if(s.trap==='snap')return o.phase==='seal'?'It’s busy digesting. Try another trap.':'That trap is shut. If it caught nothing, it opens again in about a day.';if(s.trap==='sticky')return'There is no dew on that leaf, so nothing will stick.';return'That one isn’t open.';
@@ -66,7 +66,7 @@ function doFeed(p,o){
   const k=Play.opt.prey,P=PREY[k],s=SP(p);if(p.stage!=='plant')return UI.say('There is nothing here to feed yet.');if(!o||!openTrap(p,o))return UI.say(whyNot(p,o));const J=W.jar[k]>0;if(!J&&P.cost>W.money)return UI.say('You can’t afford that.');
   if(J)W.jar[k]--;else W.money=Math.round((W.money-P.cost)*100)/100;UI.opts();Play.slow(7);Play.fed=Play.T;Hand.sn=1;W.stats.fed++;const r=catchPrey(p,o,k);if(r!=='ok')return UI.say(whyNot(p,o));if(s.trap==='sticky')o.prey[o.prey.length-1].s=.58+Math.random()*.24;
   if(s.trap==='snap'){tut('snap');Cine.start(p,o,2.1,.1)?Snd.slowSnap():Snd.snap();if(o.leak)UI.say('It shut, but the '+P.n.toLowerCase()+' is too big to seal in. This trap will probably rot.','warn');else UI.say(P.live?'It brushed two hairs and the trap shut in a tenth of a second. Its struggling will seal the trap.':'It shut, but dead food doesn’t struggle. Use Touch and rub the trap a few times, or it opens again tomorrow.')}
-  else if(s.trap==='sticky'){Snd.tick();Cine.start(p,o,1.8,.5,.8);UI.say(p.sp==='capensis'?'Stuck fast. The tentacles bend within minutes, and the leaf curls around it over a few hours.':p.sp==='ping'?'Stuck fast. The leaf edges curl up a little and the enzymes start to flow.':'Stuck fast. The tentacles lean in over the next minutes.')}
+  else if(s.trap==='sticky'){Snd.tick();Cine.start(p,o,1.8,.5,.8);UI.say(p.sp==='capensis'?'Stuck fast. The tentacles bend within minutes, and the leaf curls around it over a few hours.':p.sp==='roridula'?(p.bugs?'Stuck in the resin. An assassin bug is already stalking over to it.':'Stuck in the resin, but with no bugs on this plant it will just dry out there.'):['byblis','drosophyllum','triantha'].includes(p.sp)?'Stuck fast. These leaves never move: the glue holds it while the glands start to digest.':p.sp==='ping'?'Stuck fast. The leaf edges curl up a little and the enzymes start to flow.':'Stuck fast. The tentacles lean in over the next minutes.')}
   else{if(p.sp==='ventrata')tut('pit');Cine.start(p,o,2,.4,p.sp==='ventrata'?.82:1,p.sp==='ventrata'?.5:.8);{const q=o.prey[o.prey.length-1];q.at=Play.T+(Cine.on?1.35:.4);dropIn(p,o,k)}const load=o.prey.filter(q=>!q.husk).reduce((a,q)=>a+PREY[q.k].len,0)/(s.cap*Math.max(.15,o.S/s.S));UI.say(load>1.15?'That pitcher is overfull now. Too much food rots it.':load>.6?'In it goes. That’s plenty for this pitcher.':'It slips off the waxy wall into the fluid.',load>1.15?'warn':'')}
   if(P.bad)UI.say('Plants can’t digest fatty, salted meat. This will rot.','warn');
 }
@@ -159,7 +159,7 @@ const Marks={
   hide(){for(const m of this.L)G.scene.remove(m);this.L.length=0;this.at=null},
   hit(x,y){let b=null,d=34;for(const m of this.L){const v=m.position.clone().project(G.camera),e=Math.hypot((v.x+1)/2*innerWidth-x,(1-v.y)/2*innerHeight-y);if(e<d){d=e;b=m.userData.s}}return b}
 };
-function setUnder(on){if(on===Play.under)return;Play.under=on;World.ug.visible=on;if(on){Play.back={...Cam.g,tg:Cam.g.tg.clone()};Cam.tg.set(0,-3000,0);Cam.g={yaw:0,pitch:0,dist:19,tg:V3(0,-3000,0)};Cam.dist=26;UI.tool('look')}else if(Play.back){Cam.g=Play.back;Cam.tg.copy(Cam.g.tg);Cam.dist=Cam.g.dist*1.3}UI.plant()}
+function setUnder(on){if(on===Play.under)return;Play.under=on;if(on){const p=Play.plant();World.pickUnder(p&&(p.sp==='genlisea'||p.sp==='aldrovanda')?p.sp:'utricularia')}World.ug.visible=on;if(on){Play.back={...Cam.g,tg:Cam.g.tg.clone()};Cam.tg.set(0,-3000,0);Cam.g={yaw:0,pitch:0,dist:19,tg:V3(0,-3000,0)};Cam.dist=26;UI.tool('look')}else if(Play.back){Cam.g=Play.back;Cam.tg.copy(Cam.g.tg);Cam.dist=Cam.g.dist*1.3}UI.plant()}
 /* ---------- saving ---------- */
 const KEY='bogkeeper1';
 const Save={
@@ -191,7 +191,7 @@ function frame(now){
 }
 Ev.visit=(p,o,k)=>Cam.plant===p.id&&Play.sp>0&&Play.sp<=60&&!Play.under&&Visit.add(p,o,k);
 Ev.hair=(p,o)=>{touchTrap(p,o);Snd.tick()};
-Ev.on((k,d)=>{if(k==='log'){UI.log(d);if(Play.guard&&W.speed>60&&!(Lapse.on&&!Lapse.on.skip)&&d.p&&/ is (struggling|dying)[:.]/.test(d.m)&&!(W.t-d.p.guardT<25)){d.p.guardT=W.t;W.speed=1;UI.clock(true);UI.say(d.m+' Time is back to real speed so you can help.','warn')}}else if(k==='goal'){Snd.good();UI.goal(d)}else if(k==='caught'){if(Cam.plant===d.p.id&&Play.sp<=3600){if(SP(d.p).trap==='snap'){tut('snap');Play.sp<=60&&Cine.start(d.p,d.o,2.1,.1)?Snd.slowSnap():Snd.snap()}if(Play.sp<=60)UI.say((d.k==='ant'?'An ':'A ')+PREY[d.k].n.toLowerCase()+(SP(d.p).trap==='snap'?' touched two hairs. Snap.':SP(d.p).trap==='sticky'?' is stuck fast.':' slipped in.'))}}});
+Ev.on((k,d)=>{if(k==='log'){UI.log(d);if(Play.guard&&W.speed>(W.real?1:60)&&!(Lapse.on&&!Lapse.on.skip)&&d.p&&/ is (struggling|dying)[:.]/.test(d.m)&&!(W.t-d.p.guardT<25)){d.p.guardT=W.t;W.speed=1;UI.clock(true);UI.say(d.m+' Time is back to real speed so you can help.','warn')}}else if(k==='goal'){Snd.good();UI.goal(d)}else if(k==='caught'){if(Cam.plant===d.p.id&&Play.sp<=3600){if(SP(d.p).trap==='snap'){tut('snap');Play.sp<=60&&Cine.start(d.p,d.o,2.1,.1)?Snd.slowSnap():Snd.snap()}if(Play.sp<=60)UI.say((d.k==='ant'?'An ':'A ')+PREY[d.k].n.toLowerCase()+(SP(d.p).trap==='snap'?' touched two hairs. Snap.':SP(d.p).trap==='sticky'?' is stuck fast.':' slipped in.'))}}});
 async function boot(state){
   const fail=m=>{$('load').innerHTML='<p>'+m+'</p>'};if(!window.THREE)return fail('The 3D library didn’t load. Check your connection and reload the page.');
   const say1=async m=>{$('loadt').textContent=m;await new Promise(r=>setTimeout(r,30))};

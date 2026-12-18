@@ -5,7 +5,7 @@
    take: what a permit lets you collect seed of, once per kind per trip. shop: seed of the local plants, grown in cultivation, from the stall by the car park */
 const TRIPS=[
 {id:'carolina',name:'Green Swamp',place:'North Carolina, USA',lon:-78.3,lat:34.1,days:3,cost:40,hab:'savanna',
-  plants:[['dionaea',26,.4,.95],['flava',12,.7,1],['flava',6,.7,1,'cuprea'],['purpurea',10,.6,.9],['flava',7,.5,.85,'rubra'],['flava',1,.8,1,'atropurpurea',1]],
+  plants:[['dionaea',26,.4,.95],['flava',12,.7,1],['flava',6,.7,1,'cuprea'],['purpurea',10,.6,.9],['flava',7,.5,.85,'rubra'],['spatulata',10,.6,1,'intermedia'],['flava',1,.8,1,'atropurpurea',1]],
   shop:[['dionaea',null,20,6],['flava',null,20,5],['purpurea',null,20,5],['flava','rubra',20,7]],hint:{atropurpurea:'All red, inside and out. Look out at the far edge of the savanna.'},
   law:'Wild Venus flytraps grow only within about 120 km of Wilmington. Since 2014, taking one from the wild in North Carolina is a felony, and this is a nature preserve. You look and photograph, nothing else.',
   about:'Longleaf pine savanna on wet sandy peat. Fire every few years keeps the grass short enough for flytraps to get light.'},
@@ -29,11 +29,11 @@ const TRIPS=[
   shop:[['ping',null,20,6],['ping','agnata',20,7]],hint:{moctezumae:'Long, narrow leaves on the steepest rock, far from the path.',pingalba:'Pure white flowers instead of pink.'},
   law:'Mexican law protects wild plants. A collecting permit from SEMARNAT covers a pinch of seed. Whole plants stay.',
   about:'Butterworts here grow on damp limestone cliffs and mossy banks in oak and pine forest, flowering in the wet summer.'},
-{id:'cape',name:'Cape Peninsula',place:'Western Cape, South Africa',lon:18.4,lat:-34.2,days:5,cost:140,hab:'fynbos',
-  plants:[['capensis',24,.5,1],['capensis',8,.5,1,'capnarrow'],['spatulata',10,.6,1,'aliciae'],['capensis',2,.6,1,'capred',1]],take:[{sp:'capensis',f:[undefined,'capnarrow'],n:40},{sp:'spatulata',f:['aliciae'],n:40}],
-  shop:[['capensis',null,40,4],['spatulata','aliciae',40,5]],hint:{capred:'Leaves red all over, not just the tentacles. Look in the sunniest seep.'},
-  law:'Wild plants in the Western Cape are protected. Your CapeNature permit allows a little seed from plants outside the national park.',
-  about:'Fynbos: tough, fine-leaved shrubs on poor sandstone soil. Cape sundews grow in the seeps where water trickles all winter.'},
+{id:'cape',name:'Kogelberg mountains',place:'Western Cape, South Africa',lon:18.95,lat:-34.3,days:5,cost:140,hab:'fynbos',
+  plants:[['capensis',24,.5,1],['capensis',8,.5,1,'capnarrow'],['spatulata',10,.6,1,'aliciae'],['roridula',9,.5,1],['capensis',2,.6,1,'capred',1]],take:[{sp:'capensis',f:[undefined,'capnarrow'],n:40},{sp:'spatulata',f:['aliciae'],n:40}],
+  shop:[['capensis',null,40,4],['spatulata','aliciae',40,5],['roridula',null,10,14]],hint:{capred:'Leaves red all over, not just the tentacles. Look in the sunniest seep.'},
+  law:'Wild plants in the Western Cape are protected. Your CapeNature permit allows a little sundew seed from plants outside the reserve.',
+  about:'Fynbos: tough, fine-leaved shrubs on poor sandstone soil. Cape sundews grow in the mountain seeps where water trickles all winter, and so does the bug bush, with its assassin bugs running about on it.'},
 {id:'albany',name:'Albany',place:'Western Australia',lon:117.9,lat:-35,days:6,cost:170,hab:'heath',
   plants:[['cephalotus',24,.5,1],['cephalotus',1,.9,1,'hummer',1]],take:[{sp:'cephalotus',n:15}],
   shop:[['cephalotus',null,15,10]],hint:{hummer:'Pitchers twice the usual size, half hidden under the shrubs.'},
@@ -77,16 +77,36 @@ const TRIPS=[
   law:'Nepenthes are protected by Indonesian law and on CITES Appendix II. Without a collecting permit you take photographs only.',
   about:'Cool, wet mountain forest at 1,400 to 2,500 m. Maxima holds up tall funnel pitchers, and Hamata hides its hooked teeth in the moss.'},
 {id:'grandbay',name:'Grand Bay Savanna',place:'Mississippi, USA',lon:-88.4,lat:30.42,days:3,cost:50,hab:'savanna',
-  plants:[['flava',22,.6,1,'salata'],['leucophylla',16,.7,1],['leucophylla',1,.7,1,'areolata',1]],
-  shop:[['flava','salata',20,7],['leucophylla',null,20,6]],
+  plants:[['flava',22,.6,1,'salata'],['leucophylla',16,.7,1],['capensis',14,.6,1,'tracyi'],['leucophylla',1,.7,1,'areolata',1]],
+  shop:[['flava','salata',20,7],['leucophylla',null,20,6],['capensis','tracyi',30,6]],
   hint:{areolata:'Pale pitcher plant crossed with White trumpet: yellow-green tubes under a white top.'},
   law:'A nature reserve and a National Estuarine Research Reserve. Nothing may be collected. You look and photograph.',
   about:'Wet pine savanna on the Gulf coast, kept open by fire. The Pale pitcher plant grows here with the White trumpet, and where they meet you might find their hybrid.'},
 {id:'tokai',name:'T\u014dkai hill seeps',place:'Aichi, Japan',lon:137.2,lat:35.1,days:4,cost:120,hab:'seep',
-  plants:[['spatulata',18,.6,1,'tokai'],['spatulata',14,.6,1]],
-  shop:[['spatulata','tokai',30,5],['spatulata',null,30,4]],
+  plants:[['spatulata',18,.6,1,'tokai'],['spatulata',14,.6,1],['spatulata',8,.6,1,'rotundifolia']],
+  shop:[['spatulata','tokai',30,5],['spatulata',null,30,4],['spatulata','rotundifolia',30,5]],
   law:'Many of these spring-fed wetlands are protected as natural monuments. You stay on the path and take photographs.',
-  about:'Small spring-fed wetlands on sandy hillsides among the pines. The Tokai sundew began as a cross between the Spoon-leaved and the Round-leaved sundew, and now breeds true.'}];
+  about:'Small spring-fed wetlands on sandy hillsides among the pines. The Tokai sundew began as a cross between the Spoon-leaved and the Round-leaved sundew, and now breeds true.'},
+{id:'cascades',name:'North Cascades fen',place:'Washington, USA',lon:-121.2,lat:48.6,days:3,cost:60,hab:'meadow',
+  plants:[['triantha',24,.6,1],['spatulata',22,.6,1,'rotundifolia']],
+  shop:[['triantha',null,20,7],['spatulata','rotundifolia',30,5]],
+  law:'A national park. Plants, seeds and flowers all stay where they are. You look and photograph.',
+  about:'A wet mountain meadow. Western false asphodel grew here unnoticed until 2021, when scientists showed that its sticky flower stalk traps and digests small insects. Round-leaved sundews grow in the moss between.'},
+{id:'alcornocales',name:'Los Alcornocales',place:'C\u00e1diz, Spain',lon:-5.6,lat:36.4,days:4,cost:110,hab:'dryheath',
+  plants:[['drosophyllum',26,.5,1]],
+  shop:[['drosophyllum',null,10,9]],
+  law:'A natural park, and the dewy pine is protected by law as a threatened species. You look and photograph.',
+  about:'Open heath on poor, acid soil that bakes dry all summer. The dewy pine drinks from sea fog and dew, and comes back from seed after a fire clears the shrubs.'},
+{id:'cipo',name:'Serra do Cip\u00f3',place:'Minas Gerais, Brazil',lon:-43.5,lat:-19.3,days:6,cost:180,hab:'campo',
+  plants:[['genlisea',18,.6,1,'genviolacea'],['genlisea',16,.6,1,'genaurea']],
+  shop:[['genlisea','genviolacea',20,9],['genlisea','genaurea',20,9]],
+  law:'A national park. Nothing may be collected without a research permit, so you take photographs only.',
+  about:'Campo rupestre: white sand and rock outcrops high in the hills, with wet seeps between. Corkscrew plants look like tiny green rosettes here. Their traps are all underground.'},
+{id:'topend',name:'Top End lagoons',place:'Near Darwin, Australia',lon:131.1,lat:-12.5,days:6,cost:190,hab:'lagoon',
+  plants:[['aldrovanda',14,.6,1],['byblis',20,.5,1],['aldrovanda',2,.7,1,'aldred',1]],
+  shop:[['byblis',null,20,7],['byblis','filifolia',20,8]],hint:{aldred:'Most waterwheels here are green. A few turn deep red in full sun. Look along the edges of the lagoons.'},
+  law:'Waterwheels are endangered: they have vanished from most of the places they once grew. You have no permit to collect, so you look and photograph.',
+  about:'Shallow lagoons among the paperbarks, full after the wet season. Waterwheels float just under the surface at the edges, and rainbow plants grow on the damp sand round about.'}];
 const HAB={
   savanna:{gc:[[.25,.22,.16],[.46,.40,.29]],g:[1,1,.92],trees:[40,0xffffff],grass:[900,0xffffff],rocks:[0],soil:'peat',dress:'sand',inner:22,pools:3},
   fen:{gc:[[.16,.24,.07],[.34,.42,.13]],g:[.72,.88,.66],trees:[80,0x7f9a84],grass:[600,0xb4d08c],rocks:[0],soil:'sphag',dress:'moss',inner:10,pools:3,walk:'board'},
@@ -99,6 +119,10 @@ const HAB={
   jungle:{gc:[[.07,.05,.03],[.19,.14,.08]],g:[.55,.7,.48],trees:[140,0x3a5a2c],grass:[160,0x4a7a30,1.1],rocks:[0],soil:'sphag',dress:'moss',fog:[200,2300],pools:6,walk:'board',jungle:{trunks:80,lianas:36,ferns:700,snags:.35,canopy:0x2c4a20},lazy:[560,640,860]},
   cloud:{gc:[[.08,.10,.05],[.20,.25,.12]],g:[.6,.78,.55],trees:[120,0x50704a],grass:[380,0x7caf5c,1.2],rocks:[40,0x5a5a50,1.1],soil:'sphag',dress:'moss',fog:[180,1900],pools:1,jungle:{trunks:55,lianas:8,ferns:480,snags:.25,canopy:0x34522a,moss:1},lazy:[560,640,860]},
   seep:{gc:[[.30,.27,.20],[.52,.47,.36]],g:[1,.98,.9],trees:[70,0xd0d8c0],grass:[700,0xa8b878,1.2],rocks:[10,0xa09888,1],soil:'peat',dress:'sand',inner:20,pools:3},
+  meadow:{gc:[[.15,.21,.07],[.33,.39,.14]],g:[.72,.88,.62],trees:[150,0x5f8070],grass:[900,0xa6c47e,1.1],rocks:[26,0x8a8c8c,1.3],soil:'sphag',dress:'moss',inner:20,pools:4},
+  dryheath:{gc:[[.36,.26,.17],[.58,.45,.31]],g:[1.02,.92,.76],trees:[30,0x8fa070],grass:[560,0x98a068,1.9],rocks:[60,0xb09a80,1.3],soil:'min',dress:'sand',inner:9,pools:0},
+  campo:{gc:[[.50,.46,.38],[.74,.70,.60]],g:[1.02,1,.86],trees:[10,0x9aa884],grass:[700,0xb4b676,1.2],rocks:[95,0xb8b0a2,1.6],soil:'min',dress:'sand',pools:3},
+  lagoon:{gc:[[.30,.22,.14],[.50,.39,.26]],g:[1,1,.85],trees:[80,0x9db08a],grass:[800,0xb8be78,1.5],rocks:[0],soil:'peat',dress:'sand',inner:24,pools:8},
   montane:{gc:[[.14,.16,.07],[.30,.28,.13]],g:[.68,.85,.58],trees:[100,0x5e8452],grass:[900,0x8cc070,1.2],rocks:[10,0x77746a,1],soil:'sphag',dress:'moss',fog:[700,5200],inner:30,pools:1}};
 /* clumps of real 3D grass blades around the walking area; flat cards only far away */
 const JUNGLE_FOG=new THREE.Color(.72,.86,.72);
@@ -108,13 +132,13 @@ function fernCanvas(seed){const c=document.createElement('canvas');c.width=c.hei
     const l=18+R()*10;k.strokeStyle=`hsl(95,40%,${l}%)`;k.lineWidth=2.2;k.beginPath();P.forEach(([x,y],i)=>i?k.lineTo(x,y):k.moveTo(x,y));k.stroke();
     for(let i=2;i<26;i++){const[x,y,an]=P[i],s=(1-i/26)*24+3;for(const sd of[-1,1]){const b=an+sd*1.2;k.fillStyle=`hsl(${92+R.n()*10},${42+R()*18}%,${l+R()*12}%)`;k.beginPath();k.ellipse(x+Math.cos(b)*s*.52,y+Math.sin(b)*s*.52,s*.56,s*.17,b,0,TAU);k.fill()}}}
   return c}
-function tufts(R,spots,H,n,rad=640,cz=40){const P=[],C=[],I=[],k=15,S=4;let v=0;const c0=new THREE.Color(H.grass[1]).multiply(new THREE.Color(.30,.34,.16)),c1=new THREE.Color(H.grass[1]).multiply(new THREE.Color(.78,.80,.50)),c=new THREE.Color();
+function tufts(R,spots,H,n,rad=640,cz=40,pools=[]){const wet=(x,z)=>pools.some(([a,b,r,s,t])=>{const u=x-a,w=b-z,c=Math.cos(t),d=Math.sin(t);return Math.hypot(u*c+w*d,(w*c-u*d)/s)<r*1.02});const P=[],C=[],I=[],k=15,S=4;let v=0;const c0=new THREE.Color(H.grass[1]).multiply(new THREE.Color(.30,.34,.16)),c1=new THREE.Color(H.grass[1]).multiply(new THREE.Color(.78,.80,.50)),c=new THREE.Color();
   for(let b=0;b<k;b++){const a=b/k*TAU+R.n()*.5,h=R.r(.65,1),lean=R.r(.15,.55),w=R.r(.35,.6),tw=R.n()*.6;for(let j=0;j<=S;j++){const t=j/S,r=lean*t*t*h,y=h*(t-.25*lean*t*t),hw=w*(1-t*.85)*.028+.001,ax=Math.cos(a),az=Math.sin(a),px=-az,pz=ax;
       for(const s of[-1,1]){P.push(ax*r*.5+px*hw*s*Math.cos(tw*t),y,az*r*.5+pz*hw*s);c.copy(c0).lerp(c1,Math.pow(t,.8));C.push(c.r,c.g,c.b)}
       if(j<S){I.push(v,v+1,v+2,v+1,v+3,v+2)}v+=2}}
   const G2=new THREE.BufferGeometry();G2.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G2.setAttribute('color',new THREE.Float32BufferAttribute(C,3));G2.setIndex(I);G2.computeVertexNormals();G2.scale(30,30,30);
   const m=new THREE.InstancedMesh(G2,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.85}),n),d=new THREE.Object3D();let i=0;
-  for(let q=0;q<n*3&&i<n;q++){const a=R()*TAU,r=Math.pow(R(),.7)*rad,x=Math.sin(a)*r,z=Math.cos(a)*r+cz;if(spots.some(s=>Math.abs(s[0]-x)<17&&Math.abs(s[1]-z)<17&&Math.hypot(s[0]-x,s[1]-z)<17))continue;d.position.set(x,0,z);d.rotation.set(R.n()*.12,R()*6,R.n()*.12);const s=R.r(.5,1.25)*(H.grass[2]||1);d.scale.set(s*R.r(.8,1.4),s,s*R.r(.8,1.4));d.updateMatrix();m.setMatrixAt(i++,d.matrix)}
+  for(let q=0;q<n*3&&i<n;q++){const a=R()*TAU,r=Math.pow(R(),.7)*rad,x=Math.sin(a)*r,z=Math.cos(a)*r+cz;if(spots.some(s=>Math.abs(s[0]-x)<17&&Math.abs(s[1]-z)<17&&Math.hypot(s[0]-x,s[1]-z)<17)||wet(x,z))continue;d.position.set(x,0,z);d.rotation.set(R.n()*.12,R()*6,R.n()*.12);const s=R.r(.5,1.25)*(H.grass[2]||1);d.scale.set(s*R.r(.8,1.4),s,s*R.r(.8,1.4));d.updateMatrix();m.setMatrixAt(i++,d.matrix)}
   m.count=i;m.receiveShadow=true;m.frustumCulled=false;return m}
 const Trip={on:null,clk:[],views:new Map(),wild:[],tool:'photo',
   find(id){return this.wild.find(p=>p.id===id)||null},
@@ -122,8 +146,8 @@ const Trip={on:null,clk:[],views:new Map(),wild:[],tool:'photo',
   /* leave home */
   go(id){
     const t=TRIPS.find(x=>x.id===id);if(!t||this.on)return;const c=W.sandbox?0:t.cost;if(W.money<c)return UI.say('That trip costs $'+c+'.');
-    if(Lapse.on)Lapse.stop();Cine.end();if(!FP.on)FP.walk();if(FP.lad)Ladder.down(true);if(Ladder.carry)Ladder.cancel();if(FP.carry)FP.drop(false);W.money-=c;Ev.helper=true;let k=t.days;while(k>0){const s=Math.min(.5,k);stepWorld(s);k-=s}Ev.helper=false;
-    W.trips=W.trips||{};const r=W.trips[id]=W.trips[id]||{n:0,seed:0};r.n++;r.seed={};say(null,'A friend looked after the greenhouse for '+t.days+' days while you went to '+t.name+'.');
+    if(Lapse.on)Lapse.stop();Cine.end();if(!FP.on)FP.walk();if(FP.lad)Ladder.down(true);if(Ladder.carry)Ladder.cancel();if(FP.carry)FP.drop(false);W.money-=c;Ev.helper=true;let k=W.real?0:t.days;while(k>0){const s=Math.min(.5,k);stepWorld(s);k-=s}Ev.helper=false;
+    W.trips=W.trips||{};const r=W.trips[id]=W.trips[id]||{n:0,seed:0};r.n++;r.seed={};say(null,W.real?'You went to '+t.name+'. Nobody is minding the greenhouse, so don’t stay too long.':'A friend looked after the greenhouse for '+t.days+' days while you went to '+t.name+'.');
     this.start(t);
   },
   start(t){
@@ -142,11 +166,11 @@ const Trip={on:null,clk:[],views:new Map(),wild:[],tool:'photo',
       const G4=new THREE.BufferGeometry();G4.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G4.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));G4.setIndex(I);G4.computeVertexNormals();add(G4,pm,false)}
     // still water
     const pools=[];for(let i=0;i<60&&pools.length<(H.pools||0);i++){const x=R.r(-850,850),z=R.r(-850,700),r=R.r(60,130);if(dPath(x,z)<r+60||Math.hypot(x-ST[0],z-ST[1])<300||pools.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+r+80))continue;pools.push([x,z,r])}
-    const wm=new THREE.MeshPhysicalMaterial({color:H.dress==='moss'?0x141e10:0x1e1a10,roughness:.08,envMapIntensity:.55,clearcoat:.6});for(const[x,z,r]of pools){const m=add(new THREE.CircleGeometry(r,40),wm,false);m.rotation.x=-PI/2;m.position.set(x,1.2,z);m.scale.y=R.r(.6,1);m.rotation.z=R()*6;box.push([x-r*.8,x+r*.8,z-r*.8,z+r*.8])}
+    const wm=new THREE.MeshPhysicalMaterial({color:H.dress==='moss'?0x141e10:0x1e1a10,roughness:.08,envMapIntensity:.55,clearcoat:.6});for(const[x,z,r]of pools){const m=add(new THREE.CircleGeometry(r,40),wm,false);m.rotation.x=-PI/2;m.position.set(x,1.2,z);m.scale.y=R.r(.6,1);m.rotation.z=R()*6;pools.find(p=>p[0]===x&&p[1]===z).push(m.scale.y,m.rotation.z);box.push([x-r*.8,x+r*.8,z-r*.8,z+r*.8])}
     // where the wild plants grow: each kind in clumps, the rare ones alone and away from the path
     const KEEP=[[-175,ST[1]-230,95],[190,ST[1]-250,115]],kept=(x,z,d=0)=>KEEP.some(([a,b,r])=>Math.hypot(x-a,z-b)<r+d);
     const spots=[],kinds=[],free=(x,z,d)=>!kept(x,z,20)&&Math.abs(x)<A-60&&z>-A+60&&z<A-120&&Math.hypot(x-ST[0],z-ST[1])>200&&dPath(x,z)>48&&!pools.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+25)&&!spots.some(s=>Math.hypot(s[0]-x,s[1]-z)<d);
-    for(const e of t.plants){const[sp,n,a,b,f,rare]=e;if(rare){for(let i=0,k=0;i<n&&k<300;k++){const x=R.r(-A+120,A-120),z=R.r(-A+120,A-200);if(!free(x,z,90)||dPath(x,z)<180||Math.hypot(x-ST[0],z-ST[1])<650)continue;spots.push([x,z,22]);kinds.push(e);i++}continue}
+    for(const e of t.plants){const[sp,n,a,b,f,rare]=e;if(POTS[SPECIES[sp].pot||'p9'].aq&&pools.length){for(let i=0,k=0;i<n&&k<400;k++){const P=pools[(R()*pools.length)|0],d=P[2]*R.r(.80,.9),q=R()*TAU,u=Math.cos(q)*d,w=Math.sin(q)*d*P[3],x=P[0]+u*Math.cos(P[4])-w*Math.sin(P[4]),z=P[1]-(u*Math.sin(P[4])+w*Math.cos(P[4]));if(spots.some(s=>Math.hypot(s[0]-x,s[1]-z)<26)||Math.abs(x)>A-60||z>A-140)continue;spots.push([x,z,22,1.55]);kinds.push(e);i++}continue}if(rare){for(let i=0,k=0;i<n&&k<300;k++){const x=R.r(-A+120,A-120),z=R.r(-A+120,A-200);if(!free(x,z,90)||dPath(x,z)<180||Math.hypot(x-ST[0],z-ST[1])<650)continue;spots.push([x,z,22]);kinds.push(e);i++}continue}
       const np=Math.max(1,Math.round(n/7)),first=e===t.plants[0];let left=n;for(let c=0;c<np&&left>0;c++){let cx=0,cz=0;for(let k=0;k<80;k++){if(first&&c===0){cx=R.r(-260,260);cz=R.r(560,700)}else{cx=R.r(-900,900);cz=R.r(-900,760)}if(free(cx,cz,60)&&dPath(cx,cz)<420)break}
         const m=Math.ceil(left/(np-c));for(let i=0,k=0;i<m&&k<200;k++){const r=Math.sqrt(R())*R.r(90,170),q=R()*TAU,x=cx+Math.cos(q)*r,z=cz+Math.sin(q)*r;if(!free(x,z,36))continue;spots.push([x,z,22]);kinds.push(e);i++;left--}}}
     this.spots=spots;
@@ -180,7 +204,7 @@ const Trip={on:null,clk:[],views:new Map(),wild:[],tool:'photo',
     // far trees and grass all round
     if(H.trees[0])for(let k=0;k<3;k++)bill(cTex(pineCanvas(t.id.charCodeAt(0)+k*13)),Math.round(H.trees[0]/3),620,1240,H.trees[1],(d,i)=>{const a=R()*TAU,r=R.r(1300,4400);d.position.set(Math.sin(a)*r,-2,Math.cos(a)*r);d.rotation.set(0,-a+R.n()*.2,0);const s=R.r(.6,1.2);d.scale.set(s*(R()<.5?-1:1),s*R.r(.85,1.2),1)});
     const ex=spots.concat(PP.filter((q,i)=>i%2===0).map(q=>[q.x,q.z,H.walk==='board'?50:38]),pools.map(p=>[p[0],p[1],p[2]+4]));
-    const gs=H.grass[2]||1;g.add(tufts(R,ex,H,Math.round(H.grass[0]*8),A+80,0));bill(cTex(grassCanvas()),Math.round(H.grass[0]*.7),130,58,H.grass[1],(d,i)=>{const a=R()*TAU,r=A+150+Math.pow(R(),1.3)*2400;d.position.set(Math.sin(a)*r,-1,Math.cos(a)*r);d.rotation.set(0,R.n()*1.5,0);const s=R.r(.5,1.2)*gs;d.scale.set(s*R.r(.8,1.3),s*(gs>1.5?.8:1),1)});
+    const gs=H.grass[2]||1;g.add(tufts(R,ex,H,Math.round(H.grass[0]*8),A+80,0,pools));bill(cTex(grassCanvas()),Math.round(H.grass[0]*.7),130,58,H.grass[1],(d,i)=>{const a=R()*TAU,r=A+150+Math.pow(R(),1.3)*2400;d.position.set(Math.sin(a)*r,-1,Math.cos(a)*r);d.rotation.set(0,R.n()*1.5,0);const s=R.r(.5,1.2)*gs;d.scale.set(s*R.r(.8,1.3),s*(gs>1.5?.8:1),1)});
     if(H.rocks[0]){const G3=new THREE.IcosahedronGeometry(1,1),a=G3.attributes.position;for(let i=0;i<a.count;i++){const k=.78+.4*R();a.setXYZ(i,a.getX(i)*k,a.getY(i)*k*.7,a.getZ(i)*k)}G3.computeVertexNormals();const m=new THREE.InstancedMesh(G3,new THREE.MeshStandardMaterial({color:H.rocks[1],roughness:.9,flatShading:true}),H.rocks[0]);
       for(let i=0;i<H.rocks[0];i++){let x,z,n=0;do{const a=R()*TAU,r=Math.pow(R(),.8)*1900+30;x=Math.sin(a)*r;z=Math.cos(a)*r}while(n++<10&&(spots.some(s=>Math.hypot(s[0]-x,s[1]-z)<45)||Math.hypot(x-ST[0],z-ST[1])<240||kept(x,z,30)||dPath(x,z)<70));const s=R.r(8,40)*(H.rocks[2]||1)*(Math.hypot(x,z)>A?2.2:1);dm.position.set(x,-s*.25,z);dm.rotation.set(R.n()*.3,R()*6,R.n()*.3);dm.scale.set(s*R.r(.8,1.6),s,s*R.r(.8,1.4));dm.updateMatrix();m.setMatrixAt(i,dm.matrix);if(s>22&&Math.abs(x)<A&&Math.abs(z)<A)box.push([x-s*.9,x+s*.9,z-s*.8,z+s*.8])}m.castShadow=m.receiveShadow=true;g.add(m)}
     // where you arrive: a notice board with the rules, and a local nursery's stall that sells seed grown in cultivation
@@ -196,7 +220,7 @@ const Trip={on:null,clk:[],views:new Map(),wild:[],tool:'photo',
       sg.position.set(X,0,Z);sg.rotation.y=-.5;g.add(sg);this.clk.push({o:sg,a:'tshop',n:'Nursery stall',h:'Click to buy seed of the plants here'});box.push([X-70,X+70,Z-55,Z+55])}
     // the plants themselves; only the ones near you are drawn, the rest wait until you walk over
     let j=0;this.wild=[];for(let i=0;i<spots.length;i++,j++){const[sp,,a,b,f]=kinds[i],[x,z,,py]=spots[i],id='wild'+j;SPOT[id]={id,z:'wild',x,y:py||0,zz:z,wild:1};
-      const p=addPlant(sp,id,R.r(a,b),{f,soil:H.soil,dress:H.dress,pot:'p9',leaves:Math.round(SP({sp,f}).max*R.r(.6,1))});W.plants.splice(W.plants.indexOf(p),1);p.wild=1;p.dress=H.dress;p.wet=.85;p.tray=0;p.n=.8;p.h=.95;p.az=R()*6;p.rare=!!kinds[i][5];this.wild.push(p)}
+      const p=addPlant(sp,id,R.r(a,b),{f,soil:H.soil,dress:H.dress,pot:'p9',leaves:Math.round(SP({sp,f}).max*R.r(.6,1))});W.plants.splice(W.plants.indexOf(p),1);p.wild=1;p.dress=H.dress;p.wet=.85;p.tray=0;p.n=.8;p.h=.95;p.az=R()*6;p.rare=!!kinds[i][5];if(SP(p).bugs)p.bugs=1;this.wild.push(p)}
     FP.BOX0=FP.BOX;FP.BOX=[[-1e4,1e4,-1e4,-A],[-1e4,-A,-1e4,1e4],[A,1e4,-1e4,1e4],[-1e4,1e4,A,1e4]].concat(box);FP.place({x:ST[0],z:ST[1],yaw:0,pitch:-.2});FP.pick(null);this.zone=H.jungle?'jungle':null;Cam.zone='cold';
     this.lazy(true);const T=Play.T;for(let i=0;i<3;i++){for(const v of this.views.values())v.update(.02,T);for(const q of Views.queue.splice(0))q.v.build(q.o,q.key)}
     this.tbar=$('tools').innerHTML;$('tools').innerHTML=`<button data-a="ttool" data-v="photo">${ic('look')}<span>Camera</span><kbd>1</kbd></button><button data-a="ttool" data-v="seed">${ic('bag')}<span>Seed${t.take?'':' (no permit)'}</span><kbd>2</kbd></button><button data-a="tguide" id="tgb">${ic('goals')}<span>Field guide</span></button><button data-a="home">${ic('close')}<span>Go home</span></button>`;
@@ -228,7 +252,7 @@ const Trip={on:null,clk:[],views:new Map(),wild:[],tool:'photo',
       const img=c.toDataURL('image/jpeg',.72),N=W.notes=W.notes||[],k=s.p.f||s.p.sp,o=N.find(n=>n.trip===s.t.id&&n.k===k);if(o){o.img=img;o.t=W.t}else{N.push({trip:s.t.id,k,t:W.t,img});const f=this.found(s.t).length,n=this.kinds(s.t).length;let m='In your field notes: '+this.kname(s.p)+', '+s.t.name+'. '+f+' of '+n+' found here.';if(s.p.rare){const c=W.sandbox?0:60+Math.round(s.t.cost/4);W.money+=c;W.rep+=3;Snd.coin();m='A rare find! '+this.kname(s.p)+' is in your field notes'+(c?', and a magazine buys the photo for $'+c:'')+'.'}else if(f===n){W.rep+=2;m+=' That is every kind here.'}UI.say(m);this.gbtn();goal('notes')}}catch(e){}},
   step(dt,T){if(!this.on)return;if(this.zone==='jungle'&&typeof SKY!=='undefined')G.scene.fog.color.copy(SKY.hor).multiply(JUNGLE_FOG);if(!this.on.garden&&(this.lt=(this.lt||0)+dt)>.4){this.lt=0;this.lazy()}for(const v of this.views.values())v.update(dt,T);for(const v of Views.map.values())v.g.visible=false},
   home(){
-    const t=this.on;if(!t)return;for(const v of this.views.values())v.dispose();this.views.clear();for(const p of this.wild)delete SPOT[p.spot];this.wild=[];this.clk=[];
+    const t=this.on;if(!t)return;for(const v of this.views.values())v.dispose();this.views.clear();for(let i=Views.queue.length-1;i>=0;i--)if(Views.get(Views.queue[i].v.p.id)!==Views.queue[i].v)Views.queue.splice(i,1);for(const p of this.wild)delete SPOT[p.spot];this.wild=[];this.clk=[];
     G.scene.remove(this.g);this.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==World.wood){if(o.material.map)o.material.map.dispose();if(o.material.bumpMap)o.material.bumpMap.dispose();o.material.dispose()}});
     this.zone=null;for(const o of this.hid)o.visible=true;this.hid=[];G.scene.fog.near=this.fog[0];G.scene.fog.far=this.fog[1];for(const v of Views.map.values())v.g.visible=true;
     if(FP.BOX0)FP.BOX=FP.BOX0;this.on=null;FP.place(this.back);$('tools').innerHTML=this.tbar;UI.tool(Play.tool);UI.plant();G.shadowDirty=3;Save.write();UI.say('Home again. Your seeds and notes are in the bag and the Book.');
@@ -238,7 +262,7 @@ const Trip={on:null,clk:[],views:new Map(),wild:[],tool:'photo',
 };
 SHEETS.trip=function(){
   const r=W.trips||{};setTimeout(()=>{const c=$('tmap');if(c)drawWorld(c.getContext('2d'),c.width,c.height,{paper:1})},0);
-  return['Travel',`<canvas id="tmap" width="960" height="470" aria-label="World map with the places you can visit"></canvas><p>Go and see the plants where they grow wild. A friend looks after the greenhouse while you are away. Every place has real rules about what may be taken, and you keep to them.</p><ul class="rows">${TRIPS.map(t=>`<li><div><b>${t.name}, ${t.place}</b><span>${t.plants.filter(x=>!x[5]).map(x=>x[4]?SP(kind(x[4])).short:SPECIES[x[0]].short).filter((v,i,a)=>a.indexOf(v)===i).join(', ')}${t.plants.some(x=>x[5])?', and something rare':''}. ${t.days} days. ${t.take?'Wild seed with a permit.':'Photographs only.'} Seed stall.${r[t.id]?' Been '+r[t.id].n+(r[t.id].n>1?' times':' time')+', found '+Trip.found(t).length+' of '+Trip.kinds(t).length+'.':' '+Trip.kinds(t).length+' kinds to find.'}</span><small>${t.law}</small></div><button data-a="trip" data-v="${t.id}">${W.sandbox?'Go':'Go, $'+t.cost}</button></li>`).join('')}</ul>`]};
+  return['Travel',`<canvas id="tmap" width="960" height="470" aria-label="World map with the places you can visit"></canvas><p>Go and see the plants where they grow wild. ${W.real?'In Real life mode no days are skipped and nobody minds the greenhouse while you are out.':'A friend looks after the greenhouse while you are away.'} Every place has real rules about what may be taken, and you keep to them.</p><ul class="rows">${TRIPS.map(t=>`<li><div><b>${t.name}, ${t.place}</b><span>${t.plants.filter(x=>!x[5]).map(x=>x[4]?SP(kind(x[4])).short:SPECIES[x[0]].short).filter((v,i,a)=>a.indexOf(v)===i).join(', ')}${t.plants.some(x=>x[5])?', and something rare':''}. ${W.real?'':t.days+' days. '}${t.take?'Wild seed with a permit.':'Photographs only.'} Seed stall.${r[t.id]?' Been '+r[t.id].n+(r[t.id].n>1?' times':' time')+', found '+Trip.found(t).length+' of '+Trip.kinds(t).length+'.':' '+Trip.kinds(t).length+' kinds to find.'}</span><small>${t.law}</small></div><button data-a="trip" data-v="${t.id}">${W.sandbox?'Go':'Go, $'+t.cost}</button></li>`).join('')}</ul>`]};
 SHEETS.tguide=function(){const t=Trip.on;if(!t||t.garden)return['Field guide','<p>Only on a trip.</p>'];const N=W.notes||[],r=(W.trips||{})[t.id]||{},sd=r.seed&&typeof r.seed==='object'?r.seed:{},H=t.hint||{};
   const ks=Trip.kinds(t),f=Trip.found(t);return['Field guide',`<p><b>${esc(t.name)}</b>, ${esc(t.place)}. You have photographed ${f.length} of the ${ks.length} kinds that grow here. Walk the trail and look off it too: rare plants grow alone, away from the rest.</p><ul class="rows">${ks.map(k=>{const e=t.plants.find(x=>(x[4]||x[0])===k),n=N.find(q=>q.trip===t.id&&q.k===k),nm=SP(kind(k)).short,rare=!!e[5],T=Trip.on&&[].concat(t.take||[]).some(x=>x.sp===e[0]&&(!x.f||x.f.includes(e[4])))&&!rare;
     return`<li>${n?`<img src="${n.img}" alt="" style="width:72px;height:54px;object-fit:cover;border-radius:6px;margin-right:10px">`:`<span style="display:inline-block;width:72px;height:54px;border-radius:6px;margin-right:10px;background:#0001;text-align:center;line-height:54px;font-size:22px;color:#0005">?</span>`}<div><b>${n||!rare?esc(nm)+(rare?' · rare':''):'Something rare'}</b><span>${n?'Photographed.':rare?esc(H[k]||'Grows alone, well away from the path.'):'Not photographed yet.'}${T?(sd[k]?' Seed collected.':' Your permit covers a little seed.'):''}</span></div></li>`}).join('')}</ul><p>Click the notice board by the car park for the rules here, and the stall next to it for seed grown in cultivation.</p>`]};

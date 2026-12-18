@@ -74,6 +74,7 @@ const Visit={
   add(p,o,k){
     const v=Views.get(p.id),ov=v&&v.org.get(o.id);if(!ov||!ov.anch||this.list.length>8)return false;
     const g=BUG.make(k),walk=k==='ant',a=Math.random()*TAU,tgt=v.toWorld(ov,ov.anch.land||ov.anch.trap);g.position.copy(tgt).add(walk?new THREE.Vector3(Math.cos(a)*6,-2,Math.sin(a)*6):new THREE.Vector3(Math.cos(a)*38,16+Math.random()*16,Math.sin(a)*24+14));
+    if(walk&&ov.anch.path){g.position.copy(v.toWorld(ov,ov.anch.path[0])).add(new THREE.Vector3(Math.cos(a)*2.4,0,Math.sin(a)*2.4))}
     G.scene.add(g);this.list.push({g,p,o,k,walk,st:'in',t:0,s:Math.random()*9,v:new THREE.Vector3(),from:g.position.clone()});return true;
   },
   /* a fly that came in on its own (Flies) and has reached its trap */
@@ -82,18 +83,20 @@ const Visit={
     for(const b of[...this.list]){
       const v=Views.get(b.p.id),ov=v&&v.org.get(b.o.id);b.t+=dt;const drop=()=>{G.scene.remove(b.g);this.list.splice(this.list.indexOf(b),1)};
       if(!ov||!ov.anch||b.t>40){drop();continue}
-      const A=ov.anch,s=SP(b.p),tg=v.toWorld(ov,A.land||A.trap);
+      if(b.ls===undefined)b.ls=.3+Math.random()*.55;const A=ov.anch,s=SP(b.p),box=s.trap==='snap'&&A.hit,tg=box&&!b.over?b.walk?v.toWorld(ov,A.path[Math.min(b.pi||0,A.path.length-1)]):Traps.above(v,ov):s.trap==='sticky'&&A.on?v.toWorld(ov,A.on(b.ls,.02)):s.trap==='pit'&&!b.over&&!b.walk?(()=>{const l=v.toWorld(ov,A.land),c=v.toWorld(ov,A.trap),d=l.clone().sub(c),late=b.t>7;return l.add(d.setY(0).setLength(late?.2:Math.max(1.2,(A.H||6)*.12))).add(new THREE.Vector3(0,late?4:1.2,0))})():v.toWorld(ov,A.land||A.trap);
       if(b.st==='in'){
-        const d=tg.clone().sub(b.g.position),L=d.length();
-        if(b.walk){b.g.position.addScaledVector(d.normalize(),Math.min(L,dt*3));if(L>.1)this.face(b.g,d,dt*8);BUG.pose(b.g,'walk',T);if(L<.1){b.st='on';b.t2=0}}
-        else{const sp=clamp(L*1.5,4,34);d.normalize().multiplyScalar(sp);const w=Math.min(1,L/14);d.x+=Math.sin(T*3.1+b.s)*16*w+Math.sin(T*7.7+b.s)*7*w;d.y+=Math.cos(T*2.7+b.s*2)*10*w;d.z+=Math.sin(T*3.9+b.s*3)*14*w;b.v.lerp(d,1-Math.exp(-dt*5));b.g.position.addScaledVector(b.v,dt);this.face(b.g,b.v,dt*9);BUG.pose(b.g,'fly',T);if(L<.35){b.st='on';b.t2=0;b.g.position.copy(tg)}}
+        const d=tg.clone().sub(b.g.position),L=d.length(),was=b.g.position.clone();
+        if(b.walk&&s.trap==='pit'&&A.tube){BUG.pose(b.g,'walk',T);if(Pits.walk(b,v,ov,dt)){b.st='on';b.t2=0}}
+        else if(b.walk){b.g.position.addScaledVector(d.normalize(),Math.min(L,dt*3));if(L>.1)this.face(b.g,d,dt*8);BUG.pose(b.g,'walk',T);if(L<.1){if(box&&(b.pi=(b.pi||0)+1)<A.path.length)continue;b.st='on';b.t2=0}}
+        else{const sp=clamp(L*1.5,4,34);d.normalize().multiplyScalar(sp);const w=Math.min(1,L/14);d.x+=Math.sin(T*3.1+b.s)*16*w+Math.sin(T*7.7+b.s)*7*w;d.y+=Math.cos(T*2.7+b.s*2)*10*w;d.z+=Math.sin(T*3.9+b.s*3)*14*w;b.v.lerp(d,1-Math.exp(-dt*5));b.g.position.addScaledVector(b.v,dt);this.face(b.g,b.v,dt*9);BUG.pose(b.g,'fly',T);if(box){if(Traps.fly(b.g,b.k,was))b.v.multiplyScalar(.6);Traps.detour(b,v,ov,L,dt);if(b.out>0);else if(!b.over){if(L<1.2)b.over=1}else if(L<.5+PREY[b.k].len*.5){b.st='on';b.t2=0}}else if(s.trap==='pit'&&A.tube&&(!(b.over&&b.t>7)&&Traps.fly(b.g,b.k,was,b.over?ov:null)&&(b.v.multiplyScalar(.6),b.v.y+=dt*30),!b.over)){if(L<1)b.over=1}else if(L<.35){b.st='on';b.t2=0;b.g.position.copy(tg)}}
       }else if(b.st==='on'){
-        b.t2+=dt;const wait=s.trap==='snap'?1.7:s.trap==='sticky'?.15:2.1,k=clamp(b.t2/wait),to=s.trap==='snap'?v.toWorld(ov,A.pt(.5,.35+.25*Math.sin(b.s),1)):v.toWorld(ov,A.trap);
-        const p=tg.clone().lerp(to,s.trap==='pit'?smooth(.55,1,k):k*.9);if(s.trap==='pit')p.add(new THREE.Vector3(Math.sin(b.t2*3)*.25,0,Math.cos(b.t2*2.3)*.25));this.face(b.g,p.clone().sub(b.g.position),dt*7);b.g.position.copy(p);BUG.pose(b.g,'walk',T);
+        b.t2+=dt;const wait=s.trap==='snap'?1.7:s.trap==='sticky'?.15:2.1,k=clamp(b.t2/wait);
+        if(box){Traps.stand(b,ov,b.walk?lerp(.06,.36+.2*Math.sin(b.s),k):lerp(.95,.38+.2*Math.sin(b.s),k),dt);BUG.pose(b.g,'walk',T)}else{const to=s.trap==='sticky'?tg:v.toWorld(ov,A.trap);
+        const p=tg.clone().lerp(to,s.trap==='pit'?smooth(.55,1,k):k*.9);if(s.trap==='pit')p.add(new THREE.Vector3(0,Math.sin(PI*smooth(.55,1,k))*PREY[b.k].len*.45,0)).add(new THREE.Vector3(Math.sin(b.t2*3)*.12*(1-k),0,Math.cos(b.t2*2.3)*.12*(1-k)));if(s.trap==='pit'){const f=p.clone().sub(b.g.position);if(k<.55)f.copy(v.toWorld(ov,A.trap)).sub(p);Pits.stance(b.g,f,new THREE.Vector3(0,1,0),dt*7)}else this.face(b.g,p.clone().sub(b.g.position),dt*7);b.g.position.copy(p);BUG.pose(b.g,'walk',T)}
         if(k>=1){if(s.trap==='snap'&&!b.one){b.one=1;b.t2=wait*.55;if(Ev.hair)Ev.hair(b.p,b.o);continue}b.st='caught';b.t3=0}
-      }else{b.t3+=dt;if(s.trap==='pit'){b.g.position.y-=dt*14;b.g.rotation.x+=dt*9;b.g.scale.multiplyScalar(Math.exp(-dt*7));if(b.t3>.28){this.got(b);Snd.plop();drop()}}else{this.got(b);drop()}}
+      }else{b.t3+=dt;if(s.trap==='pit'){const e=clamp(b.t3/.5);Pits.slide(b.g,b.k,v,ov,e*e,b.t3*6);if(e>=1){this.got(b);Snd.plop();drop()}}else{this.got(b);drop()}}
     }
   },
-  got(b){if(openTrap(b.p,b.o)&&catchPrey(b.p,b.o,b.k,true)==='ok')Flies.caught(b,b.o.prey[b.o.prey.length-1])},
+  got(b){if(openTrap(b.p,b.o)&&catchPrey(b.p,b.o,b.k,true)==='ok'){const q=b.o.prey[b.o.prey.length-1];if(SP(b.p).trap==='sticky'){q.s=b.ls;q.q=0;q.a=-b.g.rotation.y}Traps.keep(b,q);Flies.caught(b,q)}},
   face(g,d,k){if(d.lengthSq()<1e-6)return;const a=Math.atan2(-d.z,d.x);let e=a-g.rotation.y;e=Math.atan2(Math.sin(e),Math.cos(e));g.rotation.y+=e*Math.min(1,k)}
 };

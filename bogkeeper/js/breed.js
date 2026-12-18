@@ -9,12 +9,15 @@ ping:{tube:'ping',petal:'ptPing',low:'ptPingL'},
 flava:{tube:'flvTube',lid:'flvLid',petal:'ptYel',sepal:'sepYel'},leucophylla:{tube:'leuTube',lid:'leuLid',petal:'ptMar',sepal:'sepMar'},purpurea:{tube:'purTube',lid:'purLid',petal:'ptMar',sepal:'sepMar'},
 darlingtonia:{tube:'darl',lid:'darlT',petal:'ptDarl'},
 cephalotus:{tube:'cepOut',lid:'cepLid',teeth:'cepClaw',leaf:'cepLeaf'},
-heliamphora:{tube:'helOut',lid:'helSpoon',petal:'ptHel'},utricularia:{leaf:'utri',petal:'ptUtr'}};
+heliamphora:{tube:'helOut',lid:'helSpoon',petal:'ptHel'},utricularia:{leaf:'utri',petal:'ptUtr'},
+aldrovanda:{tube:'aldTrap',ten:'aldStem'},genlisea:{leaf:'genLeaf',petal:'ptGen'},triantha:{tube:'triStem',leaf:'triLeaf',petal:'ptTri'},
+byblis:{tube:'bybLeaf',ten:'bybStem',petal:'ptByb'},drosophyllum:{tube:'droLeaf',petal:'ptDrp'},roridula:{tube:'rorLeaf',petal:'ptRor'}};
 const GDEF={
 ventrata:{h:1,rb:.178,waist:.60,flare:1.40,tf:.845,per:1,flute:0,lid:1,lidw:1,wing:0,lw:1,ll:1,tub:0},
-dionaea:{trap:1,pet:1,wid:1,lobe:1,bow:0,view:1},ping:{lw:1,s:1,low:0},heliamphora:{h:1,waist:.17,spoon:1,pil:0,view:1},utricularia:{uw:1,ue:1},cephalotus:{view:1}};
-const TEETH={tn:19,tl:.30,tw:.020,tj:0,tin:1},EITHER={flute:1,wing:1,low:1,pil:1};
-const GROUP={flava:'sar',leucophylla:'sar',purpurea:'sar'},grp=s=>GROUP[s]||s;
+dionaea:{trap:1,pet:1,wid:1,lobe:1,bow:0,view:1},ping:{lw:1,s:1,low:0},heliamphora:{h:1,waist:.17,spoon:1,pil:0,view:1},utricularia:{uw:1,ue:1},cephalotus:{view:1},
+aldrovanda:{len:1,k:1},genlisea:{ll:1,lw:1,rl:1,sh:1,fs:1},triantha:{h:1,gd:1},byblis:{ll:1,lt:1,fs:1,gd:1},roridula:{ll:1,lw:1,teeth:0}};
+const TEETH={tn:19,tl:.30,tw:.020,tj:0,tin:1},EITHER={flute:1,wing:1,low:1,pil:1,teeth:1};
+const GROUP={flava:'sar',leucophylla:'sar',purpurea:'sar',capensis:'dros',spatulata:'dros'},grp=s=>GROUP[s]||s;
 const AFREE={justina:2,purgreen:2,othello:2};
 /* named hybrids: you only ever get these by crossing the two right plants yourself. Keys are the true species of the parents. */
 const GREX={
@@ -38,8 +41,15 @@ const GREX={
  'leucophylla+rubra':{sci:'Sarracenia × readii',n:'Read’s pitcher plant',d:'White trumpet × Sweet pitcher plant. Slim, with a pink-washed white top.'},
  'oreophila+purpurea':{sci:'Sarracenia oreophila × purpurea',n:'Mountain purple',d:'Green pitcher plant × Purple pitcher plant. Squat, wide-mouthed, green veined purple.'},
  'gigantea+ping':{sci:'Pinguicula gigantea × moranensis',n:'Giant moranensis',d:'Gigantea × Butterwort. Big leaves, pink-violet flowers.'},
- 'agnata+moctezumae':{sci:'Pinguicula ‘Aphrodite’',n:'Aphrodite',d:'Agnata × Moctezumae. Long leaves and big pink flowers.'}};
-const TSP={alata:'nalata',ventricosa:'ventricosa',ventred:'ventricosa',porcelain:'ventricosa'},GENUS={ventrata:'Nepenthes',flava:'Sarracenia',leucophylla:'Sarracenia',purpurea:'Sarracenia',ping:'Pinguicula',spatulata:'Drosera',capensis:'Drosera'};
+ 'agnata+moctezumae':{sci:'Pinguicula ‘Aphrodite’',n:'Aphrodite',d:'Agnata × Moctezumae. Long leaves and big pink flowers.'},
+ /* sundews. Most of these are sterile, as they are in the wild (st:1): multiply them from leaf cuttings */
+ 'filiformis+intermedia':{st:1,sci:'Drosera × hybrida',n:'Pine barrens sundew',d:'Thread-leaved sundew × Spoon-leaf sundew. An unlikely pair that met in the bogs of New Jersey. Sterile.'},
+ 'intermedia+rotundifolia':{st:1,sci:'Drosera × beleziana',n:'Beleziana',d:'Spoon-leaf sundew × Round-leaved sundew. Wide paddles on long stalks. Sterile.'},
+ 'anglica+rotundifolia':{st:1,sci:'Drosera × obovata',n:'Obovata',d:'English sundew × Round-leaved sundew. Turns up in the wild where both parents grow. Sterile.'},
+ 'rotundifolia+spatulata':{st:1,sci:'Drosera rotundifolia × spatulata',n:'Tokai’s parents',d:'Round-leaved sundew × Spoon-leaved sundew. Long ago this cross doubled its chromosomes and became the Tokai sundew. Yours hasn’t, so it is sterile.'},
+ 'anglica+spatulata':{sci:'Drosera × nagamotoi',n:'Nagamotoi',d:'English sundew × Spoon-leaved sundew. Vigorous, and made mostly by growers.'},
+ 'byblis+filifolia':{sci:'Byblis filifolia × liniflora',n:'Big rainbow plant',d:'Rainbow plant × Filifolia. Reported by growers in Germany in 2011.'}};
+const TSP={alata:'nalata',ventricosa:'ventricosa',ventred:'ventricosa',porcelain:'ventricosa'},GENUS={ventrata:'Nepenthes',flava:'Sarracenia',leucophylla:'Sarracenia',purpurea:'Sarracenia',ping:'Pinguicula',spatulata:'Drosera',capensis:'Drosera',aldrovanda:'Aldrovanda',genlisea:'Genlisea',triantha:'Triantha',byblis:'Byblis',drosophyllum:'Drosophyllum',roridula:'Roridula'};
 const tspOf=k=>TSP[k]||(FORMS[k]&&FORMS[k].tsp)||(FORMS[k]?FORMS[k].sp:k);
 const grexOf=(a,b)=>{const x=tspOf(a),y=tspOf(b);return x!==y&&GREX[[x,y].sort().join('+')]?[x,y].sort().join('+'):null};
 function grexFound(k){W.grex=W.grex||{};if(W.grex[k])return;W.grex[k]=W.t;goal('grex');say(null,'A new named hybrid: '+GREX[k].sci+'. You can only get it by crossing those two plants. See Shop, Hybrid book.','good')}
@@ -104,7 +114,7 @@ function cross(a,b,T){   // T: a planned cross, each trait placed between mother
   r.o.years=+(lerp(s.years,u.years,t)*.72).toFixed(2);r.price=Math.round(lerp(s.price,u.price,t)*1.35+6);r.hard=Math.max(1,Math.floor(lerp(s.hard,u.hard,t)));
   if(!T&&Math.random()<.11){const z=pick(SPORT);if(!(r.af===2&&z===SPORT[0])){r.star=z[0];z[1](r);r.price=Math.round(r.price*1.7)}}
   const sa=A.s.short,sb=B.s.short,gx=grexOf(a,b),ta=tspOf(a);r.sci=(gx?GREX[gx].sci:ta!==tspOf(b)?(GENUS[sp]||SPECIES[sp].sci.split(' ')[0])+' hybrid':FORMS[a]&&FORMS[a].tsp?FORMS[a].sci:ta==='ventricosa'?'Nepenthes ventricosa':ta==='nalata'?'Nepenthes alata':SPECIES[sp].sci.replace(/ (var\.|subsp\.).*/,''))+', '+(a===b?sa+' selfed':sa+' × '+sb);if(gx){r.grex=gx;r.price=Math.round(r.price*1.4)}
-  r.look=traits(r,A,B);r.short=T?'Design':'Seedling';if(T)r.plan=1;delete r.t;return r;
+  if(s.dorm!==undefined&&u.dorm!==undefined)r.o.dorm=s.dorm===u.dorm?s.dorm:null;if(gx&&GREX[gx].st)r.o.flower={...s.flower,self:'none'};r.look=traits(r,A,B);r.short=T?'Design':'Seedling';if(T)r.plan=1;delete r.t;return r;
 }
 function traits(r,A,B){
   const n=P=>P.f?P.s.short:'the '+P.s.short,L=[],like=(t,what)=>{if(A.id===B.id)return;if(t<.27)L.push(what+' after '+n(A));else if(t>.73)L.push(what+' after '+n(B))};
@@ -126,4 +136,4 @@ const kindOf=p=>p.f||p.sp;
 const NAME1=['Copper','Midnight','Velvet','Thunder','Honey','Ember','Glass','Crimson','Savanna','Moss','Lantern','Paper','Storm','Coral','Plum','Tiger','Foxfire','Marsh','Rust','Opal','Cinder','Wild','Sunday','Quiet'],
 NAME2={pit:['Kettle','Goblet','Trumpet','Flask','Lantern','Chalice','Jug','Bell','Vase','Well'],snap:['Jaw','Grin','Bite','Clam','Fang','Lash','Snare','Wink'],sticky:['Dew','Spark','Glaze','Comb','Lure','Star','Ribbon'],suction:['Rabbit','Moth','Cloud','Veil']};
 const suggest=sp=>pick(NAME1)+' '+pick(NAME2[SPECIES[sp].trap]);
-const COMMON={ventrata:'a tropical pitcher plant',dionaea:'a flytrap',capensis:'a Cape sundew',spatulata:'a spoon-leaved sundew',ping:'a butterwort',flava:'a trumpet pitcher',leucophylla:'a trumpet pitcher',purpurea:'a trumpet pitcher',darlingtonia:'a cobra lily',cephalotus:'an Albany pitcher',heliamphora:'a sun pitcher',utricularia:'a bladderwort'};
+const COMMON={ventrata:'a tropical pitcher plant',dionaea:'a flytrap',capensis:'a sundew',spatulata:'a sundew',ping:'a butterwort',flava:'a trumpet pitcher',leucophylla:'a trumpet pitcher',purpurea:'a trumpet pitcher',darlingtonia:'a cobra lily',cephalotus:'an Albany pitcher',heliamphora:'a sun pitcher',utricularia:'a bladderwort',aldrovanda:'a waterwheel plant',genlisea:'a corkscrew plant',triantha:'a false asphodel',byblis:'a rainbow plant',drosophyllum:'a dewy pine',roridula:'a bug bush'};

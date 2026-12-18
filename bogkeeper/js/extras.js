@@ -13,11 +13,11 @@ for(const k of['goldvent','garnet']){const f=FORMS[k],b=SPECIES[f.sp];f.id=k;f.s
 AFREE.goldvent=2;
 GOALS.push(['grex','A name of its own','Make a named hybrid by crossing two plants',30]);
 
-const MONTH=2592000;
+const MONTH=2592000,SPEED0=SPEEDS.slice();
 const Specials={
   perk(k){return!!(W.perks&&W.perks[k])},
   /* the month-a-second speed only exists once bought */
-  speeds(){const has=SPEEDS.some(s=>s[0]===MONTH),want=this.perk('month');if(want&&!has)SPEEDS.push([MONTH,'1 month/s']);else if(!want&&has){SPEEDS.splice(SPEEDS.findIndex(s=>s[0]===MONTH),1);if(W.speed===MONTH)W.speed=604800}},
+  speeds(){if(this.real!==!!W.real){this.real=!!W.real;document.body.classList.toggle('real',this.real);SPEEDS.length=0;SPEEDS.push(...(W.real?SPEED0.slice(0,2):SPEED0));if(W.real&&W.speed>60)W.speed=60;UI.clock(true)}if(W.real)return;const has=SPEEDS.some(s=>s[0]===MONTH),want=this.perk('month');if(want&&!has)SPEEDS.push([MONTH,'1 month/s']);else if(!want&&has){SPEEDS.splice(SPEEDS.findIndex(s=>s[0]===MONTH),1);if(W.speed===MONTH)W.speed=604800}},
   buyPerk(k){const c={month:40}[k];if(this.perk(k))return;if(W.money<c)return UI.say('You need $'+c+'.');W.money-=c;(W.perks=W.perks||{})[k]=W.t;this.speeds();Snd.coin();UI.cash();UI.say('Time can now run at a month a second. Click the speed button until it shows “1 month/s”.');UI.sheet('specials')},
   farmPrice(){return Math.round(FARM.filter(f=>!(W.exp||{})[f.id]).reduce((a,f)=>a+f.price,0)*.48/50)*50},
   buyFarm(){const c=this.farmPrice();if(!c)return;if(W.money<c)return UI.say('You need $'+c+'.');W.money-=c;W.exp=W.exp||{};for(const f of FARM)if(!W.exp[f.id]){W.exp[f.id]=W.t;goal('farm'+FARM.indexOf(f))}Farm.sync();Snd.good();G.shadowDirty=3;UI.cash();Save.write();UI.sheet(null);UI.say('The whole farm is built: bog garden, highland house and both tunnels. Walk out of the east door to see it.')}};
@@ -26,7 +26,7 @@ const Specials={
 const bigPrice=k=>Math.round(SP(kind(k)).price*2.5);
 SHEETS.specials=function(){const fp=Specials.farmPrice();
   return['Specials',`<p>Shortcuts and rare things. Any plant in the shop can also be bought full grown: press “Full grown” on its card.</p><ul class="rows sup">`+
-  `<li><div><b>A month a second</b><span>Adds a faster time setting: a whole month passes every second. Seasons fly by.</span></div>${Specials.perk('month')?'<span class="have">Yours</span>':'<button data-a="buyperk" data-v="month">$40</button>'}</li>`+
+  (W.real?'':`<li><div><b>A month a second</b><span>Adds a faster time setting: a whole month passes every second. Seasons fly by.</span></div>${Specials.perk('month')?'<span class="have">Yours</span>':'<button data-a="buyperk" data-v="month">$40</button>'}</li>`)+
   `<li><div><b>The whole farm at once</b><span>Every building on the farm, put up in one go, for about half what they cost one by one.</span></div>${fp?`<button data-a="buyfarm">$${fp}</button>`:'<span class="have">All built</span>'}</li>`+
   ['goldvent','garnet'].map(k=>{const s=SP(kind(k));return`<li><img class="thumb" src="img/${k}.jpg" alt="" width="96" height="72"><div><b>${s.short}</b><span>${s.look} Full grown.</span></div><button data-a="buybig" data-v="${k}">$${bigPrice(k)}</button></li>`}).join('')+`</ul>`]};
 

@@ -39,7 +39,7 @@ const Ev={list:[],on(f){this.list.push(f)},fire(k,d){for(const f of this.list)f(
 function newWorld(sandbox,seeds,o){
   const y=new Date().getFullYear();
   W={v:1,t:0,y0:y,d0:109.395,seed:Math.random()*1e6|0,id:1,money:sandbox?9999:60,sandbox:!!sandbox,plants:[],seeds:[],log:[],goals:{},stats:{caught:0,fed:0,pitchers:0,died:0,sold:0},
-    set:{warm:{min:18,rh:65,shade:.45},cold:{min:-3,shade:0},cabinet:{day:21,night:12,rh:82,ppfd:380,hours:13,fan:1}},known:{}};W.clim=o&&CLIM[o.clim]?o.clim:'carolina';if(Ev.fix)Ev.fix();const K=o&&o.kind&&(SPECIES[o.kind]||FORMS[o.kind])?o.kind:null;
+    set:{warm:{min:18,rh:65,shade:.45},cold:{min:-3,shade:0},cabinet:{day:21,night:12,rh:82,ppfd:380,hours:13,fan:1}},known:{}};W.clim=o&&CLIM[o.clim]?o.clim:'carolina';if(Ev.fix)Ev.fix();if(o&&o.real){W.real=1;W.money=REAL_CASH;W.speed=1;W.stock={dist:0,butt:0,soil:{},pots:{}};say(null,'You start with an empty greenhouse and $'+REAL_CASH+'. Everything else is up to you.');return W}const K=o&&o.kind&&(SPECIES[o.kind]||FORMS[o.kind])?o.kind:null;
   if(K){if(seeds){W.seedStart=1;W.money=75;starterSeed(K)}else starterPlant(K)}
   else if(seeds){W.seedStart=1;W.money=75;for(const[sp,n,x,spot]of[['ventrata',20,{m:'alata',d:'ventricosa'},'w10'],['dionaea',15,null,'w11'],['capensis',30,null,'w12']]){addSeed(sp,n,undefined,x||undefined);const q=W.seeds[W.seeds.length-1],p=sow(q,spot);if(sp==='ventrata'){p.soil='sphag'}}W.log.length=0;for(const k of['snap','pit','lapse'])(W.tut=W.tut||{})[k]=1}
   else{const v=addPlant('ventrata','h0',.66,{soil:'nep',pot:'b20',leaves:9});v.male=true;
@@ -53,7 +53,7 @@ function newWorld(sandbox,seeds,o){
 /* the one plant you start with. Nepenthes go straight up in a hanging basket */
 function starterPlant(K){const{sp,f}=kind(K),s=SP({sp,f}),hook=s.place==='hook',z=['heliamphora','cephalotus','darlingtonia'].includes(sp)?'cabinet':s.dorm==='cold'?'cold':'warm',
   spot=hook?'h0':{cabinet:'k0',cold:'c12',warm:'w11'}[z],soil=sp==='ventrata'?'nep':Object.entries(s.soil).sort((a,b)=>b[1]-a[1])[0][0],g=GEO({f}).pot,
-  p=addPlant(sp,spot,sp==='ventrata'?.66:.7,{f,soil,pot:hook?'b20':g||((sp==='flava'||sp==='leucophylla')?'p17':sp==='purpurea'||sp==='darlingtonia'?'p12':'p9'),leaves:Math.round(Math.min(s.max,9)*.8)});p.male=sp==='ventrata'&&!f?true:Math.random()<.5;return p}
+  p=addPlant(sp,spot,sp==='ventrata'?.4:.36,{f,soil,pot:hook?'b20':g||s.pot||((sp==='flava'||sp==='leucophylla')?'p17':sp==='purpurea'||sp==='darlingtonia'?'p12':'p9'),leaves:Math.round(Math.min(s.max,9)*.65)});p.male=sp==='ventrata'&&!f?true:Math.random()<.5;return p}
 /* or a pot of its seed, already chilled if it needs cold first */
 function starterSeed(K){const{sp,f}=kind(K),s=SP({sp,f}),x=sp==='ventrata'&&!f?{m:'alata',d:'ventricosa'}:undefined;addSeed(sp,20,x?undefined:f,x);const q=W.seeds[W.seeds.length-1];q.cold=Math.max(q.cold||0,s.strat||0);
   const p=sow(q,sp==='ventrata'?'w10':'w11');if(sp==='ventrata')p.soil='sphag';W.log.length=0;W.tut=W.tut||{};for(const k of['snap','pit','lapse'])W.tut[k]=1;return p}
@@ -87,13 +87,13 @@ function zoneEnv(z,w=weather(),h=hourOf()){
 
 /* ---------- plants ---------- */
 function potOf(p){return POTS[p.pot]}
-const capML=p=>PI*potOf(p).r**2*potOf(p).h*.82*SOILS[p.soil].hold;
-const trayMax=p=>SPOT[p.spot]&&SPOT[p.spot].hook?0:PI*(potOf(p).r*1.35)**2*3.0*.55;          // ml a saucer holds around the pot
+const capML=p=>PI*potOf(p).r**2*potOf(p).h*.82*(potOf(p).aq?1.05:SOILS[p.soil].hold);
+const trayMax=p=>SPOT[p.spot]&&SPOT[p.spot].hook||POTS[p.pot].aq?0:PI*(potOf(p).r*1.35)**2*3.0*.55;          // ml a saucer holds around the pot
 const trayMM=p=>p.tray/Math.max(1,PI*(potOf(p).r*1.35)**2*.55)*10;
 const ppm=p=>p.salt/Math.max(.02,p.wet*capML(p)/1000);
 function addPlant(sp,spot,size,o={}){
-  const s=SP({sp,f:o.f}),p={id:W.id++,sp,f:o.f||undefined,spot,name:'',born:W.t-(size>.15?s.years*365*size:0),size,crowns:1,soil:o.soil||'peat',pot:o.pot||(s.place==='hook'?'b20':'p9'),soilAge:30,wet:.86,tray:0,salt:0,h:.92,n:.45,e:.7,dli:s.light[1]*.9,T7:20,Tn:14,rh7:65,root:20,dorm:0,chill:0,sinceChill:60,st:{},pest:0,mould:0,mist:0,shock:0,acc:.4,fl:0,flYear:-1,organs:[],az:Math.random()*6,stage:'plant',vig:1,stemH:0,stems:1,dry:0,hist:[]};
-  p.salt=SOILS[p.soil].tds*capML(p)*p.wet/1000;if(s.moist[3]>1&&!(SPOT[spot]||{}).hook)p.tray=trayMax(p)*.55;else p.wet=.66;
+  const s=SP({sp,f:o.f}),p={id:W.id++,sp,f:o.f||undefined,spot,name:'',born:W.t-(size>.15?s.years*365*size:0),size,crowns:1,soil:o.soil||'peat',pot:o.pot||s.pot||(s.place==='hook'?'b20':'p9'),soilAge:30,wet:.86,tray:0,salt:0,h:.92,n:.45,e:.7,dli:s.light[1]*.9,T7:20,Tn:14,rh7:65,root:20,dorm:0,chill:0,sinceChill:60,st:{},pest:0,mould:0,mist:0,shock:0,acc:.4,fl:0,flYear:-1,organs:[],az:Math.random()*6,stage:'plant',vig:1,stemH:0,stems:1,dry:0,hist:[]};
+  p.salt=SOILS[p.soil].tds*capML(p)*p.wet/1000;if(s.moist[3]>1&&!(SPOT[spot]||{}).hook)p.tray=trayMax(p)*.55;else p.wet=.66;if(s.aq)p.wet=.96;if(s.bugs&&size>.15)p.bugs=1;
   if(s.dorm==='cold'){p.chill=0;p.sinceChill=45}
   const same=W.plants.filter(q=>q.sp===sp&&(q.f||'')===(p.f||''));if(same.length)p.num=1+Math.max(1,...same.map(q=>q.num||1));
   W.plants.push(p);
@@ -113,18 +113,19 @@ function newOrgan(p,k){
 function flowerStalk(p,g=.02,fl=0){const o=newOrgan(p,'scape');if(p.sp!=='utricularia')o.az=PI/2+(Math.random()-.5)*1.1;o.g=g;o.fl=fl;o.fade=0;o.pod=0;o.pol=SP(p).flower.self==='auto';o.p=1.5;o.life=1e9;o.S=clamp(p.size,.3,1.15)*SP(p).S/(p.sp==='utricularia'?.62:1)*(.9+Math.random()*.2);if(p.sp==='utricularia'){const r=potOf(p).r*.75*Math.sqrt(Math.random())*clamp(p.size*1.2),a=Math.random()*TAU;o.ox=Math.cos(a)*r;o.oz=Math.sin(a)*r}return o}
 function say(p,m,kind='note'){W.log.unshift({t:W.t,id:p?p.id:0,m,kind});if(W.log.length>160)W.log.length=160;Ev.fire('log',{p,m,kind})}
 const pname=p=>p.name||SP(p).short+(p.num?' '+p.num:'')+(p.stage==='cut'?' cutting':p.stage==='seed'?' seeds':'');
-function goal(k){if(!W.goals[k]){W.goals[k]=W.t+.001;const g=GOALS.find(x=>x[0]===k);if(g){W.money+=g[3];say(null,'Goal reached: '+g[1]+'. +$'+g[3],'good');Ev.fire('goal',g)}}}
+const payX=()=>W&&W.real?REAL_PAY:1;                     // Real life mode pays double
+function goal(k){if(!W.goals[k]){W.goals[k]=W.t+.001;const g=GOALS.find(x=>x[0]===k);if(g){const a=g[3]*payX();W.money+=a;say(null,'Goal reached: '+g[1]+'. +$'+a,'good');Ev.fire('goal',g)}}}
 const GOALS=[
 ['water','Give a plant the right water','Rain or distilled water on any plant',5],['catch','First catch','A plant of yours traps an insect',8],['pitcher','A new Ventrata pitcher','Grow a pitcher from leaf tip to open lid',15],
 ['digest','Dinner is done','A trap finishes digesting its prey',10],['red','Sun-kissed','Grow a Ventrata pitcher with a fully red rim',12],['flower','In bloom','Any plant opens a flower',12],['pollen','Busy as a bee','Pollinate a flower by hand',12],
 ['seed','Seed keeper','Harvest ripe seed',12],['sprout','From nothing','Germinate a seedling',18],['cutting','Two from one','Root a cutting',18],['divide','Split the clump','Divide a plant while repotting',15],['winter','Through the winter','Bring a cold-resting plant back to growth in spring',30],
-['cobra','Cold feet','Keep a cobra lily healthy through July',30],['vine','Climber','Grow a Ventrata vine over 30 cm tall',25],['six','Half a dozen','Own six different species',20],['net','Good with a net','Catch five insects yourself',8],['cross','Matchmaker','Cross two different plants',20],['hybrid','Plant breeder','Raise and name your own hybrid',40],['letters','Good neighbour','Answer five letters',30],['ribbon','Best in show','Win a blue ribbon',40],['ten','Ten kinds','Grow ten different kinds over time',40],['more','Twenty-five kinds','Grow 25 different kinds over time',120],['every','The whole shelf','Grow all 45 kinds',400],['forms','Variety show','Own five named forms at once',40],['all','Complete collection','Own all twelve species at once',100]];
+['cobra','Cold feet','Keep a cobra lily healthy through July',30],['vine','Climber','Grow a Ventrata vine over 30 cm tall',25],['six','Half a dozen','Own six different species',20],['net','Good with a net','Catch five insects yourself',8],['cross','Matchmaker','Cross two different plants',20],['hybrid','Plant breeder','Raise and name your own hybrid',40],['letters','Good neighbour','Answer five letters',30],['ribbon','Best in show','Win a blue ribbon',40],['ten','Ten kinds','Grow ten different kinds over time',40],['more','Twenty-five kinds','Grow 25 different kinds over time',120],['every','The whole shelf','Grow every kind the shop sells',400],['forms','Variety show','Own five named forms at once',40],['all','Complete collection','Own all twelve species at once',100]];
 
 /* ---------- one step of time ---------- */
 function stepWorld(dt){
-  const help=Ev.helper||(W.speed>=86400&&W.set.help!==false);
+  const help=!W.real&&(Ev.helper||(W.speed>=86400&&W.set.help!==false));
   const n=Math.max(1,Math.ceil(dt/(1/36)));const h=dt/n;
-  for(let i=0;i<n;i++){W.t+=h;const w=weather(),hr=hourOf();if(w.rain>.02&&W.stock)W.stock.butt=Math.min(BUTT,W.stock.butt+w.rain*h*160);const E={cold:zoneEnv('cold',w,hr),warm:zoneEnv('warm',w,hr),cabinet:zoneEnv('cabinet',w,hr),out:zoneEnv('out',w,hr)};for(const p of W.plants)if(p.spot!=='gone'){const sz=(SPOT[p.spot]||{}).z||'warm';if(sz==='out'&&w.rain>.05)p.wet=Math.min(1.02,p.wet+w.rain*h*2.6);stepPlant(p,h,gearEnv(p,E[sz],hr),w);if(W.set.auto||help)autoWater(p);if(help&&p.stage==='plant'){if(p.pest>.14){p.pest=0;p.seenPest=0}if(p.organs.length>8)for(let k=p.organs.length-1;k>=0;k--){const o=p.organs[k];if(o.dead>=1&&o.k!=='scape'){p.organs.splice(k,1);break}}}}for(const s of W.seeds)if(s.fridge)s.cold=(s.cold||0)+h}
+  for(let i=0;i<n;i++){W.t+=h;const w=weather(),hr=hourOf();if(w.rain>.02&&W.stock)W.stock.butt=Math.min(BUTT,W.stock.butt+w.rain*h*160);const E={cold:zoneEnv('cold',w,hr),warm:zoneEnv('warm',w,hr),cabinet:zoneEnv('cabinet',w,hr),out:zoneEnv('out',w,hr)};for(const p of W.plants)if(p.spot!=='gone'){const sz=(SPOT[p.spot]||{}).z||'warm';if(sz==='out'&&w.rain>.05)p.wet=Math.min(1.02,p.wet+w.rain*h*2.6);stepPlant(p,h,gearEnv(p,E[sz],hr),w);if(W.set.auto&&!W.real||help)autoWater(p);if(help&&p.stage==='plant'){if(p.pest>.14){p.pest=0;p.seenPest=0}if(p.organs.length>8)for(let k=p.organs.length-1;k>=0;k--){const o=p.organs[k];if(o.dead>=1&&o.k!=='scape'){p.organs.splice(k,1);break}}}}for(const s of W.seeds)if(s.fridge)s.cold=(s.cold||0)+h}
   W.plants=W.plants.filter(p=>p.spot!=='gone');
   if(Math.floor(W.t)!==W.lastDay){W.lastDay=Math.floor(W.t);daily();if(Ev.daily)Ev.daily()}
 }
@@ -132,6 +133,7 @@ function daily(){
   const sp=new Set(W.plants.filter(p=>p.stage==='plant'&&p.h>0).map(p=>p.sp));if(sp.size>=6)goal('six');if(sp.size>=12)goal('all');if(new Set(W.plants.filter(p=>p.f&&p.stage==='plant'&&p.h>0).map(p=>p.f)).size>=5)goal('forms');
   for(const p of W.plants){
     if(p.h<=0)continue;
+    if(SP(p).bugs&&!p.bugs&&p.stage==='plant'&&Math.random()<.04&&W.plants.some(q=>q!==p&&q.bugs&&SPOT[q.spot]&&SPOT[p.spot]&&SPOT[q.spot].z===SPOT[p.spot].z)){p.bugs=1;say(p,'Assassin bugs have walked over to '+pname(p)+' from a neighbour. Now it can feed again.','good')}
     if(p.sp==='darlingtonia'&&dateOf().m===7&&p.h>.6&&W.t>40)goal('cobra');if(p.sp==='ventrata'&&!p.f&&p.stemH>30)goal('vine');
     p.hist.push([+W.t.toFixed(1),+p.h.toFixed(2),+p.wet.toFixed(2),Math.round(ppm(p))]);if(p.hist.length>120)p.hist.shift();
     // pests arrive on the wind, mostly in spring
@@ -150,7 +152,7 @@ function stepPlant(p,dt,E,w){
   if(so.feed)p.salt+=so.feed*cap/1000*dt*8;
   p.mist=Math.max(0,p.mist-dt*14);if(p.wash)p.wash=Math.max(0,p.wash-dt*.6);p.soilAge+=dt;const rot=p.tray>0&&p.wet>.9;
   ema('T7',E.T,5);ema('rh7',E.rh+p.mist*18,2.2);ema('dli',E.ppfd*.0864,3.2);ema('root',E.T+(w?0:0),.16);
-  if(p.stage==='dead')return;
+  if(p.stage==='dead'){wither(p,dt);return}
   if(p.stage==='seed')return stepSeed(p,dt,s,E);
   if(p.stage==='cut')return stepCut(p,dt,s,E);
   /* winter rest */
@@ -180,7 +182,7 @@ function stepPlant(p,dt,E,w){
   const fL=clamp(Math.pow(p.dli/s.light[1],.75),0,1.08)*(1-.4*Z.burn),fT=tempF(p.T7,c),fW=clamp((p.wet-m[0]*.6)/(m[1]-m[0]*.6))*(1-.75*Z.wet)*(1-.85*Z.salt),fS=SP(p).soil[p.soil];
   p.e=clamp(p.e+dt*(.030*fL*fW*(.3+.7*fT)-.016*Math.pow(2,(p.T7-20)/10)*(1-.8*p.dorm)),0,1.2);
   const gr=p.gr=fL*(.15+.85*fT)*(fT>0?1:0)*fW*(.35+.65*fS)*(.30+.70*smooth(0,.5,p.e))*(.46+.54*smooth(0,.55,p.n))*(1-.97*p.dorm*(s.dorm==='dry'?.35:1))*(1-.6*p.shock)*(.3+.7*p.h)*(1-.5*Z.pest);
-  p.n=clamp(p.n-dt*.0065*gr,0,1.4);ema('vig',clamp(gr*1.15,.2,1.1),18);
+  p.n=clamp(p.n-dt*.0065*gr,0,1.4);if(s.selfFeed){p.n=clamp(p.n+dt*s.selfFeed*clamp((p.wet-.55)/.35)*(p.T7>12?1:.15)*(1-p.dorm),0,1.2);if(p.size>.4)goal('catch')}ema('vig',clamp(gr*1.15,.2,1.1),18);
   /* health */
   const bad=Z.dry*Z.dry*.22+Z.wet*Z.wet*.019+Z.salt*Z.salt*.045+Z.cold*Z.cold*(E.T<c[0]?3.5:.10)+Z.heat*Z.heat*(E.T>c[5]?2.5:.055)+Z.dim*.0075+Z.burn*.012+Z.soil*.010+Z.old*.003+Z.norest*.014+Z.pest*.020+Z.mould*.035+Z.air*.003;
   const was2=p.h;p.h=clamp(p.h+dt*(.030*(1-p.h)*(.35+gr)*(1-Math.min(1,bad*28))-bad),0,1);
@@ -193,7 +195,7 @@ function stepPlant(p,dt,E,w){
   else{
     p.acc+=dt*gr/s.leaf*(.8+.2*Math.min(3,p.crowns));
     const alive=p.organs.filter(o=>(o.k==='leaf'||o.k==='phyll')&&o.dead<.5).length,mx=s.max*Math.min(3,.6+.4*Math.round(p.crowns))*(.55+.45*clamp(p.size*1.4));
-    if(p.acc>=1){p.acc=0;let k='leaf';const md=dateOf().m;if(p.sp==='cephalotus'&&p.T7<17&&Math.random()<.75)k='phyll';else if(p.sp==='cephalotus'&&Math.random()<.3)k='phyll';else if((p.sp==='flava'||p.sp==='leucophylla')&&md>=9&&Math.random()<.6)k='phyll';newOrgan(p,k);if(alive>=mx){const o=p.organs.find(o=>(o.k==='leaf'||o.k==='phyll')&&o.dead<=0&&!o.dying);if(o)o.dying=1}}
+    if(p.acc>=1){p.acc=0;let k='leaf';const md=dateOf().m;if(p.sp==='cephalotus'&&p.T7<17&&Math.random()<.75)k='phyll';else if(p.sp==='cephalotus'&&Math.random()<.3)k='phyll';else if((p.sp==='flava'||p.sp==='leucophylla')&&md>=9&&Math.random()<.6)k='phyll';if(!s.season||s.season.includes(md))newOrgan(p,k);if(alive>=mx){const o=p.organs.find(o=>(o.k==='leaf'||o.k==='phyll')&&o.dead<=0&&!o.dying);if(o)o.dying=1}}
   }
   if(p.organs.length>60){const i=p.organs.findIndex(o=>o.dead>=1);if(i>=0)p.organs.splice(i,1)}
   let cat=0;for(const o of p.organs)cat+=stepOrgan(p,o,dt,s,gr,E)||0;
@@ -215,6 +217,7 @@ function stepOrgan(p,o,dt,s,gr,E){
     if(o.win&&p.dorm<.15&&s.dorm&&o.age>30)o.dying=1;
   }
   if(o.dying&&o.dead<1)o.dead=Math.min(1,o.dead+dt/(s.trap==='snap'?9:p.sp==='ventrata'?40:s.trap==='pit'?22:8));
+  if(o.dead>=.9)o.crk=Math.min(1,(o.crk||0)+dt/(DRYD(p)*1.3));if(o.pdead>=.95&&!o.nop)o.pcr=Math.min(1,(o.pcr||0)+dt/DRYD(p));
   if(p.sp==='ventrata')stepPitcher(p,o,dt,s,gr);
   const pr=o.prey;if(pr.length&&o.dead<.6)digest(p,o,dt,s,E);
   if(s.trap==='snap')stepSnap(p,o,dt,s);
@@ -250,13 +253,13 @@ function digest(p,o,dt,s,E){
   let load=0;for(const q of o.prey){if(q.husk)continue;load+=PREY[q.k].len;
     if(s.trap==='sticky'){q.b=Math.min(1,(q.b||0)+dt*rt*(q.d<.75?1/(p.sp==='capensis'?.28:p.sp==='ping'?4:.5):0));if(q.d>.82)q.b=Math.max(0,q.b-dt/1.6)}
     const b=q.d;q.d+=dt*rt/(s.digest*(.6+.5*PREY[q.k].len));
-    if(b<1&&q.d>=1){p.n=clamp(p.n+PREY[q.k].food*(s.trap==='sticky'?1.5:1.25),0,1.4);q.husk=1;goal('digest')}
+    if(b<1&&q.d>=1){p.n=clamp(p.n+PREY[q.k].food*(s.trap==='sticky'?1.5:1.25)*(s.bugs&&!p.bugs?0:1),0,1.4);q.husk=1;goal('digest')}
     if(PREY[q.k].bad&&q.d>.5){p.mould=clamp(p.mould+.10);q.husk=1;if(s.trap==='sticky')o.dying=1;else if(p.sp==='ventrata')o.pdy=1;say(p,'The ham rotted on '+pname(p)+' and grew mould.','warn')}}
   if(s.trap==='sticky'){if(load>s.cap*o.S*1.1&&!o.dying){o.dying=1;say(p,'A leaf of '+pname(p)+' caught more than it can digest and is dying back.')}if(o.prey.length>10)o.prey.splice(0,o.prey.length-10)}
   else{const full=load/(s.cap*Math.max(.15,o.S/s.S));if(full>1.15){o.rot=(o.rot||0)+dt;if(o.rot>6){if(p.sp==='ventrata'){if(!o.pdy){o.pdy=1;say(p,'Too much food: a pitcher on '+pname(p)+' is rotting from the inside.','warn')}}else if(full>1.5&&!o.dying)o.dying=1}}if(o.prey.length>24)o.prey.splice(0,o.prey.length-24)}
 }
 /* ---------- wild visitors ---------- */
-const WILDP={ventrata:['ant','ant','fly','gnat'],dionaea:['ant','ant','fly','fruitfly'],capensis:['gnat','gnat','fruitfly','moth'],spatulata:['gnat','fruitfly'],ping:['gnat','gnat','fruitfly'],flava:['fly','fly','moth','fly'],leucophylla:['fly','moth','moth'],purpurea:['ant','ant','fly'],darlingtonia:['fly','ant'],cephalotus:['ant','ant','fruitfly'],heliamphora:['ant','gnat']};
+const WILDP={ventrata:['ant','ant','fly','gnat'],dionaea:['ant','ant','fly','fruitfly'],capensis:['gnat','gnat','fruitfly','moth'],spatulata:['gnat','fruitfly'],ping:['gnat','gnat','fruitfly'],flava:['fly','fly','moth','fly'],leucophylla:['fly','moth','moth'],purpurea:['ant','ant','fly'],darlingtonia:['fly','ant'],cephalotus:['ant','ant','fruitfly'],heliamphora:['ant','gnat'],triantha:['gnat','gnat','fruitfly'],byblis:['gnat','fruitfly','gnat'],drosophyllum:['fruitfly','gnat','fly','moth'],roridula:['fly','moth','fly','gnat']};
 const openTrap=(p,o)=>{const s=SP(p);if(o.k!=='leaf'||o.dead>.15||o.dying||o.g<.97||o.win)return false;if(p.sp==='ventrata')return o.pg>=POPEN+.03&&!o.pdy&&o.pdead<.1&&!o.nop;if(s.trap==='snap')return o.cl<.1&&o.phase!=='seal'&&o.phase!=='shut';if(s.trap==='sticky')return o.dew>.35;return true};
 function wild(p,s,dt,E){
   if(!s.lure||E.T<11)return;const z=SPOT[p.spot].z,k=(z==='cold'?1:z==='warm'?.55:.12)*smooth(11,22,E.T)*(.35+.65*Math.min(1,p.size))*(E.ppfd>20?1.6:.4);
@@ -282,7 +285,7 @@ function stepFlower(p,s,dt,gr,E){
   if(p.sp==='utricularia'){for(const o of p.organs)if(o.k==='scape'){o.g=Math.min(1,o.g+dt*Math.max(.05,gr)/9);if(o.g>=.95)o.fl=Math.min(1,(o.fl||0)+dt/3);if(o.fl>=1){o.hold=(o.hold||0)+dt;if(o.hold>22)o.fade=Math.min(1,o.fade+dt/6);if(o.fade>=1)o.gone=1}}if(p.size>F.size&&gr>.3&&Math.random()<dt*gr*.42*(s.bloom||1)*p.size&&p.organs.length<22)flowerStalk(p);if(p.organs.some(o=>o.fl>.9))goal('flower');return}
   if(F.m.includes(m)&&p.flYear!==y&&p.size>F.size&&p.h>.62&&p.e>.35&&(s.dorm!=='cold'||p.sinceChill<160)&&Math.random()<dt*.14){p.flYear=y;flowerStalk(p);say(p,pname(p)+' is sending up a flower stalk.','good')}
   for(const o of p.organs)if(o.k==='scape'&&!o.gone){
-    if(o.dead>0||o.cut){o.dead=Math.min(1,o.dead+dt/12);continue}
+    if(o.dead>0||o.cut){o.dead=Math.min(1,o.dead+dt/12);if(o.dead>=.9)o.crk=Math.min(1,(o.crk||0)+dt/12);continue}
     o.g=Math.min(1,o.g+dt*Math.max(.12,gr)*1.3/(F.days*.5));p.e=Math.max(0,p.e-dt*.006);
     if(o.g>=.9){const b=o.fl;o.fl=Math.min(1,o.fl+dt/(p.sp==='capensis'||p.sp==='spatulata'?F.days*.6:6));if(b<.6&&o.fl>=.6){goal('flower');say(p,pname(p)+' is in flower.','good')}if(o.fl>=1){o.hold=(o.hold||0)+dt;if(o.hold>F.days*.4){o.fade=Math.min(1,o.fade+dt/6);if(o.pol)o.pod=Math.min(1,o.pod+dt/(F.days*.8));else if(o.fade>=1)o.dead=Math.min(1,o.dead+dt/10)}}
       if(o.pod>=1&&!o.ripe){o.ripe=1;say(p,'Seed on '+pname(p)+' is ripe. Harvest it with the scissors.','good')}if(o.ripe){o.rh=(o.rh||0)+dt;if(o.rh>35)o.dead=.02}}}
@@ -305,7 +308,7 @@ function stepSeed(p,dt,s,E){
 function stepCut(p,dt,s,E){
   const ok=tempF(E.T,s.temp)*(p.wet>.35?1:.1)*(p.rh7>58?1:.45)*clamp(p.dli/6,.25,1);p.prog=(p.prog||0)+dt*ok/(p.cutDays||40);
   p.risk=(p.risk||0)+dt*((p.wet<.2?.05:0)+(p.rh7<42?.012:0)+(ppm(p)>s.tds[1]?.03:0));
-  if(p.risk>1||(p.prog>=1&&p.fail)){p.stage='dead';p.h=0;p.cause='The cutting rotted before it rooted';say(p,'The '+SP(p).short+' cutting turned to mush. About one in four fails even in good conditions.','warn');for(const o of p.organs)o.dead=1;return}
+  if(p.risk>1||(p.prog>=1&&p.fail)){p.stage='dead';p.cutD=1;p.h=0;p.cause='The cutting rotted before it rooted';say(p,'The '+SP(p).short+' cutting turned to mush. About one in four fails even in good conditions.','warn');for(const o of p.organs)o.dead=1;return}
   if(p.prog>=1){p.stage='plant';p.size=p.sp==='ventrata'?.34:.16;p.h=.8;p.n=.3;p.e=.5;p.acc=.8;goal('cutting');say(p,'The '+SP(p).short+' cutting has rooted and is sprouting.','good');if(p.sp!=='ventrata')p.organs=[];for(let i=0;i<(p.sp==='ventrata'?1:4);i++){const o=newOrgan(p,'leaf');o.g=.4+.15*i}}
 }
 function stepCarpet(p,dt,gr){p.n=clamp(p.n+dt*.02*clamp((p.wet-.7)/.25)*(p.T7>10?1:0),0,1);p.fired=(p.fired||0)+dt*(p.wet>.8?900*p.size:60*p.size);if(p.size>.4)goal('catch')}
@@ -314,6 +317,7 @@ function stepCarpet(p,dt,gr){p.n=clamp(p.n+dt*.02*clamp((p.wet-.7)/.25)*(p.T7>10
 /* the helper who waters for you: rainwater, the way each species likes it */
 function autoWater(p){
   const s=SP(p),hook=SPOT[p.spot].hook,m=s.moist;if(p.stage==='dead')return;const R=cleanWater();if(!R){if(p.wet<m[1]+.08)Supplies.dry();return}
+  if(POTS[p.pot].aq){if(p.wet<.9)pour(p,R,capML(p)*(.98-p.wet),1);if(ppm(p)>s.tds[0]*.7)pour(p,R,capML(p)*1.2,1);return}
   if(s.dorm==='dry'&&p.dorm>.5){if(p.wet<.12)pour(p,R,capML(p)*.12,1);return}
   if(p.stage!=='plant'||(m[3]>1&&!hook)){if(hook){if(p.wet<.5)pour(p,R,capML(p)*.4,1)}else if(p.tray<trayMax(p)*.2)pourTray(p,R,trayMax(p)*.55,1);if(ppm(p)>s.tds[0]*.7){pour(p,R,capML(p)*1.3,1);emptyTray(p);pourTray(p,R,trayMax(p)*.5,1)}return}
   if(p.wet<m[1]+.08){pour(p,R,capML(p)*(ppm(p)>s.tds[0]*.6?1.6:Math.max(.05,m[2]-p.wet)),1);p.wet=Math.min(p.wet,m[2]+.04);emptyTray(p)}
@@ -334,28 +338,28 @@ function trim(p,o){
   p.mould=Math.max(0,p.mould-.05);return'Dead leaf removed. Less for mould to grow on.';
 }
 function repot(p,soil,pot,divide){
-  W.money-=pot!==p.pot?POTS[pot].cost:0;const made=[];
+  if(W.real){if(pot!==p.pot){potUse(pot);potBack(p.pot)}if(divide)for(let i=1;i<Math.min(4,Math.floor(p.crowns));i++)potUse(pot)}else W.money-=pot!==p.pot?POTS[pot].cost:0;const made=[];
   if(divide){const n=Math.min(4,Math.floor(p.crowns)),free=SPOTS.filter(s=>fits(p.sp,s)&&!plantAt(s.id));for(let i=1;i<n&&free.length;i++){const s=free.shift(),q=addPlant(p.sp,s.id,p.size*.82,{f:p.f,soil,pot,leaves:0});q.male=p.male;q.organs=p.organs.filter(o=>o.cr===i&&o.k!=='scape');q.organs.forEach(o=>o.cr=0);p.organs=p.organs.filter(o=>o.cr!==i||o.k==='scape');q.h=p.h*.9;q.shock=.7;q.n=p.n;made.push(q)}p.crowns=1;if(made.length)goal('divide')}
   soilUse(soil,SOILL[pot]*(1+made.length),true);p.soil=soil;p.pot=pot;p.soilAge=0;p.wet=.8;p.tray=0;p.trs=0;p.salt=SOILS[soil].tds*capML(p)*p.wet/1000;p.shock=clamp(p.shock+(p.sp==='cephalotus'?.95:p.dorm>.5?.15:.35));if(p.sp==='cephalotus'&&Math.random()<.18&&p.h>.2)p.h-=.35;
   say(p,pname(p)+' repotted into '+SOILS[soil].n.toLowerCase()+(made.length?' and split into '+(made.length+1)+' plants':'')+'.');return made;
 }
-const CUTTABLE={ventrata:['Stem cutting',45,.24],dionaea:['Leaf pull',50,.40],capensis:['Leaf cutting',26,.12],spatulata:['Leaf cutting',26,.15],ping:['Leaf pull',32,.15],cephalotus:['Leaf cutting',80,.40],utricularia:['Plug of carpet',10,.03]};
+const CUTTABLE={ventrata:['Stem cutting',45,.24],dionaea:['Leaf pull',50,.40],capensis:['Leaf cutting',26,.12],spatulata:['Leaf cutting',26,.15],ping:['Leaf pull',32,.15],cephalotus:['Leaf cutting',80,.40],genlisea:['Leaf cutting',30,.25],roridula:['Stem cutting',60,.5],utricularia:['Plug of carpet',10,.03]};
 function takeCutting(p){
   const c=CUTTABLE[p.sp];if(!c)return'This one is only split at repotting or grown from seed.';if(p.size<.35)return'The plant is still too small to take cuttings from.';
   const s=SPOTS.find(s=>!s.hook&&!plantAt(s.id)&&s.z!=='cold')||SPOTS.find(s=>!s.hook&&!plantAt(s.id));if(!s)return'There is no free bench space for another pot.';
   const L=p.organs.filter(o=>o.k!=='scape'&&o.dead<.1&&o.g>.9);if(L.length<3&&p.sp!=='utricularia')return'It needs at least three healthy leaves before you take one.';
-  const sk=p.sp==='ventrata'?'sphag':SP(p).soil.sphag>.8?'sphag':'peat';if(!soilUse(sk,SOILL.p9))return needSoil(sk);
+  const sk=p.sp==='ventrata'?'sphag':SP(p).soil.sphag>.8?'sphag':'peat';if(W.real&&potMiss('p9',sk))return potMiss('p9',sk);if(!soilUse(sk,SOILL.p9))return needSoil(sk);potUse('p9');
   const q=addPlant(p.sp,s.id,.16,{f:p.f,soil:sk,pot:'p9',leaves:0});q.stage='cut';q.cutDays=c[1];q.fail=Math.random()<c[2];q.male=p.male;q.tray=0;q.wet=.9;
   if(p.sp==='utricularia'){q.stage='plant';q.size=.25;q.h=.9;goal('cutting')}
   else{const o=L[0];p.organs=p.organs.filter(x=>x!==o);const a={...o,id:W.id++,cr:0,prey:[],nop:true,S:o.S*(p.sp==='ventrata'?.55:.9),hgt:0,p:.35,cl:0,phase:'open'};q.organs=[a];p.e=Math.max(0,p.e-.08);if(p.sp==='ventrata'){p.stemH=Math.max(0,p.stemH-4);p.crowns+=.25}}
   say(p,c[0]+' taken from '+pname(p)+'. Keep it humid, about '+c[1]+' days to root.');return'ok';
 }
-function sow(seed,spot){const s=SP(seed),p=addPlant(seed.sp,spot,.03,{f:seed.f,soil:s.soil.peat>.7?'peat':s.soil.sphag>.8?'sphag':'min',pot:'p9',leaves:0});p.stage='seed';p.prog=0;if(seed.x)p.x=seed.x;p.cold=seed.cold||0;p.male=Math.random()<.5;p.wet=.95;const n=Math.min(10,seed.n);seed.n-=n;if(seed.n<=0)W.seeds=W.seeds.filter(x=>x!==seed);say(p,'You sow '+n+' '+seedName(seed)+' seeds on the surface. They need light, so no covering.');return p}
+function sow(seed,spot){const s=SP(seed),p=addPlant(seed.sp,spot,.03,{f:seed.f,soil:s.soil.peat>.7?'peat':s.soil.sphag>.8?'sphag':'min',pot:s.pot||'p9',leaves:0});p.stage='seed';p.prog=0;if(seed.x)p.x=seed.x;p.cold=seed.cold||0;p.male=Math.random()<.5;p.wet=.95;const n=Math.min(10,seed.n);seed.n-=n;if(seed.n<=0)W.seeds=W.seeds.filter(x=>x!==seed);say(p,'You sow '+n+' '+seedName(seed)+' seeds on the surface. They need light, so no covering.');return p}
 const plantAt=id=>W.plants.find(p=>p.spot===id);
 const fits=(sp,s)=>SPECIES[sp].place==='hook'?true:!s.hook&&!(s.z==='cabinet'&&(sp==='flava'||sp==='leucophylla'));
 function movePlant(p,id){const a=SPOT[p.spot].z,b=SPOT[id].z,q=plantAt(id),o=p.spot;const re=(x,h)=>{if(x.sp==='ventrata')x.pot=h?'b20':x.pot==='b20'?'p17':x.pot};if(q){q.spot=o;re(q,SPOT[o].hook);if(SPOT[o].hook)q.tray=0}p.spot=id;re(p,SPOT[id].hook);if(SPOT[id].hook){p.tray=0;p.trs=0}if(a!==b)p.shock=clamp(p.shock+.18)}
 function treat(p,k){
-  if(k==='spray'){W.money-=2;const had=p.pest;p.pest=0;p.seenPest=0;p.wash=0;return had>0?'Pyrethrin spray knocks the aphids down. Check again in two weeks.':'Nothing to treat, but no harm done.'}
+  if(k==='spray'){W.money-=2;const had=p.pest;p.pest=0;p.seenPest=0;p.wash=0;if(SP(p).bugs&&p.bugs){p.bugs=0;return'The spray killed the assassin bugs that live on '+pname(p)+'. Without them it can’t use anything it catches, until new bugs find it.'}return had>0?'Pyrethrin spray knocks the aphids down. Check again in two weeks.':'Nothing to treat, but no harm done.'}
   if(k==='sulphur'){W.money-=2;p.mould=Math.max(0,p.mould-.7);return'Sulphur dusted on. Remove dead leaves too, or the mould returns.'}
   if(k==='dunk'){p.pest*=.06;p.wet=1;for(const o of p.organs)o.dew=0;return'Dunked in rainwater for a night. Most aphids drown, and the dew regrows in a day or two.'}
 }
@@ -374,7 +378,7 @@ function causes(p){
   add('pest','Aphids','Use pyrethrin spray, or dunk the pot in rainwater overnight.',.10);add('mould','Grey mould','Cut away dead leaves, move the air, dust with sulphur.',.12);
   return a.sort((x,y)=>y.v-x.v);
 }
-function price(p){if(p.stage!=='plant'||p.h<.3)return 0;return Math.max(1,Math.round(SP(p).price*.78*Math.pow(clamp(p.size),1.4)*p.h*(1+.35*(Math.floor(p.crowns)-1))))}
+function price(p){if(p.stage!=='plant'||p.h<.3)return 0;return Math.max(1,Math.round(SP(p).price*.78*payX()*Math.pow(clamp(p.size),1.4)*p.h*(1+.35*(Math.floor(p.crowns)-1))))}
 function buy(id,big){const{sp,f}=kind(id),s=SP({sp,f}),pr=big?Math.round(s.price*2.5):s.price,spot=SPOTS.find(x=>(s.place==='hook'?x.hook:!x.hook&&fits(sp,x)&&x.z===(sp==='heliamphora'||sp==='cephalotus'||sp==='darlingtonia'?'cabinet':s.dorm==='cold'?'cold':'warm'))&&!plantAt(x.id))||SPOTS.find(x=>fits(sp,x)&&!x.hook===!(s.place==='hook')&&!plantAt(x.id))||(s.place==='hook'?SPOTS.find(x=>!x.hook&&x.z==='warm'&&!plantAt(x.id)):null);
-  if(!spot)return'No free spot for it. Sell or move something first.';if(W.money<pr)return'You need $'+pr+'.';W.money-=pr;
-  const soil=Object.entries(s.soil).sort((a,b)=>b[1]-a[1])[0][0],p=addPlant(sp,spot.id,big?1:sp==='ventrata'?.5:.48,{f,soil,pot:GEO({f}).pot?GEO({f}).pot:s.place==='hook'?(spot.hook?'b20':big?'p17':'p12'):(sp==='flava'||sp==='leucophylla')?(big?'p17':'p12'):'p9',leaves:big?Math.min(s.max,12):Math.round(Math.min(s.max,9)*.7)});p.male=Math.random()<.5;p.shock=.2;p.box={from:'Bogkeeper Nursery',big:!!big};say(p,(big?'A full-grown ':'A young ')+(f?s.short:s.n)+' arrives by post, in a box.');return p}
+  if(!spot)return'No free spot for it. Sell or move something first.';if(W.money<pr)return'You need $'+pr+'.';if(W.real){const H=homeOf(id,big),m=potMiss(H.pot,H.soil);if(m)return m;potUse(H.pot);soilUse(H.soil,SOILL[H.pot],true)}W.money-=pr;
+  const soil=Object.entries(s.soil).sort((a,b)=>b[1]-a[1])[0][0],p=addPlant(sp,spot.id,big?1:sp==='ventrata'?.5:.48,{f,soil,pot:GEO({f}).pot?GEO({f}).pot:s.pot?s.pot:s.place==='hook'?(spot.hook?'b20':big?'p17':'p12'):(sp==='flava'||sp==='leucophylla')?(big?'p17':'p12'):'p9',leaves:big?Math.min(s.max,12):Math.round(Math.min(s.max,9)*.7)});p.male=Math.random()<.5;p.shock=.2;p.box={from:'Bogkeeper Nursery',big:!!big};say(p,(big?'A full-grown ':'A young ')+(f?s.short:s.n)+' arrives by post, in a box.');return p}

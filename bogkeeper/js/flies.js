@@ -30,7 +30,7 @@ const Flies={L:[],next:7,last:{},told:0,saw:0,
   /* the nearest flying insect, for the buzz you hear */
   near(){const C=G.camera.position;let b=null,bd=1e9;for(const f of this.L){const d=f.g.position.distanceTo(C);if(d<bd){bd=d;b=f}}for(const f of Visit.list)if(!f.walk&&f.st==='in'){const d=f.g.position.distanceTo(C);if(d<bd){bd=d;b=f}}return b},
   fly(f,to,dt,T,fast){const d=to.clone().sub(f.g.position),L=d.length(),sp=clamp(L*2.2,18,fast||90);d.normalize().multiplyScalar(sp);const w=sp*.42;d.x+=Math.sin(T*3.1+f.s)*w+Math.sin(T*7.7+f.s)*w*.4;d.y+=Math.cos(T*2.7+f.s*2)*w*.55;d.z+=Math.sin(T*3.9+f.s*3)*w;
-    f.v.lerp(d,1-Math.exp(-dt*4.5));f.g.position.addScaledVector(f.v,dt);Visit.face(f.g,f.v,dt*9);BUG.pose(f.g,'fly',T);return L},
+    f.v.lerp(d,1-Math.exp(-dt*4.5));const was=f.g.position.clone();f.g.position.addScaledVector(f.v,dt);if(Traps.fly(f.g,f.k,was))f.v.multiplyScalar(.6);Visit.face(f.g,f.v,dt*9);BUG.pose(f.g,'fly',T);return L},
   step(dt,T){if(!W)return;
     if(Play.sp>60||Trip.on||Lapse.on||Play.under||W.set.flies===false){if(this.L.length)this.clear();return}
     if(!(Play.sp>0)||Cine.on)return;

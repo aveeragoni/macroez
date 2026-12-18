@@ -48,10 +48,11 @@ float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 /* uS = dead, red, young, wet ; uT = pale(chlorosis), mould, select, dry ; uX = flush, deadDark, gloss, veinDark */
 /* the greenhouse walls, for leaves that grow into the glass: they press flat against it instead of going through (set by world.js) */
 const WALL_U={uGHa:{value:new THREE.Vector4(-1e4,1e4,-1e4,1e4)},uGHb:{value:new THREE.Vector4(1e4,1e4,0,0)}};
-const WALL_GLSL=`uniform float uWall;uniform vec4 uGHa,uGHb;float wsoft(float d,float k){return d>k?d:k*exp((d-k)/k);}
+const WALL_GLSL=`uniform vec4 uBend;uniform float uWall;uniform vec4 uGHa,uGHb;float wsoft(float d,float k){return d>k?d:k*exp((d-k)/k);}
 float roofAt(float z){return uGHb.x+(z-uGHa.z)/(uGHa.w-uGHa.z)*(uGHb.y-uGHb.x);}`;
 const WALL_VS=`
 #ifndef USE_INSTANCING
+if(uBend.w>.01)transformed+=uBend.xyz*pow(clamp(length(position)/uBend.w,0.,1.),1.7);
 if(uWall>.5){vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz,w0=wp;
   if(uWall<1.5){wp.z=uGHa.z+1.5+wsoft(wp.z-uGHa.z-1.5,4.);wp.z=uGHa.w-1.5-wsoft(uGHa.w-1.5-wp.z,4.);wp.x=uGHa.x+1.5+wsoft(wp.x-uGHa.x-1.5,4.);wp.x=uGHa.y-1.5-wsoft(uGHa.y-1.5-wp.x,4.);
     float ry=roofAt(wp.z)-2.;wp.y=ry-wsoft(ry-wp.y,5.);}
@@ -62,7 +63,7 @@ if(uWall>.5){vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz,w0=wp;
 function leafMaterial(o){
   const u={tO:{value:o.tO},tI:{value:o.tI||o.tO},uTx:{value:new THREE.Vector2(1/(o.tw||512),1/(o.th||1024))},
     uS:{value:new THREE.Vector4(0,1,0,0)},uT:{value:new THREE.Vector4(0,0,0,0)},uX:{value:new THREE.Vector4(o.flush||0,o.deadDark||0,o.gloss||0,0)},
-    uBump:{value:o.bump===undefined?1:o.bump},uRough:{value:o.rough||.5},uTrans:{value:o.trans===undefined?.9:o.trans},uSeed:{value:0},uTwo:{value:o.tI?1:0},uWall:{value:0}};
+    uBump:{value:o.bump===undefined?1:o.bump},uRough:{value:o.rough||.5},uTrans:{value:o.trans===undefined?.9:o.trans},uSeed:{value:0},uTwo:{value:o.tI?1:0},uWall:{value:0},uBend:{value:new THREE.Vector4(0,0,0,0)}};
   const C=(k,d)=>u[k]={value:new THREE.Color(o[k]||d)};
   C('cA','#9fb83c');C('cB','#4f7a22');C('cR','#7d1226');C('cW','#f4f5e6');C('cD','#6b4a2a');
   u.iA={value:new THREE.Color(o.iA||o.cA||'#9fb83c')};u.iB={value:new THREE.Color(o.iB||o.cB||'#4f7a22')};u.iR={value:new THREE.Color(o.iR||o.cR||'#7d1226')};u.iW={value:new THREE.Color(o.iW||o.cW||'#f4f5e6')};

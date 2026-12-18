@@ -219,9 +219,67 @@ const World={
     pts.forEach(([p,s],i)=>{const d=R()<.5?1:-1,k=R.r(1.0,1.5),c=[p[0]+R.n()*.3,p[1]+d*1.25,p[2]+.3];const b=new THREE.Mesh(bgz,bm);b.position.set(...c);b.rotation.set(R.n()*.4,R.n()*.5,d>0?.1:-.4);const a1=new THREE.Vector3(.345*k,.04*k,0).applyEuler(b.rotation).toArray(),a2=new THREE.Vector3(.98*k,-d*.12*k,0).applyEuler(b.rotation).toArray(),e0=vadd(c,a1),e1=vadd(c,a2),e2=vadd(p,[a2[0]*.35,d*.35,.05]),sp=[];for(let j=0;j<=14;j++){const t=j/14,m=1-t;sp.push([0,1,2].map(x=>m*m*m*p[x]+3*m*m*t*e2[x]+3*m*t*t*e1[x]+t*t*t*e0[x]))}M.rod(sp,.055,7,{});b.renderOrder=2;g.add(b);bl.push({m:b,k,v:.35+R()*.3,in:R()<.4?1:0});const pr=new THREE.Mesh(SH.aphG,new THREE.MeshStandardMaterial({color:0x8a5a30,roughness:.5}));pr.scale.setScalar(.15*k);pr.visible=false;b.add(pr);pr.position.set(.08,-.05,0);bl[bl.length-1].p=pr;b.scale.set(k,k,k*.6)});
     const st=new THREE.Mesh(M.build(),pale(surf('utri')));g.add(st);
     const sw=new Mesher();sw.blob([0,0,0],[.16,.10,.10],{su:12,sv:9,dir:[1,0,0]});for(const s of[-1,1])sw.rod([[.12,.04,s*.03],[.22,.12,s*.12],[.20,.22,s*.2]],.008,4);sw.rod([[-.15,0,0],[-.27,-.02,0]],.015,4);const wg=sw.build(),wm=new THREE.MeshPhysicalMaterial({color:0xe6c48c,roughness:.2,transparent:true,opacity:.9,emissive:0x2a1c0a});this.swim=[];for(let i=0;i<9;i++){const m=new THREE.Mesh(wg,wm);m.scale.setScalar(1.5);m.position.set(R.r(-6,6),R.r(-3.4,3.4),R.r(-.5,1.2));g.add(m);this.swim.push({m,t:R()*9,tg:null})}
-    this.fires=0;
+    this.fires=0;this.ugs={utricularia:g};this.uk='utricularia';
+  },
+  /* which close-up to show: the bladderwort's, the corkscrew plant's or the waterwheel's. The last two are made the first time they're needed */
+  pickUnder(k){if(!this.ugs[k])this.ugs[k]=k==='genlisea'?this.underG():this.underA();if(this.uk===k)return;this.ug.visible=false;this.ug=this.ugs[k];this.uk=k},
+  /* the corkscrew plant's trap, about ten times life size: a white stalk, a stomach, and two spiral arms with a slit winding round each */
+  underG(){
+    const g=new THREE.Group();g.position.set(0,-3000,0);g.visible=false;G.scene.add(g);const R=rng(31);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(60,32,20),new THREE.MeshBasicMaterial({color:0x0e0a06,side:THREE.BackSide,fog:false})));
+    const q=new THREE.Object3D(),gr=new THREE.InstancedMesh(SH.perlG,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.85}),420);
+    for(let i=0;i<420;i++){q.position.set(R.r(-20,20),R.r(-13,13),-3.5-Math.pow(R(),.8)*14);q.rotation.set(R()*6,R()*6,R()*6);const s=R.r(.4,1.6);q.scale.set(s*R.r(.6,1.6),s*.8,s);q.updateMatrix();gr.setMatrixAt(i,q.matrix);gr.setColorAt(i,R()<.12?new THREE.Color(.42,.40,.36):new THREE.Color(.07,.045,.02).multiplyScalar(R.r(.5,1.6)))}g.add(gr);
+    const wall=new THREE.MeshPhysicalMaterial({color:0xf2ead6,roughness:.25,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide}),M=new Mesher(),S=new Mesher(),Hr=new Mesher();
+    M.rod([[0,13,0],[.2,9,0],[0,6.2,0]],.32,10);M.blob([0,4.9,0],[1.1,1.5,1.1],{su:20,sv:14});M.rod([[0,3.5,0],[0,1.5,0],[0,.3,0]],.38,10);
+    const arms=[];for(const sd of[-1,1]){const P=[],L=[];for(let i=0;i<=80;i++){const t=i/80,a=sd*t*5*TAU,w=.7*smooth(0,.12,t),c=[sd*3.0*t+Math.cos(a)*w,-10.5*t,Math.sin(a)*w];P.push(c);const ps=t*26*TAU;L.push(vadd(c,[Math.cos(ps)*.31,0,Math.sin(ps)*.31]))}
+      M.rod(P,.30,10);S.rod(L,.05,4);for(let i=6;i<78;i+=3){const c=P[i];Hr.rod([c,vadd(c,[(Math.random()-.5)*.3,.28,(Math.random()-.5)*.3])],.018,3)}arms.push(P)}
+    const tm=new THREE.Mesh(M.build(),wall);tm.renderOrder=2;g.add(tm);g.add(new THREE.Mesh(S.build(),new THREE.MeshStandardMaterial({color:0x3e2e18,roughness:.6})));g.add(new THREE.Mesh(Hr.build(),new THREE.MeshStandardMaterial({color:0xd8ccae,roughness:.5})));
+    const c=new Mesher();c.blob([0,0,0],[.36,.19,.19],{su:12,sv:8,dir:[1,0,0]});const cg=c.build(),cm=new THREE.MeshPhysicalMaterial({color:0xe8d8a0,roughness:.3,transparent:true,opacity:.85,emissive:0x221a08});
+    this.gsw=[];for(let i=0;i<14;i++){const m=new THREE.Mesh(cg,cm);m.position.set(R.r(-9,9),R.r(-9,6),R.r(-1,2));m.renderOrder=3;g.add(m);this.gsw.push({m,t:R()*9,st:0,to:null})}
+    this.garms=arms;return g;
+  },
+  stepG(dt,T){
+    for(const s of this.gsw){s.t+=dt;
+      if(s.st===0){                                                    // swimming free. Now and then one heads for a slit
+        if(!s.to||s.t>7){s.t=0;if(Math.random()<.5){const A=pick(this.garms),i=10+(Math.random()*65|0);s.arm=A;s.i=i;s.to=new THREE.Vector3(...A[i]).add(new THREE.Vector3((Math.random()-.5)*.7,0,(Math.random()-.5)*.7));s.aim=1}else{s.to=new THREE.Vector3((Math.random()-.5)*18,(Math.random()-.5)*16,Math.random()*2-.5);s.aim=0}}
+        const d=s.to.clone().sub(s.m.position),L=d.length();d.multiplyScalar(1/(L||1));s.m.position.addScaledVector(d,Math.min(L,dt*1.5));s.m.rotation.z=Math.atan2(d.y,d.x)+Math.sin(T*7+s.t)*.2;s.m.rotation.y=Math.sin(T*3+s.t)*.4;
+        if(s.aim&&L<.25){s.st=1;s.k=s.i;Snd.tick();this.fires++;Ev.fire('bladder')}}
+      else{s.k-=dt*5;const A=s.arm;                                    // inside: up the arm, past hairs that only point one way, to the stomach
+        if(s.k>0){const i=Math.floor(s.k),f=s.k-i,a=A[i],b=A[Math.min(80,i+1)];s.m.position.set(lerp(a[0],b[0],f),lerp(a[1],b[1],f),lerp(a[2],b[2],f));s.m.rotation.z=PI/2}
+        else{const y=s.m.position.y+dt*1.2;s.m.position.set(s.m.position.x*.95,y,s.m.position.z*.95);if(y>4.6){s.st=0;s.to=null;s.m.position.set((Math.random()<.5?-1:1)*12,(Math.random()-.5)*10,.5)}}}}
+  },
+  /* a waterwheel shoot, about seven times life size, under tea-brown water. Water fleas bump into the traps, which snap shut */
+  underA(){
+    const g=new THREE.Group();g.position.set(0,-3000,0);g.visible=false;G.scene.add(g);const R=rng(47);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(60,32,20),new THREE.MeshBasicMaterial({color:0x2a200c,side:THREE.BackSide,fog:false})));
+    const q=new THREE.Object3D(),sp=new THREE.InstancedMesh(SH.perlG,new THREE.MeshBasicMaterial({color:0x6a5a34}),260);for(let i=0;i<260;i++){q.position.set(R.r(-24,24),R.r(-14,14),R.r(-16,4));q.scale.setScalar(R.r(.03,.09));q.updateMatrix();sp.setMatrixAt(i,q.matrix)}g.add(sp);
+    const M=new Mesher();M.rod([[-17,0,0],[0,.1,0],[17,-.1,0]],.16,10);g.add(new THREE.Mesh(M.build(),surf('aldStem')));
+    const lob=new Mesher();lob.sheet(10,6,(u,v,z)=>{const hw=.5*Math.pow(Math.sin(PI*clamp(u*.92+.04)),.6)*v;z.x=u;z.y=hw*hw*1.1;z.z=hw;z.e=v});const LG=lob.build(),tm=surf('aldTrap');
+    const pet=new Mesher(),H=new Insts();this.atr=[];
+    for(let w=0;w<5;w++){const x0=-10+w*5;for(let j=0;j<8;j++){const a=j/8*TAU+w*.4,U=[0,Math.cos(a),Math.sin(a)],T0=[1,0,0],Wv=vcross(U,T0),P0=vadd([x0,0,0],U,.15),P1=vadd(P0,U,2.4);
+      pet.sheet(1,2,(u,v,z)=>{const p=vadd(vadd(P0,U,2.4*v),T0,lerp(.1,.5,v)*(u*2-1));z.x=p[0];z.y=p[1];z.z=p[2]});
+      for(let b=0;b<4;b++){const e=(b-1.5)*.3,d=vnorm(vadd(vadd(vscale(U,Math.cos(e)),Wv,Math.sin(e)),T0,.12));H.add(P1,d,3.6,.035,[.6,.72,.42])}
+      const piv=new THREE.Group();piv.position.set(...P1);piv.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...U),new THREE.Vector3(...T0),new THREE.Vector3(...Wv)));g.add(piv);
+      const Lt=1.7,A=new THREE.Mesh(LG,tm),B=new THREE.Mesh(LG,tm);A.scale.setScalar(Lt);B.scale.set(Lt,Lt,-Lt);piv.add(A,B);
+      this.atr.push({A,B,ang:.55,st:0,t:0,c:new THREE.Vector3(...vadd(vadd(P1,U,Lt*.5),T0,.45))})}}
+    g.add(new THREE.Mesh(pet.build(),surf('aldStem')));
+    const hm=new THREE.InstancedMesh(hairGeo(),SH.hair,H.n);hm.instanceMatrix.array.set(H.m);hm.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(H.c),3);g.add(hm);
+    const f=new Mesher(),e=new Mesher();f.blob([0,0,0],[.55,.42,.26],{su:14,sv:10,dir:[1,0,0]});f.blob([.55,.12,0],[.22,.2,.18],{su:10,sv:8});for(const s of[-1,1])f.rod([[.6,.2,s*.1],[.7,.65,s*.45],[.4,.95,s*.8]],.035,4);e.blob([.68,.16,0],[.09,.09,.09],{su:8,sv:6});
+    const fg=f.build(),eg=e.build(),fm=new THREE.MeshPhysicalMaterial({color:0xe0c890,roughness:.25,transparent:true,opacity:.7,emissive:0x1a1206}),em=new THREE.MeshBasicMaterial({color:0x0a0806});
+    this.flea=[];for(let i=0;i<7;i++){const m=new THREE.Group();m.add(new THREE.Mesh(fg,fm),new THREE.Mesh(eg,em));m.position.set(R.r(-12,12),R.r(-7,7),R.r(-2,3));g.add(m);this.flea.push({m,v:new THREE.Vector3(),t:R(),to:null})}
+    return g;
+  },
+  stepA(dt,T){
+    for(const r of this.atr){if(r.st===1){r.ang=Math.min(1.47,r.ang+dt/.05*1.0);r.t+=dt;if(r.t>16){r.st=2;if(r.flea){r.flea.held=null;r.flea.m.position.set((Math.random()<.5?-1:1)*14,(Math.random()-.5)*10,1);r.flea=null}}}
+      else if(r.st===2){r.ang=Math.max(.55,r.ang-dt*.3);if(r.ang<=.55)r.st=0}r.A.rotation.x=-r.ang;r.B.rotation.x=r.ang}
+    for(const s of this.flea){if(s.held){s.m.position.copy(s.held.c);continue}s.t-=dt;
+      if(s.t<=0){s.t=.35+Math.random()*.4;if(!s.to||Math.random()<.15){const o=Math.random()<.6?pick(this.atr.filter(r=>r.st===0)):null;s.to=o?o.c.clone():new THREE.Vector3((Math.random()-.5)*24,(Math.random()-.5)*12,Math.random()*4-1)}
+        const d=s.to.clone().sub(s.m.position).normalize();s.v.copy(d).multiplyScalar(5+Math.random()*3);s.m.rotation.z=Math.atan2(d.y,d.x)*.4}
+      s.v.multiplyScalar(Math.exp(-dt*5));s.v.y-=dt*.8;s.m.position.addScaledVector(s.v,dt);
+      for(const r of this.atr)if(r.st===0&&r.c.distanceTo(s.m.position)<.55){r.st=1;r.t=0;r.flea=s;s.held=r;s.to=null;Snd.tick();this.fires++;Ev.fire('bladder');break}}
   },
   stepUnder(dt,T){
+    if(this.uk==='genlisea')return this.stepG(dt,T);if(this.uk==='aldrovanda')return this.stepA(dt,T);
     for(const b of this.blad){b.v=Math.max(0,b.v-dt*.035);b.m.scale.z=b.k*(.52+.48*b.v);b.p.visible=b.in>0}
     for(const s of this.swim){s.t+=dt;if((!s.tg&&!s.to)||s.t>(s.tg?14:9)){s.t=0;s.tg=Math.random()<.65?pick(this.blad.filter(b=>b.v<.25&&!b.in))||null:null;s.to=s.tg?null:new THREE.Vector3((Math.random()-.5)*15,(Math.random()-.5)*8,Math.random()*2-.4);if(!s.tg&&!s.to)s.to=new THREE.Vector3()}
       const to=s.tg?s.tg.m.localToWorld(new THREE.Vector3(-.62,.26,0)).sub(this.ug.position):s.to,d=to.clone().sub(s.m.position),L=d.length(),hop=Math.max(0,Math.sin(T*6+s.m.id))**3*3.4+.15;d.multiplyScalar(1/(L||1));s.m.position.addScaledVector(d,Math.min(L,dt*hop*2.4));s.m.rotation.z=Math.atan2(d.y,d.x)+Math.sin(T*9)*.15;

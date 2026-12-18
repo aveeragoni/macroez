@@ -96,7 +96,7 @@ body.near #say{left:calc(50% - 176px);max-width:min(560px,calc(100vw - 390px))}
 body.guide #slow{top:auto;bottom:22px}body.guide #goal{top:250px}body.guide.near #say{left:calc(50% - 52px);max-width:min(520px,calc(100vw - 640px))}
 #lapse{left:50%;top:132px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:5px 6px 5px 18px;background:var(--ink);color:#f7f8f3}body.near #lapse{left:calc(50% - 176px)}
 #lapse b{font:700 21px/1 Alegreya,Georgia,serif;font-variant-numeric:tabular-nums;min-width:92px}#lapse button{background:var(--red)}
-#speed .sk{display:flex;align-items:center;gap:5px;background:var(--green);color:#fff}
+body.real #speed .sk,body.real #lapse{display:none!important}#speed .sk{display:flex;align-items:center;gap:5px;background:var(--green);color:#fff}
 #menu button{position:relative}#mailb{position:absolute;top:1px;right:1px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font:700 13px/18px "Alegreya Sans",sans-serif;text-align:center;padding:0 4px}
 .wt{display:flex;flex-wrap:wrap;gap:6px}.wt button{flex:1 1 auto;background:var(--green);color:#fff}
 .rows.letters>li{display:block}.rows.letters>li>.bt{margin-top:8px}.ok{color:var(--green)}.letters p{margin:3px 0 5px}.letters>li>button{margin-top:8px}.letters b{font:700 18px/1.2 Alegreya,Georgia,serif}
@@ -194,7 +194,7 @@ body.fp #joy{bottom:calc(var(--ph,0px) + 86px);left:14px}#fpb{bottom:calc(var(--
 .farm .ok{color:var(--green);white-space:nowrap}
 .keys{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:14px}.keys th{text-align:left;font-weight:700;padding:7px 12px 7px 0;white-space:nowrap;vertical-align:top;width:1%}.keys td{padding:7px 0;color:var(--dim);border-bottom:1px solid var(--line)}.keys th{border-bottom:1px solid var(--line)}
 .mv small{display:block;color:var(--dim);font-size:13px;margin-top:2px}.mv b .tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:10px;background:var(--soft);color:var(--ink);font-size:12px;font-weight:400;vertical-align:2px}.mv b .tag.ok{background:#dcebd2;color:#2c5a22}.rows>li>button:disabled{opacity:.4;cursor:default}
-.stc{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.stc button{display:grid;gap:3px;text-align:left;background:var(--soft);color:var(--ink);border-radius:10px;padding:10px 12px;border:2px solid transparent;font-weight:400}.stc b{font-size:16px}.stc span{font-size:13.5px;line-height:1.35}.stc small{color:var(--dim);font-size:12.5px}
+.gimg{display:block;width:100%;max-width:420px;height:auto;border-radius:12px;margin:6px 0 8px}.stc{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.stc button{display:grid;gap:3px;text-align:left;background:var(--soft);color:var(--ink);border-radius:10px;padding:10px 12px;border:2px solid transparent;font-weight:400}.stc b{font-size:16px}.stc span{font-size:13.5px;line-height:1.35}.stc small{color:var(--dim);font-size:12.5px}
 .stp{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;margin:4px 0 8px}.stp button{display:grid;gap:2px;align-content:start;background:var(--soft);color:var(--ink);border-radius:10px;padding:0 0 7px;overflow:hidden;border:2px solid transparent;font-weight:400}.stp img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block;margin-bottom:4px}.stp b{font-size:13.5px;line-height:1.2;padding:0 4px}.stp small{color:var(--dim);font-size:12px}
 .stc button[aria-pressed=true],.stp button[aria-pressed=true]{border-color:var(--red);background:#fff}.s-start h4{margin:12px 0 2px}.sum{background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:14px}
 .gear>li{flex-wrap:nowrap;align-items:flex-start}.gear .gi{flex:none;width:42px;height:42px;border-radius:10px;background:var(--soft);display:grid;place-items:center}.gear .gi svg{width:26px;height:26px;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.gear>li>button{flex:none;min-width:86px}.gear>li>button[aria-pressed=true]{background:var(--green)}.gear>li>button[aria-pressed=false]{background:var(--dim)}
@@ -222,12 +222,12 @@ body.fp #joy{bottom:calc(var(--ph,0px) + 86px);left:14px}#fpb{bottom:calc(var(--
 <div id="sheet" role="dialog" hidden></div>
 <div id="load"><h1>Bogkeeper</h1><p id="loadt">Walking to the greenhouse</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
-<script src="js/util.js"></script><script src="js/gfx.js"></script><script src="js/paints.js"></script><script src="js/plants1.js"></script><script src="js/plants2.js"></script><script src="js/flowers.js"></script><script src="js/render.js"></script><script src="js/species.js"></script><script src="js/forms.js"></script><script src="js/breed.js"></script><script src="js/sim.js"></script><script src="js/bugs.js"></script><script src="js/audio.js"></script><script src="js/view.js"></script><script src="js/world.js"></script><script src="js/ui.js"></script><script src="js/main.js"></script><script src="js/life.js"></script><script src="js/custom.js"></script><script src="js/trip.js"></script><script src="js/farm.js"></script><script src="js/fp.js"></script>
+<script src="js/util.js"></script><script src="js/gfx.js"></script><script src="js/paints.js"></script><script src="js/plants1.js"></script><script src="js/plants2.js"></script><script src="js/flowers.js"></script><script src="js/plants3.js"></script><script src="js/wither.js"></script><script src="js/render.js"></script><script src="js/species.js"></script><script src="js/forms.js"></script><script src="js/breed.js"></script><script src="js/sim.js"></script><script src="js/bugs.js"></script><script src="js/traps.js"></script><script src="js/audio.js"></script><script src="js/view.js"></script><script src="js/world.js"></script><script src="js/ui.js"></script><script src="js/main.js"></script><script src="js/life.js"></script><script src="js/custom.js"></script><script src="js/trip.js"></script><script src="js/farm.js"></script><script src="js/fp.js"></script>
 <script src="js/start.js"></script>
 <script src="js/gear.js"></script>
 <script src="js/flies.js"></script>
 <script src="js/supplies.js"></script>
-<script src="js/extras.js"></script><script src="js/boxes.js"></script>
+<script src="js/extras.js"></script><script src="js/boxes.js"></script><script src="js/real.js"></script>
 <script src="app.js"></script><script src="online.js"></script>
 </body>
 </html>

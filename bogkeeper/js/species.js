@@ -62,9 +62,41 @@ utricularia:{n:'Rabbit-ear bladderwort',short:'Bladderwort',sci:'Utricularia san
   light:[4,11,34],temp:[1,8,16,28,34,41],rh:[36,52],moist:[.5,.68,1,1.3],tds:[110,280],soil:{peat:1,sphag:.8,min:.8,nep:.6,pot:.02},
   leaf:1,mature:8,life:60,max:1,years:.45,dorm:null,flower:{m:[0,1,2,3,4,5,6,7,8,9,10,11],size:.45,days:30,self:'auto'},germ:20,strat:0,digest:1,cap:99,S:.62,low:0,lure:0,
   care:['Keep it soaking wet, with water up to near the soil surface.','Its traps are underground and about a millimetre wide, so it feeds itself on tiny swimming creatures.','Bright shade or soft sun keeps it flowering all year.','Pull off a plug and drop it in a new pot to make another.'],
-  note:'A bladder trap fires in under a millisecond, one of the fastest movements in any plant.'}
+  note:'A bladder trap fires in under a millisecond, one of the fastest movements in any plant.'},
+/* --- the odd ones. aq: lives in a tub of water; tw: what its traps are called; selfFeed: catches its own food out of sight;
+   trunk: leaves climb a stem as they age; tuft: grass leaves drawn as one clump; season: months its traps grow in --- */
+aldrovanda:{n:'Waterwheel plant',short:'Waterwheel',sci:'Aldrovanda vesiculosa',from:'Warm, still, shallow ponds and swamps from Europe to Japan, Africa and Australia. Endangered almost everywhere',trap:'suction',tw:'trap',lw:'shoot',lwp:'shoots',place:'bench',price:24,hard:4,aq:1,flat:1,noRest:1,pot:'tub',
+  light:[5,15,45],temp:[-6,6,20,32,36,40],rh:[0,1],moist:[.82,.96,1.01,1.5],tds:[30,120],soil:{peat:1,sphag:.8,nep:.4,min:.2,pot:0},
+  leaf:5,mature:16,life:55,max:8,years:.4,dorm:'cold',flower:{m:[6,7],size:.8,days:10,self:'auto'},germ:30,strat:0,digest:1,cap:99,S:1,low:0,lure:0,selfFeed:.03,
+  care:['It has no roots. It floats just under the surface of a tub of soft water.','Top the tub up with rain or distilled water. It loses some to the air every day, and the minerals left behind build up.','Put a layer of peat on the bottom. The water should look like weak tea.','Warm sun and warm water, above 25 °C, make it grow fast. It splits into new plants as it goes.','In autumn it shrinks into small green buds, called turions, which sink to the bottom for the winter.'],
+  note:'A Venus flytrap’s only living cousin. Each whorl holds about eight tiny traps, and they snap shut on water fleas in a fiftieth of a second.'},
+genlisea:{n:'Corkscrew plant',short:'Corkscrew',sci:'Genlisea hispidula',from:'Wet, sandy seeps and marshes in eastern and southern Africa',trap:'suction',tw:'underground trap',place:'bench',price:16,hard:2,noRest:1,under:'genlisea',
+  light:[5,14,40],temp:[3,9,18,29,33,39],rh:[45,62],moist:[.55,.72,1,1.3],tds:[60,160],soil:{sphag:1,peat:.9,min:.7,nep:.6,pot:0},
+  leaf:5,mature:14,life:70,max:16,years:.8,dorm:null,flower:{m:[0,1,2,3,10,11],size:.55,days:24,self:'hand'},germ:25,strat:0,digest:1,cap:99,S:1,low:.06,lure:0,selfFeed:.02,
+  care:['Keep it sopping wet. A pot standing in water is right.','Bright light, but no fierce midday sun.','Its traps hang down in the wet soil. Grow it in a clear pot if you want to see them.','It flowers most in the cool months, on tall thin stalks.','Too hot, and the flower stalks wither before they open.'],
+  note:'It has no roots. Under the soil it grows white, rootlike leaves that split into two corkscrews. Tiny animals swim in through the spiral slits, and rows of inward-pointing hairs stop them getting back out.'},
+triantha:{n:'Western false asphodel',short:'False asphodel',sci:'Triantha occidentalis',from:'Mountain fens, bogs and wet meadows from Alaska to California, Washington included',trap:'sticky',tw:'sticky stem',twp:'sticky stems',lw:'stem',lwp:'stems',place:'bench',price:20,hard:3,tuft:1,season:[4,5,6,7],ageKey:1,
+  light:[12,26,65],temp:[-25,3,14,26,31,38],rh:[30,48],moist:[.32,.55,1,1.2],tds:[80,240],soil:{peat:1,sphag:.9,min:.8,nep:.6,pot:0},
+  leaf:9,mature:22,life:62,max:4,years:2.5,dorm:'cold',flower:{m:[6],size:.6,days:30,self:'hand'},germ:40,strat:60,digest:6,cap:2,S:1,low:1.4,lure:.16,
+  care:['Full sun and a pot standing in water, like a bog.','A real winter: it dies back to its roots and needs about three months of cold.','In summer it sends up wiry flower stalks. The top part of each stalk is sticky.','Only small flies and midges stick. Bees are too big and strong, so they still pollinate the flowers.'],
+  note:'Only shown to be carnivorous in 2021. Sticky hairs on its flower stalks catch midges, and it can get up to two thirds of its nitrogen from them.'},
+byblis:{n:'Rainbow plant',short:'Rainbow plant',sci:'Byblis liniflora',from:'Sandy, seasonally wet ground in northern Australia and southern New Guinea',trap:'sticky',place:'bench',price:12,hard:2,trunk:1,
+  light:[9,22,60],temp:[5,14,22,34,38,44],rh:[40,58],moist:[.26,.44,.95,1.1],tds:[100,250],soil:{peat:1,min:.9,sphag:.75,nep:.7,pot:0},
+  leaf:2.5,mature:10,life:45,max:22,years:.35,dorm:null,flower:{m:[0,1,2,3,4,5,6,7,8,9,10,11],size:.4,days:16,self:'auto'},germ:21,strat:0,digest:6,cap:2,S:1,low:.75,lure:.12,
+  care:['Lots of sun and warmth. It hates the cold.','Keep it damp, not soggy. A shallow tray of water in summer is fine.','Its leaves never move. Insects just stick to the glue.','The seed is hard to wake: soak it in hot water first, as a bush fire would.','In the wild it lives for a single season, but in a warm greenhouse it carries on.'],
+  note:'In sunshine the glue drops on its hairs split the light into rainbow colours, which gives it its name.'},
+drosophyllum:{n:'Portuguese dewy pine',short:'Dewy pine',sci:'Drosophyllum lusitanicum',from:'Dry, rocky heaths in Portugal, south-west Spain and northern Morocco',trap:'sticky',place:'bench',price:28,hard:3,trunk:1,
+  light:[12,28,70],temp:[-3,4,15,30,38,44],rh:[20,40],moist:[.10,.18,.48,.66],tds:[150,420],soil:{min:1,peat:.45,nep:.5,sphag:.25,pot:0},
+  leaf:9,mature:30,life:220,max:22,years:2.5,dorm:null,flower:{m:[3,4,5],size:.55,days:28,self:'auto'},germ:30,strat:0,digest:5,cap:6,S:1,low:-.3,lure:.26,
+  care:['Unlike almost every other carnivorous plant, it hates wet feet. Never stand it in water.','A gritty, sandy mix that drains fast. Let the top dry a little between waterings.','Full sun. A clay pot helps it dry out.','It hates its roots being disturbed. Sow it where it will stay, and repot only if you must.','It smells of honey, which brings in the flies.'],
+  note:'A little shrub of long, pine-needle leaves covered in red-tipped glue drops. The leaves never move, and they unroll the opposite way to a sundew’s.'},
+roridula:{n:'Bug bush',short:'Bug bush',sci:'Roridula gorgonias',from:'Damp mountain fynbos in the Western Cape, South Africa',trap:'sticky',place:'bench',price:45,hard:4,trunk:1,bugs:1,
+  light:[12,26,65],temp:[-2,5,14,27,32,38],rh:[35,55],moist:[.22,.40,.85,.98],tds:[80,200],soil:{peat:1,min:.95,sphag:.8,nep:.75,pot:0},
+  leaf:6,mature:24,life:290,max:36,years:4,dorm:null,flower:{m:[3,4,5],size:.6,days:28,self:'hand'},germ:60,strat:0,digest:9,cap:8,S:1,low:-.1,lure:.30,
+  care:['Bright sun and cool nights, like a mountain in the Cape.','Damp, never waterlogged, soil.','Its resin is too strong for its own good: it can’t digest anything itself.','Little assassin bugs live on it, running over the glue without sticking. They eat what it catches, and their droppings feed the plant.','Never spray it with insecticide. It kills the bugs, and then the plant starves.'],
+  note:'It holds on to insects far bigger than a sundew could, but only through its bugs can it eat them. The bugs live nowhere else.'}
 };
-const ORDER=['ventrata','dionaea','capensis','spatulata','ping','flava','leucophylla','purpurea','darlingtonia','cephalotus','heliamphora','utricularia'];
+const ORDER=['ventrata','dionaea','capensis','spatulata','ping','flava','leucophylla','purpurea','darlingtonia','cephalotus','heliamphora','utricularia','aldrovanda','genlisea','triantha','byblis','drosophyllum','roridula'];
 
 const SOILS={
 nep:{n:'Sphagnum and perlite',d:'Half long-fibre sphagnum, half perlite. Airy and fast-draining. For Nepenthes.',cost:4,hold:.50,tds:12,age:800,c:'moss'},
@@ -91,4 +123,4 @@ worm:{n:'Dried bloodworms',len:.9,food:.22,live:0,cost:.1},
 pellet:{n:'Betta fish pellet',len:.18,food:.12,live:0,cost:.1},
 ham:{n:'Bit of ham',len:.9,food:.12,live:0,cost:0,bad:1}
 };
-const POTS={p9:{n:'9 cm pot',r:4.5,h:8.5,cost:1},p12:{n:'12 cm pot',r:6,h:11,cost:2},p17:{n:'17 cm pot',r:8.5,h:15,cost:3},b20:{n:'20 cm hanging basket',r:10,h:12,cost:5}};
+const POTS={p9:{n:'9 cm pot',r:4.5,h:8.5,cost:1},p12:{n:'12 cm pot',r:6,h:11,cost:2},p17:{n:'17 cm pot',r:8.5,h:15,cost:3},b20:{n:'20 cm hanging basket',r:10,h:12,cost:5},tub:{n:'Glass water tub',r:12,h:12,cost:7,aq:1}};

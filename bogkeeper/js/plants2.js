@@ -102,15 +102,15 @@ leaf(o){
     const LF=curve(16,LL,t=>la+.42*(1-smooth(0,.2,t))*op-.16*t*op,ly,0,base);
     blade(D,LF,t=>{const x=t*LL/(Lm*lerp(1,.92*lk,op)),m=mw(x)*1.05+wb*.12*(1-op),rd=Wm*.5*Math.pow(Math.max(0,Math.sin(PI*Math.pow(.05+.95*clamp(x),.82))),.5);return ks*lerp(m,lerp(m,rd,.45),op)},{nu:12,fold:-.04-.02*(1-op),cup:lerp(-.22,-.40,op),wave:.025*op,wf:1.2,s0:.97,s1:1,uv:[.2,.45,.8,.95]});
     D.rod([vadd(base,hf.T,-wb*.5),base,at(LF[1],0,0)],H*.02,6,{uv:[.4,.5,.6,.6],s0:.97,s1:.97});
-    pr.push(part('nepLid',D,{grp:'p'}));
     if(V.fang&&op>.3){const Fg=new Mesher(),mb0=vmix(rim(0),hb,.7);for(const k of[-1,1]){const p0=vadd(vadd(hb,sd,k*H*.085),hf.T,H*.02),p2=vadd(vadd(vmix(p0,mb0,.6),hf.T,-H*.16*V.fang*smooth(.3,.9,op)),sd,k*H*.012),p1=vadd(vadd(vmix(p0,p2,.45),hf.T,H*.03),sd,k*H*.02);   // two fangs under the lid (N. bicalcarata)
       Fg.rod([p0,p1,p2],t=>H*.03*Math.pow(1-t,.75)+.03*S,6,{s0:.98,s1:1})}pr.push(part('peri',Fg,{grp:'p'}))}
-    const sp=at(LF[0],.0,0,-.05*S);T.rod([base,vadd(sp,[-.16*S,.10*S,0]),vadd(sp,[-.30*S,.28*S,.03*S])],t=>S*.035*(1-t*.8),5,{s0:.98,s1:1});
+    const sp=at(LF[0],.0,0,-.05*S);D.rod([base,vadd(sp,[-.16*S,.10*S,0]),vadd(sp,[-.30*S,.28*S,.03*S])],t=>S*.035*(1-t*.8),5,{s0:.98,s1:1});
+    pr.push(part('nepLid',D,{grp:'p'}));
     out.parts.push(...pr);
     const lv=lerp(.30,.46,clamp(o.fill===undefined?.5:o.fill)),ff=frameAt(P,lv);
     if(op>.5&&(o.fill===undefined||o.fill>.02))out.fluid=fluidDisc([ff.x,ff.y,ff.z],r(lv)*.93,r(lv)*.93).build();
     const m=rim(0),mb=rim(PI),mc=vmix(m,mb,.45);
-    Object.assign(A,{trap:mc,body:(f=>[f.x,f.y,f.z])(frameAt(P,.45)),up:hf.T,fwd:vscale(hf.N,-1),side:hf.B,r:H*.55,H,open:op>.6,ready:op>.6,pool:[ff.x,ff.y,ff.z],poolR:r(lv)*.7,rim,land:rim(.9),center:(f=>[f.x,f.y,f.z])(frameAt(P,.55))});
+    Object.assign(A,{trap:mc,body:(f=>[f.x,f.y,f.z])(frameAt(P,.45)),up:hf.T,fwd:vscale(hf.N,-1),side:hf.B,r:H*.55,H,open:op>.6,ready:op>.6,pool:[ff.x,ff.y,ff.z],poolR:r(lv)*.7,rim,land:rim(.9),hook:[Q.x,Q.y,Q.z],vine:TF.filter((f,i)=>i%2===0||i===TF.length-1).map(f=>{const M=.12*S;return[f.x+f.N[0]*M,f.y+f.N[1]*M,f.z+f.N[2]*M]}),tube:tubeOf(P,r,t=>sq(t)*flat,.07,tf*.97,22),center:(f=>[f.x,f.y,f.z])(frameAt(P,.55))});
   }else Object.assign(A,{trap:[TF[TF.length-1].x,TF[TF.length-1].y,TF[TF.length-1].z],up:[0,1,0],fwd:[1,0,0],side:[0,0,1],r:S*4,ready:false});
   out.parts.push(part('tendril',T));out.anch=A;return out;
 },
@@ -146,7 +146,7 @@ function sarrPitcher(o,c0){
     q.x=p[0];q.y=p[1];q.z=p[2];q.s=.97+.03*v;q.a=1;});
   const parts=[part(c.mt,M),part(c.ml,D)];
   const mf=pos(0,1),mb=pos(PI,1),mc=vmix(mf,mb,.45),lv=c.pool||.22,ff=frameAt(P,lv);
-  const out={parts,anch:{trap:mc,up:Z.T,fwd:Z.N,side:Z.B,r:S*c.view,H,open:op>.7,ready:op>.7,pool:[ff.x,ff.y,ff.z],poolR:r(lv)*.7,rim:a=>pos(a,1),land:pos(.5,1),center:(f=>[f.x,f.y,f.z])(frameAt(P,c.mid||.8))}};
+  const out={parts,anch:{trap:mc,up:Z.T,fwd:Z.N,side:Z.B,r:S*c.view,H,open:op>.7,ready:op>.7,pool:[ff.x,ff.y,ff.z],poolR:r(lv)*.7,rim:a=>pos(a,1),land:pos(.5,1),tube:tubeOf(P,r,()=>Math.min(1,c.sq||1),.06,.93,26),center:(f=>[f.x,f.y,f.z])(frameAt(P,c.mid||.8))}};
   if(c.pool&&op>.6&&(o.fill===undefined||o.fill>.02))out.fluid=fluidDisc([ff.x,ff.y,ff.z],r(lv)*.95/Math.max(.5,Math.abs(Z.T[1])),r(lv)*.95).build();
   return out;
 }
@@ -172,7 +172,7 @@ BUILD.darlingtonia={leaf(o){
   if(op>.2)for(const sd of[-1,1]){const L=k*R.r(4.6,5.8)*op,F=curve(18,L,t=>-1.25-.25*Math.sin(t*3)+.55*t*t,t=>tw*.5+sd*(.10+1.0*smooth(.15,.75,t)),t=>sd*(.5+1.5*t),m);
     blade(D,F,t=>k*(.36+.62*Math.sin(PI*Math.pow(clamp(t*.93+.05),1.25)))*(1-smooth(.9,1.02,t)*.8),{nu:8,fold:.10,cup:-.5,wave:.16,wf:1.6,seed:o.seed%53+sd,s0:.98,s1:1})}
   const mc=at(Z,0,0),dm=frameAt(P,.86);
-  return{parts:[part('darl',M),part('darlT',D)],anch:{trap:mc,up:vscale(Z.T,-1),fwd:vscale(Z.N,1),side:Z.B,r:S*7,H,open:op>.7,ready:op>.7,pool:[P[8].x,P[8].y,P[8].z],poolR:r(.12)*.6,rim:a=>pos(a,1),land:m,center:[dm.x,dm.y,dm.z]}};
+  return{parts:[part('darl',M),part('darlT',D)],anch:{trap:mc,up:vscale(Z.T,-1),fwd:vscale(Z.N,1),side:Z.B,r:S*7,H,open:op>.7,ready:op>.7,pool:[P[8].x,P[8].y,P[8].z],poolR:r(.12)*.6,rim:a=>pos(a,1),land:m,tube:tubeOf(P,r,()=>1,.05,.93,40),center:[dm.x,dm.y,dm.z]}};
 }};
 
 /* ================= Albany pitcher plant ================= */
@@ -207,7 +207,7 @@ leaf(o){
   D.sheet(52,16,(u,v,q)=>{const p=ld(u,.04+.96*v);q.x=p[0];q.y=p[1]-k*.07*(1-Math.pow(v,6));q.z=p[2];q.s=.97+.03*v;q.a=.8},{flip:true});
   if(g>.4)for(let i=0;i<46;i++){const u=(i+.5)/46,p=ld(u,1),c=ld(u,.9);HR.add(p,vnorm(vadd(vsub(p,c),[R.n()*.06,k*.06+R.n()*.06,R.n()*.06])),k*R.r(.2,.38),k*.0055,hc)}
   const parts=[part('cepOut',M),part('cepClaw',C,{ripe:1}),part('cepLid',D),part('stalkG',T)],lv=.38,ff=frameAt(P,lv),mc=vmix(pos(0,1),pos(PI,1),.5),out={parts,hair:HR,hairOnly:1,
-    anch:{trap:mc,up:P[30].T,fwd:vscale(P[30].N,-1),side:P[30].B,r:S*3,H,open:op>.6,ready:op>.6,pool:[ff.x,ff.y,ff.z],poolR:r(lv)*.7,rim:a=>pos(a,1),land:pos(.6,1),center:[P[16].x,P[16].y,P[16].z]}};
+    anch:{trap:mc,up:P[30].T,fwd:vscale(P[30].N,-1),side:P[30].B,r:S*3,H,open:op>.6,ready:op>.6,pool:[ff.x,ff.y,ff.z],poolR:r(lv)*.7,rim:a=>pos(a,1),land:vadd(pos(.6,1),[0,k*.19,0]),tube:tubeOf(P,r,()=>1,.07,.82,20),center:[P[16].x,P[16].y,P[16].z]}};
   if(op>.5)out.fluid=fluidDisc([ff.x,ff.y,ff.z],r(lv)*.93,r(lv)*1.0).build();return out;
 },
 phyll(o){                                                              // the flat, glossy leaves it makes as well
@@ -229,7 +229,7 @@ BUILD.heliamphora={leaf(o){
   const N=new Mesher(),b=pos(PI,1),Z=P[40],n1=vadd(vadd(b,Z.T,k*.22),Z.N,k*.03),n2=vadd(vadd(b,Z.T,k*.46),Z.N,k*.16);
   N.rod([vadd(b,Z.T,-k*.15),n1,n2],t=>k*lerp(.13,.07,t),7,{r:.5});
   N.sheet(16,8,(u,v,q)=>{const a=u*TAU,e=v*PI*.60,x=Math.sin(e)*Math.cos(a)*k*.34*sk,z=Math.sin(e)*Math.sin(a)*k*.27*sk,y=Math.cos(e)*k*.24*sk;const c=vadd(vadd(n2,Z.N,k*.16),Z.T,k*.02),dN=vnorm(vadd(Z.N,Z.T,-.35)),dT=vnorm(vadd(Z.T,Z.N,.35));const p=vadd(vadd(vadd(c,dN,x),dT,y),Z.B,z);q.x=p[0];q.y=p[1];q.z=p[2];q.r=.6},{wrap:true});
-  const lv=.40,ff=frameAt(P,lv),mc=vmix(pos(0,1),pos(PI,1),.4),out={parts:[part('helOut',M),part('helSpoon',N)],anch:{trap:mc,up:Z.T,fwd:Z.N,side:Z.B,r:S*5,H,open:op>.6,ready:op>.6,pool:[ff.x,ff.y,ff.z],poolR:r(lv)*.7,rim:a=>pos(a,1),land:vadd(b,Z.T,k*.3),center:(f=>[f.x,f.y,f.z])(frameAt(P,.7))}};
+  const lv=.40,ff=frameAt(P,lv),mc=vmix(pos(0,1),pos(PI,1),.4),out={parts:[part('helOut',M),part('helSpoon',N)],anch:{trap:mc,up:Z.T,fwd:Z.N,side:Z.B,r:S*5,H,open:op>.6,ready:op>.6,pool:[ff.x,ff.y,ff.z],poolR:r(lv)*.7,rim:a=>pos(a,1),land:vadd(b,Z.T,k*.3),tube:tubeOf(P,r,sq,.05,.80),center:(f=>[f.x,f.y,f.z])(frameAt(P,.7))}};
   if(V.pil&&op>.4){const HR=new Insts();for(let i=0;i<260;i++){const a=R.r(-2.7,2.7)+PI,v=R.r(.70,.985),p=pos(a,v),q=pos(a,v-.06),f=frameAt(P,v*top(a)),inw=vnorm(vsub([f.x,f.y,f.z],p));HR.add(p,vnorm(vadd(vadd(vnorm(vsub(q,p)),inw,.75),[R.n()*.2,R.n()*.2,R.n()*.2])),k*R.r(.22,.46),k*.0065,[.93,.92,.84])}out.hair=HR;out.hairOnly=1}
   if(op>.5)out.fluid=fluidDisc([ff.x,ff.y,ff.z],r(lv)*.95,r(lv)*.95).build();return out;
 }};
