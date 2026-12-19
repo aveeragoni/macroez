@@ -257,44 +257,32 @@ const Trip={on:null,clk:[],views:new Map(),wild:[],tool:'photo',
     this.zone=null;for(const o of this.hid)o.visible=true;this.hid=[];G.scene.fog.near=this.fog[0];G.scene.fog.far=this.fog[1];for(const v of Views.map.values())v.g.visible=true;
     if(FP.BOX0)FP.BOX=FP.BOX0;this.on=null;FP.place(this.back);$('tools').innerHTML=this.tbar;UI.tool(Play.tool);UI.plant();G.shadowDirty=3;Save.write();UI.say('Home again. Your seeds and notes are in the bag and the Book.');
   },
-  notes(){const N=W.notes||[];if(!N.length)return'<p>No field notes yet. Open Travel, or click the map by the door, and go and see a plant where it grows wild. Every photo you take there lands here.</p>';
-    return'<div class="coll notes">'+N.slice().reverse().map(n=>{const t=TRIPS.find(x=>x.id===n.trip);return`<figure><img src="${n.img}" alt=""><figcaption><b>${esc(SP(kind(n.k)).short)}</b>${t?esc(t.name)+', '+when(n.t):''}</figcaption></figure>`}).join('')+'</div>'}
 };
-SHEETS.trip=function(){
-  const r=W.trips||{};setTimeout(()=>{const c=$('tmap');if(c)drawWorld(c.getContext('2d'),c.width,c.height,{paper:1})},0);
-  return['Travel',`<canvas id="tmap" width="960" height="470" aria-label="World map with the places you can visit"></canvas><p>Go and see the plants where they grow wild. ${W.real?'In Real life mode no days are skipped and nobody minds the greenhouse while you are out.':'A friend looks after the greenhouse while you are away.'} Every place has real rules about what may be taken, and you keep to them.</p><ul class="rows">${TRIPS.map(t=>`<li><div><b>${t.name}, ${t.place}</b><span>${t.plants.filter(x=>!x[5]).map(x=>x[4]?SP(kind(x[4])).short:SPECIES[x[0]].short).filter((v,i,a)=>a.indexOf(v)===i).join(', ')}${t.plants.some(x=>x[5])?', and something rare':''}. ${W.real?'':t.days+' days. '}${t.take?'Wild seed with a permit.':'Photographs only.'} Seed stall.${r[t.id]?' Been '+r[t.id].n+(r[t.id].n>1?' times':' time')+', found '+Trip.found(t).length+' of '+Trip.kinds(t).length+'.':' '+Trip.kinds(t).length+' kinds to find.'}</span><small>${t.law}</small></div><button data-a="trip" data-v="${t.id}">${W.sandbox?'Go':'Go, $'+t.cost}</button></li>`).join('')}</ul>`]};
-SHEETS.tguide=function(){const t=Trip.on;if(!t||t.garden)return['Field guide','<p>Only on a trip.</p>'];const N=W.notes||[],r=(W.trips||{})[t.id]||{},sd=r.seed&&typeof r.seed==='object'?r.seed:{},H=t.hint||{};
-  const ks=Trip.kinds(t),f=Trip.found(t);return['Field guide',`<p><b>${esc(t.name)}</b>, ${esc(t.place)}. You have photographed ${f.length} of the ${ks.length} kinds that grow here. Walk the trail and look off it too: rare plants grow alone, away from the rest.</p><ul class="rows">${ks.map(k=>{const e=t.plants.find(x=>(x[4]||x[0])===k),n=N.find(q=>q.trip===t.id&&q.k===k),nm=SP(kind(k)).short,rare=!!e[5],T=Trip.on&&[].concat(t.take||[]).some(x=>x.sp===e[0]&&(!x.f||x.f.includes(e[4])))&&!rare;
-    return`<li>${n?`<img src="${n.img}" alt="" style="width:72px;height:54px;object-fit:cover;border-radius:6px;margin-right:10px">`:`<span style="display:inline-block;width:72px;height:54px;border-radius:6px;margin-right:10px;background:#0001;text-align:center;line-height:54px;font-size:22px;color:#0005">?</span>`}<div><b>${n||!rare?esc(nm)+(rare?' · rare':''):'Something rare'}</b><span>${n?'Photographed.':rare?esc(H[k]||'Grows alone, well away from the path.'):'Not photographed yet.'}${T?(sd[k]?' Seed collected.':' Your permit covers a little seed.'):''}</span></div></li>`}).join('')}</ul><p>Click the notice board by the car park for the rules here, and the stall next to it for seed grown in cultivation.</p>`]};
-SHEETS.tshop=function(){const t=Trip.on;if(!t||!t.shop)return['Nursery stall','<p>Nobody is here.</p>'];return['Nursery stall',`<p>A local grower sells seed from plants raised in cultivation, with the paperwork to take it home. Wild plants stay wild, and you still get to grow them.</p><ul class="rows">${t.shop.map(([sp,f,n,c],i)=>`<li><div><b>${esc(f?SP(kind(f)).short:SPECIES[sp].short)}</b><span>${n} seeds, grown in cultivation. ${esc(f?FORMS[f].sci||'':SPECIES[sp].sci)}</span></div><button data-a="tbuy" data-v="${i}">${W.sandbox?'Take':'$'+c}</button></li>`).join('')}</ul>`]};
-SHEETS.tlaw=function(){const t=Trip.on;if(!t||t.garden)return['Notice board',''];return['Notice board',`<p><b>${esc(t.name)}</b>, ${esc(t.place)}</p><p>${esc(t.about)}</p><p>${esc(t.law)}</p><p>${t.take?'Your permit covers a little seed of: '+esc(Trip.permit(t))+'. One small collection of each, never from a rare plant.':'Photographs only. The seed stall sells cultivated seed you can take home.'}</p>`]};
 Object.assign(UI.A,{trip(v){UI.sheet(null);Trip.go(v)},ttool(v){Trip.setTool(v)},home(){Trip.home()},tguide(){UI.sheet('tguide')},tshop(){UI.sheet('tshop')},tlaw(){UI.sheet('tlaw')},
   tbuy(v){const t=Trip.on,e=t&&t.shop&&t.shop[+v];if(!e)return;const c=W.sandbox?0:e[3];if(W.money<c)return UI.say('That costs $'+c+'.');W.money-=c;addSeed(e[0],e[2],e[1]||undefined);Snd.coin();UI.say(e[2]+' '+(e[1]?SP(kind(e[1])).short:SPECIES[e[0]].short)+' seeds are in your bag.');UI.sheet('tshop')}});
 /* ---------- the grower's guide: after the tutorial, how to breed, sell and travel ---------- */
 const HOW={
   cross:['Make a hybrid',[
-    ['Wait for a flower','Flytraps bloom in spring, sundews most of the year, Ventrata in autumn. To skip the wait, open a plant’s card and press <b>Watch it flower</b>.','flower'],
-    ['Pick up pollen','Press <kbd>7</kbd> for the pollen brush and click an open flower. The pollen goes in your tin and keeps for months.','brush'],
-    ['Dust another flower','Click a flower on a <i>different</i> plant of a related kind: flytrap with flytrap, Nepenthes with Nepenthes, any trumpet with any trumpet.',''],
-    ['Harvest the pod','Weeks later the pod turns brown. Press <kbd>5</kbd> to trim, and click the pod to collect the seed.',''],
-    ['Sow and choose','Open <b>Bag</b> and sow. Four different seedlings come up. Keep the one you like best and give it a name. That hybrid is yours.','bag'],
-    ['Or plan one','The <b>Plant designer</b> in the shop lets you plan a cross with sliders and have it grown for you.','design']]],
+    ['Wait for a flower','Open a plant’s tag and press <b>Watch it flower</b> to skip the wait.','flower'],
+    ['Pick up pollen','Press <kbd>7</kbd> and click an open flower. Pollen keeps for months.','brush'],
+    ['Dust another flower','Click a flower on a <i>different</i> plant of the same family. Nepenthes are male or female, so you need one of each, or pollen by post.',''],
+    ['Harvest the pod','When the pod is brown, press <kbd>5</kbd> and click it.',''],
+    ['Sow and choose','Sow it from your <b>Bag</b>. Four different seedlings come up: keep the best one and name it.','bag'],
+    ['Or plan one','In the shop, <b>Design</b> plans a cross with sliders.','design']]],
   sell:['Sell what you grow',[
-    ['Choose a plant','Aim at it and press <b>More about it</b> on its card. The price is on the Sell button. Click twice to sell.',''],
-    ['What sets the price','The kind of plant, its size and health, and extra crowns. A rare variety is worth more, and your own named hybrids most of all.',''],
-    ['Keep a copy first','Take a leaf cutting, or divide a clump when you repot, so you sell one and keep one.',''],
-    ['Letters pay better','People write asking for plants, seed or insects, and pay more than a straight sale. Open <b>Letters</b>.','mail'],
-    ['Win a ribbon','A ribbon at the plant show pays a prize, and the plant is worth more to collectors afterwards.','show']]],
+    ['Choose a plant','The <b>Sell</b> button on its tag shows the price. Click twice.',''],
+    ['What sets the price','Big, healthy and rare plants sell for more. Your own hybrids sell for the most.',''],
+    ['Keep a copy first','Take a cutting, or split a clump when you repot.',''],
+    ['Letters pay better','People who write to you pay more than the shop does.','mail'],
+    ['Win a ribbon','The plant show pays a prize, and a ribbon makes the plant worth more.','show']]],
   trip:['Travel for wild plants',[
-    ['Pick a place','Open <b>Travel</b>, or click the map on the wall by the house door. Each trip costs money and takes days. A friend waters while you are away.','trip'],
-    ['Walk and photograph','In the wild, press <kbd>1</kbd> for the camera and click a plant. The photo goes in your <b>Field notes</b> in the Book.',''],
-    ['Collect seed, legally','Where the trip says <i>Seed with a permit</i>, press <kbd>2</kbd> and click a plant to take a little seed. Real laws apply: no wild flytraps, and nothing from parks.',''],
-    ['Grow it at home','Press <b>Go home</b> and sow the seed from your Bag. From Luzon you bring back alata and ventricosa: cross the two and you have made your own Ventrata.','bag']]]};
+    ['Pick a place','Open <b>Travel</b>, or click the map on the wall. A friend waters while you are away.','trip'],
+    ['Walk and photograph','Press <kbd>1</kbd> and click a plant. It lands under <b>Photos</b> in the Book.',''],
+    ['Collect seed, legally','Where a trip says <b>Seeds</b>, press <kbd>2</kbd> and click a plant. Real laws apply.',''],
+    ['Grow it at home','Sow the seed from your Bag. Cross Luzon’s alata and ventricosa, and you have made your own Ventrata.','bag']]]};
 const howGo={flower(){const p=W.plants.find(q=>alive(q)&&q.stage==='plant'&&shows(q).some(s=>/flower/i.test(s.label)));if(!p)return UI.say('Nothing is old enough to flower yet. Grow one on, or buy a bigger plant.');UI.sheet(null);FP.on?FP.face(p):Cam.focus(p)},
   brush(){UI.sheet(null);UI.tool('pollinate')},bag(){UI.sheet('seeds')},design(){UI.sheet('design')},mail(){UI.sheet('mail')},show(){UI.sheet('show')},trip(){UI.sheet('trip')}};
-function howHTML(){const t=UI.how||'cross';return`<div class="seg">${Object.entries(HOW).map(([k,v])=>`<button data-a="how" data-v="${k}" aria-pressed="${t===k}">${v[0]}</button>`).join('')}</div><ol class="howl">${HOW[t][1].map(([a,b,g])=>`<li><b>${a}</b><span>${b}</span>${g?`<button class="q" data-a="howgo" data-v="${g}">Show me</button>`:''}</li>`).join('')}</ol>`}
-SHEETS.how=function(){return['Grower’s guide','<p>The tutorial is done. These are the big things to do next.</p>'+howHTML()]};
-Object.assign(UI.A,{how(v){UI.how=v;UI.sheet(UI.open||'how')},howgo(v){howGo[v]&&howGo[v]()}});
+Object.assign(UI.A,{how(v){if(v!==UI.how)UI.m.how=0;UI.how=v;UI.sheet('how')},howgo(v){howGo[v]&&howGo[v]()}});
 {const at=STEPS.findIndex(s=>s.k==='lapse')+1,old=new Set(['mail','sent','form','cross','ribbon','hybrid']),keep=STEPS.filter(s=>old.has(s.k)),by=k=>keep.find(s=>s.k===k);
   STEPS.splice(at,STEPS.length-at,
   {k:'guide2',t:'Tutorial done',d:'Next, the grower’s guide: make hybrids, sell what you grow, and travel to collect wild seed.',b:'Open the guide',go(){tut('guide2');UI.how='cross';UI.sheet('how')}},

@@ -99,15 +99,12 @@ const Farm={built:{},box:[],marks:null,
       const a=this.aisle(f),dw=f.kind==='glass'?24:34,t=3;b.push([f.x0,f.x1,f.z0-t,f.z0+t],[f.x0,f.x1,f.z1-t,f.z1+t],[f.x1-t,f.x1+t,f.z0,f.z1],[f.x0-t,f.x0+t,f.z0,a-dw],[f.x0-t,f.x0+t,a+dw,f.z1]);
       if(f.kind==='glass')b.push([f.x0+20,f.x1-20,f.z0,a-27],[f.x0+20,f.x1-20,a+27,f.z1]);else b.push([f.x0+20,f.x1-20,f.z0,f.z0+96],[f.x0+20,f.x1-20,f.z1-96,f.z1])}
     this.box=b;if(FP.base){FP.BOX=FP.base.concat(b);if(Trip.on)FP.BOX0=FP.BOX}}};
-SHEETS.farm=function(){const E=W.exp||{},n=SPOTS.length,full=SPOTS.filter(s=>plantAt(s.id)).length;
-  return['Grow the farm',`<p>You have ${n} places for plants and ${full} are in use. Everything here is built outside the door in the east end of the greenhouse.</p><ul class="rows farm">${FARM.map(f=>{const has=E[f.id],need=f.need&&!E[f.need];
-    return`<li><div><b>${f.name}</b><span>${Farm.places(f)} places, ${f.z==='out'?'outdoors':f.z==='warm'?'heated like the warm house':'frost-free like the cold house'}. ${f.about}</span></div>${has?'<b class="ok">Built</b>':need?'<span>Build the '+FX[f.need].name.toLowerCase()+' first</span>':`<button data-a="build" data-v="${f.id}">${W.sandbox?'Build':'Build, $'+f.price}</button>`}</li>`}).join('')}</ul>`]};
 Object.assign(UI.A,{build(v){Farm.buy(v)}});
 GOALS.push(['farm0','Out in the rain','Build the bog garden',20],['farm1','Up in the clouds','Build the highland house',40],['farm2','Nursery','Build a growing tunnel',60],['farm3','The farm','Build the second tunnel',100]);
 HOW.farm=['Grow the farm',[
-  ['Find the door','The east end of the greenhouse, past the cool cabinet, has a door to the yard. The plots are marked out with string.',''],
-  ['Build','Click a plot’s sign, or open <b>Shop</b> and press <b>Grow the farm</b>. Start with the bog garden: it is cheap, and trumpets and flytraps love it.','farm'],
-  ['Fill it','Buy plants, sow seed, or use <kbd>9</kbd> Move to carry pots out. Outdoor beds are watered by the rain.',''],
-  ['Keep going','The highland house is for Nepenthes; the tunnels give you more than a hundred places each.','farm']]];
+  ['Find the door','It is in the east end, past the cool cabinet.',''],
+  ['Build','Click a plot’s sign, or open <b>Build</b> in the shop. The bog garden is the cheapest.','farm'],
+  ['Fill it','Press <kbd>9</kbd> to carry pots out. Rain waters the outdoor beds.',''],
+  ['Keep going','The highland house suits Nepenthes. Each tunnel holds over a hundred plants.','farm']]];
 howGo.farm=()=>UI.sheet('farm');
 STEPS.push({k:'farm',t:'Grow the farm',d:'Walk out of the door in the east end and click a plot’s sign. The bog garden comes first.',b:'See the plans',ok:()=>!!(W.exp&&W.exp.bog),go(){UI.sheet('farm')}});

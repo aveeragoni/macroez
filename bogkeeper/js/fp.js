@@ -151,7 +151,7 @@ const FP={
     const dz=v=>Math.abs(v)<.16?0:(v-Math.sign(v)*.16)/.84,lx=dz(gp.axes[0]||0),ly=dz(gp.axes[1]||0),rx=dz(gp.axes[2]||0),ry=dz(gp.axes[3]||0);
     if(lx||ly||rx||ry||b.some(Boolean))this.padT=performance.now();
     if(pr(8))return UI.sheet(UI.open==='keys'?null:'keys');if(pr(9)){Play.paused=!Play.paused;UI.clock(true);return}
-    if(UI.open){if(pr(1))UI.sheet(null);return}
+    if(UI.open){if(pr(1))UI.sheet(null);else Menu.pad(pr,lx,ly);return}
     this.pj={x:lx,y:ly};const r=2.6*(Play.sens||1)*dt;
     if(!this.on){if(pr(3)||pr(1))return this.walk();if((lx||ly)&&!this.fly&&Cam.plant)this.flyOn();if(this.fly){if(rx||ry){this.flyLook(-rx*Math.abs(rx)*r/.0042,-ry*Math.abs(ry)*r/.0042)}this.padU=(b[0]?1:0)-(b[2]?1:0);if(pr(10))this.run=!this.run}
       this.zt=b[6]?1:(was[6]&&rl(6)?0:this.zt);if(pr(7)){Play.inside=true;Play.px=innerWidth/2;Play.py=innerHeight/2;tap(Play.px,Play.py,false)}return}
@@ -259,26 +259,14 @@ const Ladder={x:60,z:212,yaw:PI,carry:false,g:null,
 };
 
 /* ---------- every control, and the options that go with first person ---------- */
-SHEETS.keys=function(){const o=Play.opt,row=(a,b)=>`<tr><th>${a}</th><td>${b}</td></tr>`;
-  return['Controls',`<div class="seg">${[['kb','Keyboard and mouse'],['pad','Controller'],['tch','Touch']].map(([k,n])=>`<button data-a="kseg" data-v="${k}" aria-pressed="${(UI.kseg||'kb')===k}">${n}</button>`).join('')}</div>`+
-  ({kb:`<table class="keys">${row('Look','Mouse. Click the view first; Esc gives the pointer back')+row('Walk','W A S D or the arrow keys')+row('Run','Hold Shift')+row('Jump','Space')+row('Crouch','C. It stays down until you press C again')+row('Tools','1 to 9, or the mouse wheel')+row('Use a tool','Click. Hold to water or mist')+row('Zoom','Hold the right button, or Z')+row('Stepladder','L brings it and climbs it. Space or a walking key gets down. Move (9) carries it')+row('Free the mouse','E while looking at no plant. Click the view to lock it again')+row('Look closely','E at a plant. The free camera: hold the right button and move the mouse to look (the cursor stays put), W A S D fly, Space up, C down, Shift faster, wheel moves in, E stands you up')+row('Next plant','Arrow keys, while looking closely')+row('Pause','P')+row('Speed','[ and ]')+row('Back','Esc')+row('This list','H')}</table>`,
-    pad:`<table class="keys">${row('Left stick','Walk; flies the free camera when you look closely')+row('Right stick','Look')+row('Right trigger','Use a tool. Hold to water or mist')+row('Left trigger','Zoom')+row('A','Jump, or climb onto and off the stepladder. Up, in the free camera')+row('B','Back: put things down, climb down, put tools away')+row('X','Crouch. Down, in the free camera')+row('Y','Look closely, and stand up again')+row('Bumpers','Change tool')+row('Left stick click','Run')+row('D-pad up','Bring the stepladder')+row('Menu','Pause')+row('View','This list')}</table>`,
-    tch:`<table class="keys">${row('Walk','The stick at the bottom left')+row('Look','Drag anywhere')+row('Use','Tap a plant. Hold to water or mist')+row('Look closely','The eye button. Drag to look, the stick flies, pinch to move in')+row('Stepladder','The ladder button')+row('Crouch','C button: tap to crouch, tap again to stand')}</table>`})[UI.kseg||'kb']+
-  `<h3>Options</h3><label class="sl"><span>Field of view</span><output>${FP.fovB()}°</output><input type="range" id="kfov" min="55" max="95" step="1" value="${FP.fovB()}"></label><label class="sl"><span>Look speed</span><input type="range" id="ksens" min="30" max="250" value="${Math.round((Play.sens||1)*100)}"></label>`+
-  `<label class="ck"><input type="checkbox" id="kinv" ${o.inv?'checked':''}> Invert looking up and down</label><label class="ck"><input type="checkbox" id="kbob" ${o.bob===false?'':'checked'}> Head bob while walking</label><label class="ck"><input type="checkbox" id="kstep" ${o.steps===false?'':'checked'}> Footsteps</label>`]};
 Object.assign(UI.A,{kseg(v){UI.kseg=v;UI.sheet('keys')},ladder(){Ladder.here()}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='kfov'){Play.opt.fov=+t.value;const o=t.parentNode.querySelector('output');if(o)o.textContent=t.value+'°'}else if(t.id==='ksens')Play.sens=+t.value/100});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='kinv')Play.opt.inv=t.checked;else if(t.id==='kbob')Play.opt.bob=t.checked;else if(t.id==='kstep')Play.opt.steps=t.checked;else return;Save.write()});
 
 /* ---------- Move to…: send the plant to any room straight from its tag, standing or close up ---------- */
 const AREAS=[['c','Cold house'],['u','Upstairs gallery'],['w','Warm house'],['h','Hanging baskets'],['k','Cool cabinet'],['gb','Bog garden'],['gh','Highland house'],['ghh','Highland house baskets'],['gt','Growing tunnel'],['gu','Second tunnel']];
 const placeName=id=>{const s=SPOT[id],a=s&&AREAS.find(x=>x[0]===areaOf(s));return a?a[1].toLowerCase():s?ZNAME[s.z].toLowerCase():''};
 const areaOf=s=>s.ar?s.ar:s.wg?'x'+s.wg+(s.hook?'h':''):s.id.startsWith('g')?(s.id.startsWith('gh')&&s.hook?'ghh':s.id.slice(0,2)):s.id[0];
 const bestZone=p=>{const s=SP(p);return['heliamphora','cephalotus','darlingtonia'].includes(p.sp)?'cabinet':s.place==='hook'?'warm':s.dorm==='cold'?'cold':'warm'};
-SHEETS.moveto=function(){const p=Play.plant();if(!p)return['Move','<p>Choose a plant first.</p>'];const here=areaOf(SPOT[p.spot]),best=bestZone(p);
-  const rows=AREAS.map(([a,n])=>{const L=Homes.all().filter(s=>areaOf(s)===a);if(!L.length)return'';const free=L.filter(s=>s.id!==p.spot&&fits(p.sp,s)&&!plantAt(s.id)).length,ok=L.some(s=>fits(p.sp,s)),z=L[0].z,E=zoneEnv(z);
-    return`<li><div><b>${n}${a===here?'<span class="tag">it is here</span>':(z===best||Homes.suits(z,p))&&ok?'<span class="tag ok">suits it</span>':''}</b><small>Now ${deg(E.T)}, ${Math.round(E.rh)}% humidity · ${ok?free+(free===1?' free place':' free places'):'not for this plant'}</small></div><button data-a="mvto" data-v="${a}" ${free&&ok?'':'disabled'}>Move here</button></li>`}).join('');
-  return['Move '+esc(pname(p)),`<p>Or pick it up with the Move tool (9) and carry it to a white ring.</p><ul class="rows mv">${rows}</ul>`]};
 Object.assign(UI.A,{mvto(a){const p=Play.plant();if(!p)return;const n=(AREAS.find(x=>x[0]===a)||[])[1]||'',s=SPOTS.find(x=>areaOf(x)===a&&x.id!==p.spot&&fits(p.sp,x)&&!plantAt(x.id));if(!s)return UI.say('No room there.');
   if(FP.carry===p.id)FP.drop(true);const z=SPOT[p.spot].z;movePlant(p,s.id);Snd.soil();UI.sheet(null);Marks.hide();if(Play.tool==='move')UI.tool('look');Views.sync(0,Play.T);if(!FP.on)Cam.focus(p);else UI.plant();tut('move');
   UI.say(pname(p)+' moved to the '+n.toLowerCase()+(z!==s.z?'. It may sulk for a week or two.':'.'))}});

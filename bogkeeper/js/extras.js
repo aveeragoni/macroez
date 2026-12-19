@@ -28,16 +28,6 @@ const Specials={
 
 /* the shop's plant cards get a second price: the same plant, full grown */
 const bigPrice=k=>Math.round(SP(kind(k)).price*2.5);
-SHEETS.specials=function(){const fp=Specials.farmPrice();
-  return['Specials',`<p>Shortcuts and rare things. Any plant in the shop can also be bought full grown: press “Full grown” on its card.${Paid.left()?` <b>You have ${Paid.left()} full-grown ${Paid.left()===1?'plant':'plants'} left to pick for free.</b>`:''}</p><ul class="rows sup">`+
-  (W.real?'':`<li><div><b>A month a second</b><span>Adds a faster time setting: a whole month passes every second. Seasons fly by.</span></div>${Specials.perk('month')?'<span class="have">Yours</span>':'<button data-a="buyperk" data-v="month">$40</button>'}</li>`)+
-  `<li><div><b>The whole farm at once</b><span>Every building on the farm, put up in one go, for about half what they cost one by one.</span></div>${fp?`<button data-a="buyfarm">${Paid.has('land')?'Build it free':'$'+fp}</button>`:'<span class="have">All built</span>'}</li>`+
-  (Paid.has('rare')?RARE:RARE.slice(0,2)).map(k=>{const s=SP(kind(k));return`<li><img class="thumb" src="img/${k}.jpg" alt="" width="96" height="72"><div><b>${s.short}</b><span>${s.look} Full grown.</span></div><button data-a="buybig" data-v="${k}">${Paid.rare(k)||Paid.left()?'Free':'$'+bigPrice(k)}</button></li>`}).join('')+`</ul>`]};
-
 /* every named hybrid, and whether you have made it yet */
-SHEETS.grex=function(){const got=W.grex||{},n=Object.keys(got).length;
-  return['Hybrid book',`<p>These hybrids are never sold. The only way to get one is to cross its two parents yourself: collect pollen from one with Pollinate, and dust it on the other’s flower. You have made ${n} of ${Object.keys(GREX).length}.</p><ul class="rows sup">`+
-  Object.entries(GREX).map(([k,g])=>`<li><div><b>${got[k]?'✓ ':''}${g.sci}</b><span>${g.d}</span>${got[k]?'<span class="have">Made</span>':''}</div></li>`).join('')+`</ul>`]};
-
 Object.assign(UI.A,{buyperk(v){Specials.buyPerk(v)},buyfarm(){Specials.buyFarm()},
   buybig(v){const r=Paid.rare(v),g=!r&&Paid.left()>0,p=buy(v,true,r||g);if(typeof p==='string')return UI.say(p);if(r)(W.pr=W.pr||{})[v]=W.t||1e-6;if(g)W.pg=(W.pg||0)+1;Snd.coin();UI.sheet(null);Views.sync(0,Play.T);UI.tool('look');Cam.focus(p);UI.say('A full-grown '+SP(kind(v)).short+'. It needs a week or two to settle in.')}});

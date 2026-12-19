@@ -17,9 +17,8 @@ if(APP){const W0=Save.write.bind(Save);let last=0,tm=0;const send=()=>{tm=0;last
   addEventListener('pagehide',()=>{try{navigator.sendBeacon('/api/save',Save.pack())}catch(e){}});
   setInterval(()=>fetch('/api/ping',{method:'POST'}).catch(()=>{}),15000)}
 
-/* Settings: save to a file, open a save file, install */
-const S0=UI.sheet.bind(UI);UI.sheet=function(k){S0(k);if(k!=='set')return;const b=document.querySelector('#sheet [data-a="paste"]');if(!b||document.querySelector('#sheet [data-a="savefile"]'))return;
-  b.insertAdjacentHTML('afterend','<button data-a="savefile">Save to a file</button><button data-a="loadfile">Open a save file</button>'+(!APP&&install?'<button data-a="install">Install as an app</button>':''))};
+/* Settings, Save: save to a file, open a save file, install */
+UI.saveMore.push(()=>tile({a:'savefile',ic:'down',n:'Save file',i:'Keeps a copy of your greenhouse as a file.'}),()=>tile({a:'loadfile',ic:'disk',n:'Open file',i:'Loads a greenhouse from a save file.'}),()=>!APP&&install?tile({a:'install',ic:'box',n:'Install',i:'Installs Bogkeeper as an app.'}):'');
 Object.assign(UI.A,{
   savefile(){const a=document.createElement('a'),d=new Date(),n='Bogkeeper '+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.bogkeeper';
     a.href=URL.createObjectURL(new Blob([Save.pack()],{type:'application/json'}));a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);UI.say('Saved as '+n+'.')},

@@ -149,60 +149,59 @@ const Av={M:new Map(),box:null,
       if(!off)a.el.style.transform=`translate(${((v.x+1)/2*innerWidth).toFixed(1)}px,${((1-v.y)/2*innerHeight).toFixed(1)}px) translate(-50%,-100%)`}}};
 O.Av=Av;
 
-/* ---------- the Online page ---------- */
-SHEETS.online=function(){const o=O;let h='';
-  if(o.state!=='ready')h=`<p>${o.state==='loading'?'Connecting…':'Online play needs an internet connection. It works on macroez.com and in the Windows app.'}</p><div class="bt"><button data-a="onretry">Try again</button></div>`;
-  else if(!o.user){const up=o.form.mode==='up';h=`<p>${up?'Make an account to keep your greenhouse online, visit other players and swap plants.':'Sign in to keep your greenhouse online, visit other players and swap plants.'}</p>
-    <form class="onf" onsubmit="return false">${up?`<label>Player name<input id="onname" maxlength="20" autocomplete="nickname" value="${esc2(o.form.name)}" placeholder="What others see"></label>`:''}
-    <label>Email<input id="onmail" type="email" autocomplete="email" value="${esc2(o.form.email)}"></label><label>Password<input id="onpw" type="password" autocomplete="${up?'new-password':'current-password'}" placeholder="${up?'At least 6 characters':''}"></label>
-    ${o.err?`<p class="onerr">${esc2(o.err)}</p>`:''}<div class="bt"><button class="go" data-a="${up?'onup':'onin'}"${o.busy?' disabled':''}>${up?'Make my account':'Sign in'}</button><button data-a="onmode">${up?'I already have an account':'Make a new account'}</button></div></form>
-    <p class="fine">Your email is only used to sign in. Other players only ever see your player name.</p>`}
-  else if(!o.prof)h=`<p>One more thing: choose the name other players will see.</p><form class="onf" onsubmit="return false"><label>Player name<input id="onname" maxlength="20" value="${esc2(o.form.name)}"></label>${o.err?`<p class="onerr">${esc2(o.err)}</p>`:''}<div class="bt"><button class="go" data-a="onsetname">Save name</button></div></form>`;
-  else{const v=o.visiting;
-    h=`<p class="onme"><span class="ondot" style="background:${o.prof.color}"></span>Signed in as <b>${esc2(o.prof.name)}</b> <button class="lnk" data-a="onout">Sign out</button></p>`;
-    if(o.pending){const r=o.pending.r.w;h+=`<div class="onpick"><h3>Which greenhouse do you want to keep?</h3><p>Online you have a greenhouse with ${alive(r)} plants and $${Math.round(r.money||0)}, saved ${when(o.pending.at)}. This computer has one with ${alive(W)} plants and $${Math.round(W.money)}.</p><div class="bt"><button class="go" data-a="onuse">Load the online one</button><button data-a="onkeep">Keep this one and save it online</button></div><p class="fine">Nothing is saved online until you choose.</p></div>`}
-    if(v)h+=`<div class="bt"><button class="go" data-a="onhome">Go home from ${esc2(v.name)}’s greenhouse</button><button data-a="onsay">Say something</button></div>`;
-    if(o.gifts.length)h+=`<h3>Gifts for you</h3><ul class="rows sup">${o.gifts.map(g=>`<li><div><b>${esc2((g.item||{}).label||'A gift')}</b><span>From ${esc2(g.from_name)}, ${when(g.created_at)}</span></div><button class="go" data-a="onclaim" data-v="${g.id}">Unwrap</button></li>`).join('')}</ul>`;
-    h+=`<h3>Players online now</h3>${o.online.length?`<ul class="rows sup">${o.online.map(p=>`<li><div><b><span class="ondot" style="background:${esc2(p.color)}"></span>${esc2(p.name)}</b><span>${p.at==='home'?'In their greenhouse':p.at==='garden'?'In the community glasshouse':'Visiting someone'}</span></div>${p.open?`<button data-a="onvisit" data-v="${esc2(p.uid)}">Visit</button>`:''}</li>`).join('')}</ul>`:'<p class="fine">Nobody else is on right now.</p>'}`;
-    h+=`<h3>Visit a greenhouse</h3><div class="onsr"><input id="onq" placeholder="Player name"><button data-a="onfind">Search</button></div>${o.list.length?`<ul class="rows sup">${o.list.map(g=>`<li><div><b>${esc2(g.name)}</b><span>${g.plants} plants, updated ${when(g.updated_at)}</span></div><button data-a="onvisit" data-v="${esc2(g.user_id)}">Visit</button></li>`).join('')}</ul>`:'<p class="fine">Press Search to see greenhouses you can visit.</p>'}`;
-    if(!v)h+=`<h3>Your greenhouse</h3><label class="ck"><input type="checkbox" data-a="onopen" ${W.shareGh!==false?'checked':''}> Let other players visit it</label><div class="bt"><button data-a="onseeds">Send seeds to someone</button></div><p class="fine">To give a plant, open it and press “Give to a player”. Your game saves online every minute${o.lastUp?', last '+when(o.lastUp):''}.</p>`;
-    if(o.chat.length)h+=`<h3>Said here</h3><ul class="onchat">${o.chat.slice(-8).map(c=>`<li><b>${esc2(c.name)}</b> ${esc2(c.text)}</li>`).join('')}</ul>`}
-  return['Online',h]};
-SHEETS.onsay=function(){return['Say something',`<p>Everyone in this greenhouse sees it above your head.</p><div class="onph">${PHRASES.map(t=>`<button data-a="onphrase" data-v="${esc2(t)}">${esc2(t)}</button>`).join('')}</div><div class="onph emo">${EMO.map(t=>`<button data-a="onphrase" data-v="${t}">${t}</button>`).join('')}</div>`]};
-SHEETS.ongive=function(){const g=O.give;if(!g)return['Give',''];const what=g.type==='plant'?esc2(pname(W.plants.find(p=>p.id===g.id)||{sp:'dionaea'})):'seeds';
-  return['Give '+what,`<p>Who should get it? It leaves your greenhouse as soon as you send it.</p>${g.type==='seed'?`<ul class="rows pick">${W.seeds.filter(s=>s.n>0).map(s=>`<li><button data-a="onseedpick" data-v="${s.id}" aria-pressed="${g.id===s.id}"><b>${esc2(seedName(s))}</b><span>${s.n} seeds. Sends up to 10.</span></button></li>`).join('')||'<li>You have no seeds.</li>'}</ul>`:''}
-    <div class="onsr"><input id="onwho" placeholder="Player name"><button data-a="onwho">Find</button></div><ul class="rows sup">${O.found.map(p=>`<li><div><b>${esc2(p.name)}</b></div><button class="go" data-a="onsend" data-v="${esc2(p.id)}">Send to ${esc2(p.name)}</button></li>`).join('')||'<li><span class="fine">Search for a name, or leave it empty to see who is online.</span></li>'}</ul>`]};
+/* ---------- the online pages ---------- */
+const inOn=()=>O.state==='ready'&&O.user&&O.prof&&!O.pending,face=(name,color)=>`<span class="ti av" style="background:${esc2(color||'#6b7a52')}">${esc2(String(name).trim().slice(0,1).toUpperCase())}</span>`;
+ROOM.online=['Online',()=>inOn()?[['online','people','Players'],['onfr','find','Visit'],...(O.visiting?[]:[['ongive','gift','Give'],['cgmy','glass','Glasshouse']]),['onme','user','Me']]:[]];
+const cgTile=()=>{const n=O.online.filter(p=>p.at==='garden').length,me=GD.on();return tile({a:me?'home':'cgjoin',ic:me?'out':'glass',n:me?'Go home':'Glasshouse',s:n?n+' inside':'Shared',p:me?'Leave':'Join',i:'The community glasshouse is one big place for everyone online. Walk round with other players, and plant up to '+GD.max+' of yours for all to see.'})};
+SHEETS.online=function(){const o=O,up=o.form.mode==='up',err=o.err?`<p class="onerr">${esc2(o.err)}</p>`:'';
+  if(o.state!=='ready')return['Online',`<div class="none">${ic('people')}<p>${o.state==='loading'?'Connecting…':'Online play needs the internet. It works on macroez.com and in the Windows app.'}</p>${o.state==='loading'?'':`<div class="acts">${btn('redo','Try again','onretry','',{c:'go'})}</div>`}</div>`];
+  if(!o.user)return['Online',pickRow([{a:'onmode',v:'in',ic:'user',n:'Sign in',on:!up},{a:'onmode',v:'up',ic:'sprout',n:'New account',on:up}])+`<form class="onf" onsubmit="return false">${up?`<label>Player name<input id="onname" maxlength="20" autocomplete="nickname" value="${esc2(o.form.name)}" placeholder="What others see"></label>`:''}
+    <label>Email<input id="onmail" type="email" autocomplete="email" value="${esc2(o.form.email)}"></label><label>Password<input id="onpw" type="password" autocomplete="${up?'new-password':'current-password'}" placeholder="${up?'At least 6 characters':''}"></label>${err}
+    <div class="acts">${btn('check',up?'Make account':'Sign in',up?'onup':'onin','',{c:'go',off:o.busy})}</div></form><p class="fine">Keep your greenhouse online, visit other players and swap plants. Others only ever see your player name, never your email.</p>`];
+  if(!o.prof)return['Online',`<p>Choose the name other players will see.</p><form class="onf" onsubmit="return false"><label>Player name<input id="onname" maxlength="20" value="${esc2(o.form.name)}"></label>${err}<div class="acts">${btn('check','Save','onsetname','',{c:'go'})}</div></form>`];
+  if(o.pending){const r=o.pending.r.w;return['Which greenhouse do you want to keep?',tiles([tile({a:'onuse',ic:'cloud',n:'The online one',s:alive(r)+' plants · $'+Math.round(r.money||0)+' · saved '+when(o.pending.at),p:'Load it'}),tile({a:'onkeep',ic:'house',n:'The one on this computer',s:alive(W)+' plants · $'+Math.round(W.money),p:'Keep it and save it online'})],'two2')+'<p>The one you do not pick is replaced. Nothing is saved online until you choose.</p>']}
+  const v=o.visiting;
+  return['Online',(v?`<div class="acts">${btn('house','Go home','onhome','',{c:'go'})}${btn('chat','Say','onsay')}</div>`:'')+(o.gifts.length?`<h3>${ic('gift')}Gifts</h3>`+tiles(o.gifts.map(g=>tile({a:'onclaim',v:g.id,ic:'gift',n:esc2((g.item||{}).label||'A gift'),s:'From '+esc2(g.from_name),p:'Unwrap',c:'best',i:'Sent '+when(g.created_at)+'.'}))):'')+
+    tiles([...(v?[]:[cgTile()]),...o.online.map(p=>tile({a:p.open?'onvisit':null,v:p.uid,raw:face(p.name,p.color),n:esc2(p.name),s:p.at==='home'?'At home':p.at==='garden'?'In the glasshouse':'Visiting',p:p.open?'Visit':'',i:p.open?'Walk round their greenhouse.':'Not open to visitors.'}))])+(o.online.length?'':'<p class="fine">Nobody else is on right now.</p>')+
+    (o.chat.length?`<h3>${ic('chat')}Said here</h3><ul class="onchat">${o.chat.slice(-8).map(c=>`<li><b>${esc2(c.name)}</b> ${esc2(c.text)}</li>`).join('')}</ul>`:'')]};
+SHEETS.onfr=function(){if(!inOn())return SHEETS.online();return['Visit',`<div class="onsr"><input id="onq" placeholder="Player name" aria-label="Player name">${btn('find','Search','onfind','',{c:'go'})}</div>`+(O.list.length?tiles(O.list.map(g=>tile({a:'onvisit',v:g.user_id,raw:face(g.name),n:esc2(g.name),s:g.plants+' plants',p:'Visit',i:'Last updated '+when(g.updated_at)+'.'}))):'<p class="fine">No open greenhouses found.</p>')]};
+SHEETS.onme=function(){if(!inOn())return SHEETS.online();return['Me',`<div class="onme">${face(O.prof.name,O.prof.color)}<h3>${esc2(O.prof.name)}</h3></div>`+tiles([...(O.visiting?[]:[tile({a:'onopen',ic:'door',n:'Visitors',on:W.shareGh!==false,p:W.shareGh!==false?'On':'Off',i:'Lets other players walk round your greenhouse. They can only look.'})]),tile({a:'onsay',ic:'chat',n:'Say',i:'Everyone where you are sees it above your head.'}),tile({a:'onout',ic:'out',n:'Sign out',i:'Your greenhouse stays on this computer too.'})])+`<p class="fine">Your game saves online every minute${O.lastUp?', last '+when(O.lastUp):''}.</p>`]};
+SHEETS.onsay=function(){return['Say',`<div class="onph">${PHRASES.map(t=>`<button data-a="onphrase" data-v="${esc2(t)}" data-i="Everyone here sees it above your head.">${esc2(t)}</button>`).join('')}</div><div class="onph emo">${EMO.map(t=>`<button data-a="onphrase" data-v="${t}">${t}</button>`).join('')}</div>`]};
+/* a plant or some seed, and who gets it */
+const toGive=()=>[W.plants.filter(p=>p.h>0&&p.stage==='plant'&&!p.pick),W.seeds.filter(s=>s.n>0)],given=()=>{const g=O.give,[P,S]=toGive();if(!g)return null;const x=g.type==='plant'?P.find(p=>p.id===g.id):S.find(s=>s.id===g.id);return x?g.type==='plant'?pname(x):Math.min(10,x.n)+' '+seedName(x)+' seeds':null};
+SHEETS.ongive=function(){if(!inOn()||O.visiting)return SHEETS.online();const[P,S]=toGive(),g=O.give,w=given(),on=(t,id)=>!!w&&g.type===t&&g.id===id;
+  return['Give',`<h3>${ic('gift')}What?</h3>`+(P.length+S.length?pickRow([...P.map(p=>({a:'ongivep',v:'plant:'+p.id,img:kindOf(p),n:esc(pname(p)),on:on('plant',p.id)})),...S.map(s=>({a:'ongivep',v:'seed:'+s.id,ic:'seeds',n:esc(seedName(s))+' seeds',on:on('seed',s.id),i:'You have '+s.n+'. Sends up to 10.'}))]):'<p class="fine">You have nothing to give yet.</p>')+
+    `<h3>${ic('people')}Who?</h3><div class="onsr"><input id="onwho" placeholder="Player name" aria-label="Player name">${btn('find','Search','onwho')}</div>`+(O.found.length?tiles(O.found.map(p=>tile({a:'onsend',v:p.id,raw:face(p.name),n:esc2(p.name),lock:w?'':'Pick a plant or seeds first.',p:'Send',c:'best',i:w?'Sends '+w+' to '+p.name+'. It leaves your greenhouse right away.':''}))):'<p class="fine">Search for a name. Leave it empty to see who is online.</p>')]};
 
 /* ---------- actions ---------- */
 const val=id=>{const e=document.getElementById(id);return e?e.value:''};
 Object.assign(UI.A,{
-  online(){if(O.state==='off')O.load();UI.sheet(UI.open==='online'?null:'online');if(O.user&&O.prof&&!O.list.length)O.findGh('')},
-  onretry(){O.state='off';O.load();UI.sheet('online')},onmode(){O.read();O.form.mode=O.form.mode==='up'?'in':'up';O.err='';UI.sheet('online')},
+  online(){if(O.state==='off')O.load();UI.sheet(/^(on(line|fr|give|me|say)|cgmy)$/.test(UI.open||'')?null:'online');if(O.user&&O.prof&&!O.list.length)O.findGh('')},
+  onretry(){O.state='off';O.load();UI.sheet('online')},onmode(v){O.read();O.form.mode=v==='up'?'up':'in';O.err='';UI.sheet('online')},
   onin(){O.signIn()},onup(){O.signUp()},onsetname(){O.setName()},onout(){O.signOut()},onuse(){O.useOnline()},onkeep(){O.keepLocal()},
   onfind(){O.findGh(val('onq').trim())},onvisit(v){O.visit(v)},onhome(){O.goHome()},onsay(){UI.sheet('onsay')},onphrase(v){O.say(v)},
-  onopen(){W.shareGh=W.shareGh===false;Save.write();O.dirty=true;O.snap();O.track();UI.sheet('online')},
+  onopen(){W.shareGh=W.shareGh===false;Save.write();O.dirty=true;O.snap();O.track();UI.sheet('onme')},
   onclaim(v){O.claim(+v)},ongive(){const p=Play.plant();if(!p||!O.can())return;O.give={type:'plant',id:p.id};O.found=O.online.map(q=>({id:q.uid,name:q.name}));UI.sheet('ongive')},
-  onseeds(){const s=W.seeds.find(q=>q.n>0);if(!s)return UI.say('You have no seeds to send.');O.give={type:'seed',id:s.id,n:10};O.found=O.online.map(q=>({id:q.uid,name:q.name}));UI.sheet('ongive')},
-  onseedpick(v){if(O.give)O.give.id=+v;UI.sheet('ongive')},onwho(){O.findPlayer(val('onwho'))},
+  ongivep(v){const[t,id]=v.split(':');O.give={type:t,id:+id,n:10};UI.sheet('ongive')},onwho(){O.findPlayer(val('onwho'))},
   onsend(v){const p=O.found.find(x=>x.id===v);O.sendGift(v,p?p.name:'them')}});
 /* Enter in a form field does the obvious thing */
 addEventListener('keydown',e=>{if(e.key!=='Enter')return;const id=e.target&&e.target.id;if(id==='onpw'||id==='onmail'||id==='onname'){e.preventDefault();UI.A[O.user&&!O.prof?'onsetname':O.form.mode==='up'?'onup':'onin']()}else if(id==='onq'){e.preventDefault();UI.A.onfind()}else if(id==='onwho'){e.preventDefault();UI.A.onwho()}});
 
 /* while visiting: look around freely, but nothing changes and nothing is saved over your own greenhouse */
-const LOOK=new Set(['sheet','close','closer','more','crouch','zone','tab','out','prev','next','fold','under','bloom','qual','book','how','howgo','slowmo','noguide','ladder','lamp','kseg','tool','opt','watch','stoplapse','guide']);
+const LOOK=new Set(['sheet','close','closer','more','crouch','zone','tab','out','prev','next','fold','under','bloom','qual','book','how','howgo','slowmo','noguide','ladder','lamp','kseg','tool','opt','watch','stoplapse','guide','tab2','flip','card','minfo','nope','dflip','toshop','shelf','kopt']);
 for(const k of Object.keys(UI.A)){if(LOOK.has(k)||k.startsWith('on')||k==='online')continue;const f=UI.A[k];UI.A[k]=function(){if(O.visiting){UI.say('You are visiting '+O.visiting.name+'’s greenhouse. Go home to do that.');return}return f.apply(this,arguments)}}
 const tool0=UI.tool.bind(UI);UI.tool=function(k){if(O.visiting&&k!=='look'){UI.say('You can only look while visiting.');return tool0('look')}return tool0(k)};
 const pack0=Save.pack.bind(Save);Save.pack=function(){return O.visiting&&O.home?O.home:pack0()};
 const write0=Save.write.bind(Save);Save.write=function(){write0();if(!O.visiting){O.dirty=true;if(Date.now()-O.lastUp>6e4)O.up()}};
 const acts0=UI.acts.bind(UI);UI.acts=function(p){const h=acts0(p);return O.can()&&p&&p.stage==='plant'?h.replace(/<\/div>$/,'<button data-a="ongive">Give to a player</button></div>'):h};
-const sheet0=UI.sheet.bind(UI);UI.sheet=function(k){if(O.visiting&&/^(shop|seeds|trip|mail|climate|gear|supplies|specials|repot|start|farm)$/.test(k||'')){UI.say('Go home to do that.');return}return sheet0(k)};
+const sheet0=UI.sheet.bind(UI);UI.sheet=function(k){if(O.visiting&&/^(shop|seeds|trip|mail|show|climate|gear|supplies|specials|repot|start|farm|homes|homeset|design|grex|needs|save|moveto|deco|pick)$/.test(k||'')){UI.say('Go home to do that.');return}return sheet0(k)};
 addEventListener('pagehide',()=>O.beacon());
 /* the Online page and the visiting bar */
 const st=document.createElement('style');st.textContent=`
 .onf{display:grid;gap:10px;margin:10px 0}.onf label{display:grid;gap:4px;font-weight:600}.onf input,.onsr input{font:inherit;font-weight:400;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);min-width:0}
-.onerr{color:var(--red);font-weight:600;margin:0}.onme{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.lnk{background:none;border:0;padding:0 4px;color:var(--green);text-decoration:underline;cursor:pointer;font:inherit;min-height:0}
-.ondot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;flex:none}.onsr{display:flex;gap:8px;margin:6px 0}.onsr input{flex:1}
-.onpick{border:2px solid var(--green);border-radius:12px;padding:4px 14px 10px;margin:10px 0;background:var(--soft)}.onph{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.onph.emo button{font-size:22px;min-width:52px}
+.onf{max-width:440px}.onerr{color:var(--red);font-weight:600;margin:0}.onme{display:flex;align-items:center;gap:12px}.onme h3{font-size:26px!important}.ti.av,.tl .ti.av{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;color:#fff;font:700 24px/1 Alegreya,Georgia,serif}
+.onsr{display:flex;gap:8px;margin:6px 0}.onsr input{flex:1}
+.onph button{background:var(--soft)}.onph{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.onph.emo button{font-size:22px;min-width:52px}
 .onchat{list-style:none;padding:0;margin:4px 0;display:grid;gap:3px}
 #onvisit{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 16px;border-radius:999px;background:rgba(22,33,15,.88);color:#fff;font:500 16px "Alegreya Sans",sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.3)}
 #onvisit button{min-height:34px;padding:4px 12px}
@@ -345,17 +344,15 @@ const GD={max:4,others:new Map(),occ:new Map(),rings:new Map(),mats:[],seq:0,sel
   UI.A.home=function(){if(GD.on())return GD.leave();return home0.apply(this,arguments)}}
 const cgName=s=>s.hook?'the hanging rail':(s.z==='cold'?'the cool beds':'the warm beds');
 SHEETS.cgplant=function(){const s=SPOT[GD.sel];if(!s||!GD.on())return['Plant here','<p>Walk to an empty spot first.</p>'];if(GD.occ.has(s.id))return['Taken','<p>Someone has just planted here.</p>'];
-  const n=GD.mine().length,full=n>=GD.max,P=W.plants.filter(p=>!SPOT[p.spot].cg&&p.h>0&&!p.box&&!p.pick&&p.stage!=='cut'&&fits(p.sp,s)),E=zoneEnv(s.z);
-  let h=`<p>A spot in ${cgName(s)}: ${s.hook?'warm, and humid under the glass':s.z==='cold'?'cool, with a cold winter rest':'warm all year'}, about ${deg(E.T)} today. The keeper waters and feeds everything here. It stays your plant and keeps growing while you are away, and everyone who comes in sees it.</p>`;
-  if(full)return['Plant here',h+`<p><b>You already have ${GD.max} plants here.</b> Take one home first to make room.</p>`];
-  h+=`<h3>Your plants that suit this spot</h3>${P.length?`<ul class="rows sup">${P.map(p=>`<li><div><b>${esc(pname(p))}</b><span>${esc(SP(p).short||SP(p).n)}, now in the ${placeName(p.spot)}</span></div><button class="go" data-a="cgput" data-v="${p.id}">Plant it here</button></li>`).join('')}</ul>`:`<p class="fine">None of your plants ${s.hook?'grow in a hanging basket':'suit a bed spot'}.</p>`}`;
-  const S=s.hook?[]:W.seeds.filter(q=>q.n>0);if(S.length)h+=`<h3>Or sow some seed</h3><ul class="rows sup">${S.map(q=>`<li><div><b>${esc(seedName(q))}</b><span>${q.n} seeds. Sows up to 10.</span></div><button data-a="cgsow" data-v="${q.id}">Sow here</button></li>`).join('')}</ul>`;
-  return['Plant here',h+`<p class="fine">You have ${n} of ${GD.max} spots in use.</p>`]};
+  const n=GD.mine().length,full=n>=GD.max,P=W.plants.filter(p=>!SPOT[p.spot].cg&&p.h>0&&!p.box&&!p.pick&&p.stage!=='cut'&&fits(p.sp,s)),E=zoneEnv(s.z),S=s.hook?[]:W.seeds.filter(q=>q.n>0);
+  const top=facts([fact(s.hook?'basket':s.z==='cold'?'snow':'sun',s.hook?'Hanging rail':s.z==='cold'?'Cool bed':'Warm bed'),fact('climate',deg(E.T)),fact('pot',n+' / '+GD.max+' yours',full?'bad':'')]),note='It stays yours and keeps growing while you are away. A keeper waters and feeds it, and everyone who comes in sees it.';
+  if(full)return['Plant here',top+`<p class="warn">${ic('info')}All ${GD.max} of your places are in use. Take a plant home first.</p>`];if(!P.length&&!S.length)return['Plant here',top+`<div class="none">${ic('pot')}<p>None of your plants suit this spot.</p></div>`];
+  return['Plant here',top+tiles([...P.map(p=>tile({a:'cgput',v:p.id,img:kindOf(p),n:esc(pname(p)),s:placeName(p.spot),p:'Plant',i:note})),...S.map(q=>tile({a:'cgsow',v:q.id,ic:'seeds',n:esc(seedName(q)),s:q.n+' seeds',p:'Sow',i:'Sows up to 10. '+note}))])]};
 SHEETS.cgmine=function(){const e=GD.occ.get(GD.sel);if(!e||!e.mine)return['Your plant','<p>It is not here any more.</p>'];const p=e.p,[a,b,c]=UI.state(p);
-  return[esc(pname(p)),`<p class="st ${c}"><b>${a}.</b> ${b}</p><p>In ${cgName(SPOT[p.spot])} since ${when(p.cgAt)}. Everyone who comes in can see it.</p><div class="bt"><button class="go" data-a="cgtake">Take it home</button></div>`]};
+  return[esc(pname(p)),`<p class="st ${c}"><b>${a}.</b> ${b}</p>${facts([fact('clock','Planted '+when(p.cgAt))])}<div class="acts">${btn('house','Take it home','cgtake','',{c:'go'})}</div>`]};
 SHEETS.cgtheirs=function(){const e=GD.occ.get(GD.sel);if(!e||e.mine)return['A plant','<p>It is not here any more.</p>'];const p=e.p,s=SP(p),[a,b,c]=UI.state(p);
-  return[esc(pname(p)),`<p><i>${esc(s.sci)}</i>, planted by <b>${esc2(e.name)}</b> ${when(p.cgAt)}.</p><p class="st ${c}"><b>${a}.</b></p><div class="bt"><button data-a="onphrase" data-v="Nice plants!">Say “Nice plants!”</button><button data-a="onphrase" data-v="How do you grow this?">Ask how they grow it</button></div>`]};
-SHEETS.cgmy=function(){const L=GD.mine();return['My plants here',L.length?`<ul class="rows sup">${L.map(p=>`<li><div><b>${esc(pname(p))}</b><span>In ${cgName(SPOT[p.spot])}, ${UI.state(p)[0].toLowerCase()}</span></div><button data-a="cgfind" data-v="${p.id}">Show me</button></li>`).join('')}</ul><p class="fine">${L.length} of ${GD.max} spots in use.</p>`:'<p>You have not planted anything here yet. Click a white ring in a bed, or an empty hook on the rail.</p>']};
+  return[esc(pname(p)),`<p><i>${esc(s.sci)}</i></p>${facts([fact('user',esc2(e.name)),fact('clock','Planted '+when(p.cgAt)),fact(c==='bad'?'info':'check',a,c==='bad'?'bad':'ok')])}<div class="acts">${btn('chat','Nice plants!','onphrase','Nice plants!',{c:'go'})}${btn('chat','How do you grow this?','onphrase','How do you grow this?')}</div>`]};
+SHEETS.cgmy=function(){if(!inOn()||O.visiting)return SHEETS.online();const L=GD.mine(),on=GD.on();return['Glasshouse',facts([fact('pot',L.length+' / '+GD.max+' places used')])+tiles([cgTile(),...L.map(p=>tile({a:on?'cgfind':null,v:p.id,img:kindOf(p),n:esc(pname(p)),s:UI.state(p)[0],p:on?'Find':'',i:'In '+cgName(SPOT[p.spot])+', planted '+when(p.cgAt)+'.'}))])+(L.length?'':'<p class="fine">Nothing of yours here yet. Inside, click a white ring in a bed or an empty hook.</p>')]};
 Object.assign(UI.A,{
   cgjoin(){GD.go()},cgmy(){UI.sheet('cgmy')},
   cgput(v){const p=W.plants.find(q=>q.id===+v),s=SPOT[GD.sel];if(!p||!s||!GD.on())return;if(GD.occ.has(s.id))return UI.say('Someone has just planted there.');if(GD.mine().length>=GD.max)return UI.say('You already have '+GD.max+' plants here.');
@@ -363,10 +360,6 @@ Object.assign(UI.A,{
   cgsow(v){const q=W.seeds.find(x=>x.id==v),s=SPOT[GD.sel];if(!q||!s||!GD.on()||GD.occ.has(s.id))return;if(GD.mine().length>=GD.max)return UI.say('You already have '+GD.max+' plants here.');const p=sow(q,s.id);p.cgAt=Date.now();Snd.soil();UI.sheet(null);GD.changed();UI.say('Sown in '+cgName(s)+'. Seedlings will show in a few weeks.','good')},
   cgtake(){const e=GD.occ.get(GD.sel);if(!e||!e.mine)return;const p=e.p;if(GD.toHome(p)){Snd.soil();UI.sheet(null);GD.changed();UI.say(pname(p)+' is back home, in the '+placeName(p.spot)+'.')}},
   cgfind(v){const p=W.plants.find(q=>q.id===+v);if(!p)return;UI.sheet(null);const s=SPOT[p.spot],x=clamp(s.x,-680,680),z=s.zz>0?(s.hook?s.zz-40:s.zz<240?120:370):(s.hook?s.zz+40:s.zz>-240?-120:-370);FP.place({x,z,yaw:Math.atan2(x-s.x,z-s.zz),pitch:-.3})}});
-/* the Online page gets a door to the glasshouse; the lobby says who is in it */
-{const on0=SHEETS.online;SHEETS.online=function(){const r=on0();if(O.user&&O.prof&&!O.visiting){const n=O.online.filter(p=>p.at==='garden').length,me=GD.on();
-    r[1]=r[1].replace(/(<p class="onme">[\s\S]*?<\/p>)/,`$1<div class="cgdoor"><h3>Community glasshouse</h3><p>One big glasshouse for everyone online. Walk round with other players, and plant up to ${GD.max} of yours for all to see.${n?` <b>${n} ${n===1?'player is':'players are'} in there now.</b>`:''}</p><div class="bt">${me?'<button class="go" data-a="home">Leave the glasshouse</button>':'<button class="go" data-a="cgjoin">Go to the community glasshouse</button>'}</div></div>`)}
-    return r}}
 O.track=function(){if(this.lobby)this.lobby.track({...this.me(),at:GD.on()?'garden':this.visiting?this.visiting.uid:'home',open:W.shareGh!==false&&!this.visiting})};
 O.snap=async function(){if(!this.user||!this.prof)return;this.lastSnap=Date.now();const w={...W,log:[],mail:[]};
   await this.sb.from('greenhouses').upsert({user_id:this.user.id,name:this.prof.name,snapshot:{w,at:Date.now(),garden:GD.pack()},plants:alive(W),open:W.shareGh!==false,updated_at:new Date().toISOString()})};
@@ -374,6 +367,5 @@ O.snap=async function(){if(!this.user||!this.prof)return;this.lastSnap=Date.now(
 O.garden=GD;O.av=Av;
 setInterval(()=>{if(GD.on())GD.send()},120000);
 {const out0=O.signOut.bind(O),vis0=O.visit.bind(O);O.signOut=async function(){if(GD.on())GD.leave();return out0()};O.visit=async function(uid){if(GD.on())GD.leave(' ');return vis0(uid)}}
-{const st2=document.createElement('style');st2.textContent='.cgdoor{background:rgba(58,125,68,.09);border:1px solid rgba(58,125,68,.3);border-radius:10px;padding:2px 12px 10px;margin:8px 0 6px}.cgdoor h3{margin-top:8px}';document.head.appendChild(st2)}
 
 })();

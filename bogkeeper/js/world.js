@@ -60,7 +60,7 @@ function drawWorld(x,w,h,o={}){
   x.strokeStyle=o.paper?'rgba(90,70,40,.18)':'rgba(40,80,70,.12)';x.lineWidth=Math.max(1,w/900);for(let l=-150;l<=180;l+=30){const[a]=mapXY(l,0,w,h);x.beginPath();x.moveTo(a,0);x.lineTo(a,h);x.stroke()}for(let l=-60;l<=60;l+=30){const[,b]=mapXY(0,l,w,h);x.beginPath();x.moveTo(0,b);x.lineTo(w,b);x.stroke()}
   x.fillStyle=o.paper?'#b9b28a':'#a7bf8f';x.strokeStyle=o.paper?'#6c5a37':'#5f7f4c';x.lineWidth=Math.max(1.2,w/600);x.lineJoin='round';
   for(const L of LANDS){x.beginPath();for(let i=0;i<L.length;i+=2){const[a,b]=mapXY(L[i],L[i+1],w,h);i?x.lineTo(a,b):x.moveTo(a,b)}x.closePath();x.fill();x.stroke()}
-  if(o.paper){x.fillStyle='#4a3a22';x.textAlign='center';x.font=`700 ${w*.045|0}px Alegreya, Georgia, serif`;x.fillText('Where they grow',w/2,h*.09);for(const t of(typeof TRIPS==='undefined'?[]:TRIPS)){const[a,b]=mapXY(t.lon,t.lat,w,h);x.fillStyle='#9c1c3d';x.beginPath();x.arc(a,b,w*.009,0,TAU);x.fill()}}
+  if(o.paper===1){x.fillStyle='#4a3a22';x.textAlign='center';x.font=`700 ${w*.045|0}px Alegreya, Georgia, serif`;x.fillText('Where they grow',w/2,h*.09);for(const t of(typeof TRIPS==='undefined'?[]:TRIPS)){const[a,b]=mapXY(t.lon,t.lat,w,h);x.fillStyle='#9c1c3d';x.beginPath();x.arc(a,b,w*.009,0,TAU);x.fill()}}
 }
 const World={
   out:[],

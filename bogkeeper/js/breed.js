@@ -59,7 +59,7 @@ const GREX={
 const TSP={alata:'nalata',ventricosa:'ventricosa',ventred:'ventricosa',porcelain:'ventricosa'},GENUS={ventrata:'Nepenthes',flava:'Sarracenia',leucophylla:'Sarracenia',purpurea:'Sarracenia',ping:'Pinguicula',spatulata:'Drosera',capensis:'Drosera',aldrovanda:'Aldrovanda',genlisea:'Genlisea',triantha:'Triantha',byblis:'Byblis',drosophyllum:'Drosophyllum',roridula:'Roridula'};
 const tspOf=k=>TSP[k]||(FORMS[k]&&FORMS[k].tsp)||(FORMS[k]?FORMS[k].sp:k);
 const grexOf=(a,b)=>{const x=tspOf(a),y=tspOf(b);return x!==y&&GREX[[x,y].sort().join('+')]?[x,y].sort().join('+'):null};
-function grexFound(k){W.grex=W.grex||{};if(W.grex[k])return;W.grex[k]=W.t;goal('grex');say(null,'A new named hybrid: '+GREX[k].sci+'. You can only get it by crossing those two plants. See Shop, Hybrid book.','good')}
+function grexFound(k){W.grex=W.grex||{};if(W.grex[k])return;W.grex[k]=W.t;goal('grex');say(null,'A new named hybrid: '+GREX[k].sci+'. You can only get it by crossing those two plants. See Shop, Hybrids.','good')}
 const tab=(f,n=40)=>Array.from({length:n+1},(_,i)=>+f(i/n).toFixed(4)),untab=T=>t=>{const x=clamp(t)*(T.length-1),i=Math.min(T.length-2,x|0);return lerp(T[i],T[i+1],x-i)};
 const norm=()=>{let s=0;for(let i=0;i<5;i++)s+=Math.random();return(s-2.5)/.645};
 const mixc=(a,b,t)=>'#'+new THREE.Color(a).lerp(new THREE.Color(b),clamp(t)).getHexString();

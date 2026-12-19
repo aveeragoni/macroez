@@ -79,13 +79,5 @@ Object.assign(World,{
 {const st=Farm.stand,sy=Farm.sync;Farm.stand=function(s){return s.wg?Wing.stand(s):st.call(this,s)};Farm.sync=function(){Wing.sync();sy.call(this)}}
 for(const w of WINGS){AREAS.push(['x'+w.k,w.name]);if(w.z==='warm')AREAS.push(['x'+w.k+'h',w.name+' baskets'])}
 GOALS.push(['wing1','Room to grow','Build a wing on the greenhouse',25],['wing3','The long house','Build all three wings',80]);
-/* everything you can build, on one sheet */
-const BUILD_SECT=[];
-SHEETS.farm=function(){const E=W.exp||{},all=SPOTS.filter(s=>!s.home),n=all.length,full=all.filter(s=>plantAt(s.id)).length,fr=landFree(),cost=c=>fr?'free':'$'+c,
-  zt=z=>z==='out'?'outdoors':z==='warm'?'heated like the warm house':'frost-free like the cold house';
-  return['Build',`<p>You have ${n} places for plants at the greenhouse and ${full} are in use.</p><h3>A longer greenhouse</h3><ul class="rows farm">${WINGS.map(w=>{const has=(W.ext||0)>=w.k,next=(W.ext||0)===w.k-1;
-    return`<li><div><b>${w.name}</b><span>${w.spots.length} places, ${zt(w.z)}. ${w.about}</span></div>${has?'<b class="ok">Built</b>':next?`<button data-a="wing">Build, ${cost(w.price)}</button>`:'<span>Build the '+WINGS[w.k-2].name.toLowerCase()+' first</span>'}</li>`}).join('')}</ul>`+
-  `<h3>Outside the east door</h3><ul class="rows farm">${FARM.map(f=>{const has=E[f.id],need=f.need&&!E[f.need];
-    return`<li><div><b>${f.name}</b><span>${Farm.places(f)} places, ${zt(f.z)}. ${f.about}</span></div>${has?'<b class="ok">Built</b>':need?'<span>Build the '+FX[f.need].name.toLowerCase()+' first</span>':`<button data-a="build" data-v="${f.id}">Build, ${cost(f.price)}</button>`}</li>`}).join('')}</ul>`+BUILD_SECT.map(f=>f()).join('')]};
 Object.assign(UI.A,{wing(){Wing.buy()}});
-HOW.farm[0]='Build';HOW.farm[1].unshift(['Make the greenhouse longer','A board hangs on the west end wall, by the foot of the stairs. Each of the three wings adds about thirty places, warm or cold.','farm']);
+HOW.farm[0]='Build';HOW.farm[1].unshift(['Make the greenhouse longer','Three wings, about thirty places each. The board is on the west wall, by the stairs.','farm']);

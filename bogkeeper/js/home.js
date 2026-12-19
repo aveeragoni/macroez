@@ -115,14 +115,6 @@ const Homes={at:'',gh:null,built:{},clk:[],hid:[],door:0,wx:{},
  Farm.buy=first(fb);Specials.buyFarm=first(bf);Wing.buy=first(wb)}
 Object.assign(UI.A,{homes(){UI.sheet('homes')},homebuy(v){Homes.buy(v)},homego(v){Homes.go(v)},homeset(){UI.sheet('homeset')},
   hset(v){const[k,x]=v.split(':');if(!Homes.own('wa'))return;Homes.set('wa')[k]=+x;Snd.ui();UI.sheet('homeset')}});
-const homeRows=()=>Object.values(HOMEX).map(h=>{const C=HCLIM[h.id],own=Homes.own(h.id),n=own?W.plants.filter(p=>(SPOT[p.spot]||0).home===h.id).length:0;
-  return`<li><div><b>${h.name}</b><span>${h.spots.length} places. ${h.about} January: ${deg(C.hi[0])} by day, ${deg(C.lo[0])} at night. July: ${deg(C.hi[6])} and ${deg(C.lo[6])}.${own?' You have '+n+(n===1?' plant':' plants')+' there.':''}</span></div>${own?(Homes.at===h.id?'<b class="ok">You are here</b>':`<button class="go" data-a="homego" data-v="${h.id}">Go there</button>`):`<button data-a="homebuy" data-v="${h.id}">Buy, ${landFree()?'free':'$'+h.price}</button>`}</li>`}).join('');
-SHEETS.homes=function(){return['Homes',`<p>Grow in other places, each with its own weather. Going there takes no time, and your plants carry on everywhere at once. To take a plant along, open its tag and press Move to.</p><ul class="rows farm">${Homes.at?'<li><div><b>Your greenhouse</b><span>'+(Homes.gh||[]).length+' places.</span></div><button class="go" data-a="homego" data-v="">Go back</button></li>':''}${homeRows()}</ul>${Homes.at==='wa'?'<div class="bt"><button data-a="homeset">Lights, heating and humidity</button></div>':''}`]};
-BUILD_SECT.push(()=>`<h3>Other homes</h3><ul class="rows farm">${homeRows()}</ul>`);
-SHEETS.homeset=function(){if(Homes.at==='sg'){const E=Homes.env('sg_bal',hourOf());return['Balcony',`<p>Nothing to set up here: no heater, no lamps. The balcony is ${deg(E.T)} now, with ${Math.round(E.rh)}% humidity.</p>`]}
-  const S=Homes.set('wa'),E=Homes.env('wa_win',hourOf()),seg=(k,L)=>`<div class="seg">${L.map(([v,n])=>`<button data-a="hset" data-v="${k}:${v}" aria-pressed="${S[k]===v}">${n}</button>`).join('')}</div>`;
-  return['Spare room',`<p>The room is ${deg(E.T)} now, with ${Math.round(E.rh)}% humidity.</p><h3>LED shelves: brightness</h3>${seg('led',[[0,'Off'],[40,'40%'],[60,'60%'],[80,'80%'],[100,'100%']])}<h3>LED shelves: hours a day, from 7:00</h3>${seg('hrs',[[8,'8'],[10,'10'],[12,'12'],[14,'14'],[16,'16']])}<h3>Heating by day</h3>${seg('heat',[16,18,20,22,24].map(v=>[v,deg(v)]))}<h3>Humidifier</h3>${seg('hum',[[0,'Off'],[50,'50%'],[60,'60%'],[70,'70%']])}<p class="fine">A heated room gets dry in winter, so Nepenthes make more pitchers with the humidifier on. Full brightness is about 330 µmol/m²/s on the shelves. Long days there stop a flytrap from resting: give it winter on the deck.</p>`]};
-{const t0=SHEETS.trip;SHEETS.trip=function(){const r=t0.call(this);if(!Trip.on)r[1]=`<div class="bt"><button class="go" data-a="homes">${Homes.at?'Back to the greenhouse, or another home':'Your homes: Washington and Singapore'}</button></div>`+r[1];return r}}
 /* Move to… can send a plant to any home */
 UI.A.mvto=function(a){const p=Play.plant();if(!p)return;const n=(AREAS.find(x=>x[0]===a)||[])[1]||'',s=Homes.all().find(x=>areaOf(x)===a&&x.id!==p.spot&&fits(p.sp,x)&&!plantAt(x.id));if(!s)return UI.say('No room there.');
   if(FP.carry===p.id)FP.drop(true);const z=SPOT[p.spot].z,spot=s.home?n.split(': ')[1]:n.toLowerCase();movePlant(p,s.id);Snd.soil();UI.sheet(null);Marks.hide();if(Play.tool==='move')UI.tool('look');Views.sync(0,Play.T);tut('move');const far=!Homes.here(p);
@@ -130,8 +122,8 @@ UI.A.mvto=function(a){const p=Play.plant();if(!p)return;const n=(AREAS.find(x=>x
   UI.say(far?pname(p)+' is now at '+(s.home?HOMEX[s.home].the:'the greenhouse')+', on the '.replace('on',s.home&&s.ar!=='yh'&&s.ar!=='zh'?'on':'in')+spot+'. It may sulk for a week or two.':pname(p)+' moved to the '+spot+(z!==s.z?'. It may sulk for a week or two.':'.'))};
 GOALS.push(['home_wa','Evergreen State','Get the house in Washington',30],['home_sg','One degree north','Get the flat in Singapore',30]);
 HOW.homes=['Other homes',[
-  ['Buy one','Open <b>Travel</b> and press <b>Your homes</b>. The house near Seattle has a window, LED shelves and a deck. The flat in Singapore has a tropical balcony.','homes'],
-  ['Bring plants','Buy them while you are there, or open a plant’s tag in the greenhouse and press <b>Move to</b>. Every home you own is in the list.',''],
-  ['Match the climate','Trumpets and flytraps rest on the deck in winter. Sundews and butterworts do well on the LED shelves. Lowland Nepenthes love the balcony.',''],
-  ['Set it up','In Washington, click the thermostat, the humidifier or the timer on the shelves.','']]];
+  ['Buy one','Open <b>Travel</b>, then <b>Homes</b>: a house near Seattle, or a flat in Singapore.','homes'],
+  ['Bring plants','Open a plant’s tag and press <b>Move to</b>.',''],
+  ['Match the climate','Trumpets and flytraps like the deck. Lowland Nepenthes love the balcony.',''],
+  ['Set it up','In Washington, click the thermostat, the humidifier or the shelf timer.','']]];
 howGo.homes=()=>UI.sheet('homes');

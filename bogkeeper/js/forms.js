@@ -296,4 +296,4 @@ SPECIES.flava.look='Tall yellow trumpets with red veins in the throat.';SPECIES.
 const NOGEO={},SP=p=>(p.f&&FORMS[p.f]&&FORMS[p.f].sp===p.sp)?FORMS[p.f].spec:SPECIES[p.sp],GEO=p=>(p.f&&FORMS[p.f])?FORMS[p.f].g:NOGEO;
 const kind=id=>FORMS[id]?{sp:FORMS[id].sp,f:id}:{sp:id};
 const CATALOG=Object.fromEntries(ORDER.map(s=>[s,[s,...Object.keys(FORMS).filter(k=>FORMS[k].sp===s&&!FORMS[k].rare)]]));
-const SHELVES=[['nep','Ventrata and kin',['ventrata']],['snap','Flytraps',['dionaea']],['sticky','Sundews, butterworts',['capensis','spatulata','ping']],['tall','Trumpets, cobras',['flava','leucophylla','purpurea','darlingtonia']],['small','Small jewels',['cephalotus','heliamphora','utricularia']],['odd','Odd ones',['aldrovanda','genlisea','triantha','byblis','drosophyllum','roridula']]];
+const SHELVES=[['nep','Nepenthes pitchers',['ventrata']],['snap','Flytraps',['dionaea']],['sticky','Sundews',['capensis','spatulata','ping']],['tall','Trumpets',['flava','leucophylla','purpurea','darlingtonia']],['small','Small',['cephalotus','heliamphora','utricularia']],['odd','Unusual',['aldrovanda','genlisea','triantha','byblis','drosophyllum','roridula']]];

@@ -23,12 +23,4 @@ const Supplies={t:0,warned:{},
     const low=s.dist+s.butt<3&&W.plants.length>0;if(low&&!this.warned.low){this.warned.low=1;UI.say('Nearly out of clean water: '+fmtL(s.dist+s.butt)+' left. Buy distilled water in the shop, under Supplies.','warn')}else if(!low)this.warned.low=0},
   dry(){if(W.t-(this.dryT||-9)<1)return;this.dryT=W.t;say(null,'No clean water left, so nothing was watered. Buy distilled water in the shop, or wait for rain to fill the butt.','warn')}};
 
-SHEETS.supplies=function(){const s=stock(),row=(n,d,have,btn)=>`<li><div><b>${n}</b><span>${d}</span><span class="have">${have}</span></div>${btn}</li>`;
-  return['Supplies',`${Supplies.from==='repot'&&Play.plant()?'<div class="bt"><button class="go" data-a="repot">Back to repotting</button></div>':''}<p>Carnivorous plants need clean water and poor, sour soil. Both get used up.</p>${W.real?'<button class="wide dsg" data-a="needall">Plant guide: what each plant needs</button>':''}<h3>Water</h3><ul class="rows sup">`+
-    row('Distilled water','Pure, 0 ppm. Use it when the butt runs dry.','You have '+fmtL(s.dist),`<button data-a="buywater" data-v="1">${JUG} L, $1</button><button data-a="buywater" data-v="5">${JUG*5} L, $4.50</button>`)+
-    row('Rainwater','The butt behind the greenhouse holds '+BUTT+' litres. Only rain fills it.',fmtL(s.butt)+' in the butt','')+
-    row('Tap water','Free, but hard: about 270 ppm. The minerals build up and kill the roots.','','')+
-    `</ul><h3>Potting mixes</h3><ul class="rows sup">`+Object.entries(SOILS).map(([k,q])=>row(q.n,q.d,'You have '+fmtL(soilHave(k)),`<button data-a="buysoil" data-v="${k}">${BAGS[k]} L, $${q.cost}</button>`)).join('')+
-    (W.real?`</ul><h3>Pots</h3><ul class="rows sup">`+Object.entries(POTS).map(([k,q])=>row(q.n,k==='b20'?'For Nepenthes, up on a hook.':q.aq?'For the waterwheel, which floats in it.':k==='p9'?'For most small plants, seed and cuttings.':k==='p12'?'For young trumpets and bigger clumps.':'For full-grown trumpets.','You have '+potHave(k),`<button data-a="buypot" data-v="${k}">$${q.cost}</button>`)).join(''):'')+
-    `</ul><p class="fine">A 9 cm pot takes ${fmtL(SOILL.p9)}, a 12 cm pot ${fmtL(SOILL.p12)}, a 17 cm pot ${fmtL(SOILL.p17)} and a hanging basket ${fmtL(SOILL.b20)}. Sowing seed or taking a cutting uses a 9 cm pot.</p>`]};
 Object.assign(UI.A,{supplies(v){Supplies.from=v||null;UI.sheet('supplies')},buywater(v){Supplies.buyWater(+v)},buysoil(v){Supplies.buySoil(v)}});
