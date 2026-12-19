@@ -64,7 +64,7 @@ if(uWall>.5){vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz,w0=wp;
 function leafMaterial(o){
   const u={tO:{value:o.tO},tI:{value:o.tI||o.tO},uTx:{value:new THREE.Vector2(1/(o.tw||512),1/(o.th||1024))},
     uS:{value:new THREE.Vector4(0,1,0,0)},uT:{value:new THREE.Vector4(0,0,0,0)},uX:{value:new THREE.Vector4(o.flush||0,o.deadDark||0,o.gloss||0,0)},
-    uBump:{value:o.bump===undefined?1:o.bump},uRough:{value:o.rough||.5},uTrans:{value:o.trans===undefined?.9:o.trans},uSeed:{value:0},uTwo:{value:o.tI?1:0},uWall:{value:0},uBend:{value:new THREE.Vector4(0,0,0,0)},uGHa:{value:NOBOX[0]},uGHb:{value:NOBOX[1]}};
+    uBump:{value:o.bump===undefined?1:o.bump},uRough:{value:o.rough||.5},uTrans:{value:o.trans===undefined?.9:o.trans},uSeed:{value:0},uM:{value:1},uTwo:{value:o.tI?1:0},uWall:{value:0},uBend:{value:new THREE.Vector4(0,0,0,0)},uGHa:{value:NOBOX[0]},uGHb:{value:NOBOX[1]}};
   const C=(k,d)=>u[k]={value:new THREE.Color(o[k]||d)};
   C('cA','#9fb83c');C('cB','#4f7a22');C('cR','#7d1226');C('cW','#f4f5e6');C('cD','#6b4a2a');
   u.iA={value:new THREE.Color(o.iA||o.cA||'#9fb83c')};u.iB={value:new THREE.Color(o.iB||o.cB||'#4f7a22')};u.iR={value:new THREE.Color(o.iR||o.cR||'#7d1226')};u.iW={value:new THREE.Color(o.iW||o.cW||'#f4f5e6')};
@@ -73,7 +73,7 @@ function leafMaterial(o){
   m.u=u;m.shadowSide=THREE.DoubleSide;
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,u);
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aux;varying vec4 vAux;varying vec3 vObj;varying vec2 vUv2;'+WALL_GLSL).replace('#include <begin_vertex>','#include <begin_vertex>\nvAux=aux;vObj=position;vUv2=uv;'+WALL_VS);
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aux;attribute vec3 p0;attribute vec3 n0;uniform float uM;varying vec4 vAux;varying vec3 vObj;varying vec2 vUv2;'+WALL_GLSL).replace('#include <beginnormal_vertex>','vec3 objectNormal=uM<1.?mix(n0,normal,uM):normal;').replace('#include <begin_vertex>','#include <begin_vertex>\nif(uM<1.)transformed=mix(p0,position,uM);vAux=aux;vObj=transformed;vUv2=uv;'+WALL_VS);
     let L=THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );rawC=directLight.color;')
       .replace(/RE_Direct\( directLight,[^;]*;/g,t=>t+`{float bk=saturate(-dot(geometryNormal,directLight.direction));float wp=saturate(.5-.5*dot(geometryNormal,directLight.direction));
         reflectedLight.directDiffuse+=(directLight.color*bk*.8+rawC*wp*.10)*lfTr*lfCol*RECIPROCAL_PI*PI*.55;}`);

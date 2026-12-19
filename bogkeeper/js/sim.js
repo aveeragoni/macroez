@@ -354,7 +354,7 @@ function takeCutting(p){
   const sk=p.sp==='ventrata'?'sphag':SP(p).soil.sphag>.8?'sphag':'peat';if(W.real&&potMiss('p9',sk))return potMiss('p9',sk);if(!soilUse(sk,SOILL.p9))return needSoil(sk);potUse('p9');
   const q=addPlant(p.sp,s.id,.16,{f:p.f,soil:sk,pot:'p9',leaves:0});q.stage='cut';q.cutDays=c[1];q.fail=Math.random()<c[2];q.male=p.male;q.tray=0;q.wet=.9;
   if(p.sp==='utricularia'){q.stage='plant';q.size=.25;q.h=.9;goal('cutting')}
-  else{const o=L[0];p.organs=p.organs.filter(x=>x!==o);const a={...o,id:W.id++,cr:0,prey:[],nop:true,S:o.S*(p.sp==='ventrata'?.55:.9),hgt:0,p:.35,cl:0,phase:'open'};q.organs=[a];p.e=Math.max(0,p.e-.08);if(p.sp==='ventrata'){p.stemH=Math.max(0,p.stemH-4);p.crowns+=.25}}
+  else{const o=L[0];p.organs=p.organs.filter(x=>x!==o);const a={...o,id:W.id++,cr:0,prey:[],nop:true,S:o.S*(p.sp==='ventrata'?.55:.9),hgt:p.sp==='ventrata'?2.7:0,p:.35,cl:0,phase:'open'};q.organs=[a];p.e=Math.max(0,p.e-.08);if(p.sp==='ventrata'){q.stemH=3.4;q.stS=.46;p.stemH=Math.max(0,p.stemH-4);p.crowns+=.25}}
   say(p,c[0]+' taken from '+pname(p)+'. Keep it humid, about '+c[1]+' days to root.');return'ok';
 }
 function sow(seed,spot){const s=SP(seed),p=addPlant(seed.sp,spot,.03,{f:seed.f,soil:s.soil.peat>.7?'peat':s.soil.sphag>.8?'sphag':'min',pot:s.pot||'p9',leaves:0});p.stage='seed';p.prog=0;if(seed.x)p.x=seed.x;p.cold=seed.cold||0;p.male=Math.random()<.5;p.wet=.95;const n=Math.min(10,seed.n);seed.n-=n;if(seed.n<=0)W.seeds=W.seeds.filter(x=>x!==seed);say(p,'You sow '+n+' '+seedName(seed)+' seeds on the surface. They need light, so no covering.');return p}

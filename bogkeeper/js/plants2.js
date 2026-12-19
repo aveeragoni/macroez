@@ -131,7 +131,7 @@ leaf(o){
   out.parts.push(part('tendril',T));out.anch=A;return out;
 },
 /* woody vine that carries the leaves */
-stem(o){const M=new Mesher(),n=Math.max(3,Math.round(o.h/1.2)),p=[];for(let i=0;i<=n;i++){const y=i/n*(o.h+.8)-.8;p.push(vineAt(o.seed,y,o.cap,o.run))}
+stem(o){const M=new Mesher(),n=Math.max(3,Math.ceil((o.h+.8)/1.2-.1)),p=[];for(let i=0;i<=n;i++){const y=o.h>2.6?(i<n?i*1.2-.8:o.h):i/n*(o.h+.8)-.8;p.push(vineAt(o.seed,y,o.cap,o.run))}
   M.rod(p,t=>o.S*lerp(.46,.30,t)*(1+.10*Math.sin(t*n*TAU*.5)),9,{});return{parts:[part(o.h>14?'stalkG':'stalkG',M)],anch:{}}}
 };
 

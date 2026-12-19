@@ -83,12 +83,12 @@ const FP={
   flyRelease(){if(!this.rlook)return;this.rlook=false;if(this.lock&&!this.on)this.free()},
   flyLook(dx,dy,k){const F=this.fly;if(!F)return;k=(k||.0042)*(Play.sens||1)*(this.zt?.35:1);F.yaw-=dx*k;F.pitch=clamp(F.pitch-dy*k*(Play.opt.inv?-1:1),-1.56,1.56);F.turn=.15},
   flyFw(){const F=this.fly,c=Math.cos(F.pitch);return V3(-Math.sin(F.yaw)*c,Math.sin(F.pitch),-Math.cos(F.yaw)*c)},
-  dolly(n){if(!this.fly)this.flyOn();this.fly.p.addScaledVector(this.flyFw(),-n*Math.max(3,Cam.dist)*.0035)},
+  dolly(n){if(!this.fly)this.flyOn();this.fly.p.addScaledVector(this.flyFw(),-n*Math.max(5,Cam.dist)*.006)},
   flyStep(dt){
     const F=this.fly;if(!F||this.on||Cine.on||Play.under||!Cam.plant){if(this.ring0)this.ring0.visible=false;return false}
     const K=this.keys,j=this.joy,pj=this.pj;let f=(K.has('w')||K.has('arrowup')?1:0)-(K.has('s')||K.has('arrowdown')?1:0)-j.y-pj.y,s=(K.has('d')?1:0)-(K.has('a')?1:0)+j.x+pj.x,u=(K.has(' ')?1:0)-(K.has('c')?1:0)+(this.padU||0);
-    const fw=this.flyFw(),rt=V3(Math.cos(F.yaw),0,-Math.sin(F.yaw)),sp=clamp(Cam.dist*.9,6,90)*(K.has('shift')||this.run?3.5:1),tv=fw.clone().multiplyScalar(f*sp).addScaledVector(rt,s*sp).add(V3(0,u*sp,0));
-    F.v.lerp(tv,1-Math.exp(-dt*8));F.p.addScaledVector(F.v,dt);F.p.set(clamp(F.p.x,(Homes.at?HOMEX[Homes.at].ox:0)-3000,(Homes.at?HOMEX[Homes.at].ox:0)+3000),clamp(F.p.y,-30,900),clamp(F.p.z,-3000,3000));
+    const fw=this.flyFw(),rt=V3(Math.cos(F.yaw),0,-Math.sin(F.yaw)),go=F.go=f||s||u?Math.min(1,(F.go||0)+dt/1.2):0,sp=clamp(Cam.dist*2,26,240)*(1+1.2*go)*(this.zt?.4:1)*(K.has('shift')||this.run?3:1),tv=fw.clone().multiplyScalar(f*sp).addScaledVector(rt,s*sp).add(V3(0,u*sp,0));
+    F.v.lerp(tv,1-Math.exp(-dt*10));F.p.addScaledVector(F.v,dt);F.p.set(clamp(F.p.x,(Homes.at?HOMEX[Homes.at].ox:0)-3000,(Homes.at?HOMEX[Homes.at].ox:0)+3000),clamp(F.p.y,-30,900),clamp(F.p.z,-3000,3000));
     const C=G.camera,w=innerWidth,h=innerHeight,k=1-Math.exp(-dt*5.5),ox=UI.inset.r/2,oy=(UI.inset.b-UI.inset.t)/2;Cam.off[0]+=(ox-Cam.off[0])*k;Cam.off[1]+=(oy-Cam.off[1])*k;
     C.position.copy(F.p);C.rotation.order='YXZ';C.rotation.set(F.pitch,F.yaw,0);C.fov+=((this.zt?13:34)-C.fov)*k;C.aspect=w/h;C.near=clamp(Cam.dist*.05,.12,4);C.setViewOffset(w,h,Cam.off[0],Cam.off[1],w,h);C.updateMatrixWorld();
     // what is in the middle of the view sets the focus, for depth of field and shadows
