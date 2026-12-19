@@ -13,13 +13,20 @@ heliamphora:{tube:'helOut',lid:'helSpoon',petal:'ptHel'},utricularia:{leaf:'utri
 aldrovanda:{tube:'aldTrap',ten:'aldStem'},genlisea:{leaf:'genLeaf',petal:'ptGen'},triantha:{tube:'triStem',leaf:'triLeaf',petal:'ptTri'},
 byblis:{tube:'bybLeaf',ten:'bybStem',petal:'ptByb'},drosophyllum:{tube:'droLeaf',petal:'ptDrp'},roridula:{tube:'rorLeaf',petal:'ptRor'}};
 const GDEF={
-ventrata:{h:1,rb:.178,waist:.60,flare:1.40,tf:.845,per:1,flute:0,lid:1,lidw:1,wing:0,lw:1,ll:1,tub:0},
+ventrata:{h:1,rb:.178,waist:.60,flare:1.40,tf:.845,per:1,flute:0,lid:1,lidw:1,wing:0,lw:1,ll:1,tub:0,la:0},
 dionaea:{trap:1,pet:1,wid:1,lobe:1,bow:0,view:1},ping:{lw:1,s:1,low:0},heliamphora:{h:1,waist:.17,spoon:1,pil:0,view:1},utricularia:{uw:1,ue:1},cephalotus:{view:1},
 aldrovanda:{len:1,k:1},genlisea:{ll:1,lw:1,rl:1,sh:1,fs:1},triantha:{h:1,gd:1},byblis:{ll:1,lt:1,fs:1,gd:1},roridula:{ll:1,lw:1,teeth:0}};
 const TEETH={tn:19,tl:.30,tw:.020,tj:0,tin:1},EITHER={flute:1,wing:1,low:1,pil:1,teeth:1};
 const GROUP={flava:'sar',leucophylla:'sar',purpurea:'sar',capensis:'dros',spatulata:'dros'},grp=s=>GROUP[s]||s;
 const AFREE={justina:2,purgreen:2,othello:2};
 /* named hybrids: you only ever get these by crossing the two right plants yourself. Keys are the true species of the parents. */
+/* a cross is drawn halfway between its parents, but the real ‘Lady Luck’ is not: one parent was a red ampullaria, and the plant that got
+   the name is deep red all over. Its seedlings are drawn towards this */
+const LUCK={g:{h:.80,rb:.205,waist:.84,flare:1.10,tf:.865,per:1.02,flute:0,lid:.60,lidw:.80,wing:1,lw:1.12,ll:.9,tub:.06,la:.95},
+  mat:{nepOut:{o:'nepDark',cA:'#c8403a',cB:'#962026',cR:'#74101e',cW:'#d08a5c',iA:'#dcd49a',iB:'#c8b272',iR:'#a8403e',flush:.16,coat:.5,rough:.28},nepLid:{o:'nepDark',cA:'#bc3436',cB:'#8c1c28',cR:'#6c0f1e',cW:'#c87858',flush:.18},
+    peri:{cA:'#b02434',cB:'#7a1222',cR:'#5c0a18',flush:.22},tendril:{cA:'#b8704e',cB:'#a04438',cR:'#86202a',flush:.5},nepLeaf:{cR:'#8a3026',flush:.13}}};
+function likeGrex(r,gx){const L=gx&&GREX[gx]&&GREX[gx].like;if(!L||r.lk)return r;r.lk=1;for(const k in L.g)r.g[k]=EITHER[k]?L.g[k]:+lerp(r.g[k]===undefined?L.g[k]:r.g[k],L.g[k],.82).toFixed(4);
+  if(r.af!==2)for(const k in L.mat){const m=r.mat[k],t=L.mat[k];if(!m)continue;for(const c in t){if(c==='o')m.o=t.o;else if(typeof t[c]==='string')m[c]=m[c]?mixc(m[c],t[c],.84):t[c];else m[c]=+lerp(m[c]===undefined?t[c]:m[c],t[c],.84).toFixed(3)}}return r}
 const GREX={
  'flava+leucophylla':{sci:'Sarracenia × moorei',n:'Moore’s pitcher plant',d:'Yellow pitcher × White trumpet. Tall, with a lacy white top over a yellow tube.'},
  'flava+purpurea':{sci:'Sarracenia × catesbaei',n:'Catesby’s pitcher plant',d:'Yellow pitcher × Purple pitcher plant. Mid-height, wide-mouthed and veined red.'},
@@ -30,7 +37,7 @@ const GREX={
  'purpurea+rubra':{sci:'Sarracenia × chelsonii',n:'Chelsea pitcher plant',d:'Purple pitcher plant × Sweet pitcher plant. Made in a London nursery in the 1880s.'},
  'purpurea+salata':{sci:'Sarracenia × exornata',n:'Exornata',d:'Pale pitcher plant × Purple pitcher plant. Low and veined.'},
  'nalata+ventricosa':{sci:'Nepenthes × ventrata',n:'Ventrata, remade',d:'Alata × Ventricosa: the same cross that gave the world Ventrata.'},
- 'ampullaria+ventricosa':{sci:'Nepenthes ‘Lady Luck’',n:'Lady Luck',d:'Ampullaria × Ventricosa. Round, cream and pink pitchers.'},
+ 'ampullaria+ventricosa':{sci:'Nepenthes ‘Lady Luck’',n:'Lady Luck',d:'Ampullaria × Ventricosa. Stumpy, deep red pitchers with a red rim and a small red lid that stands straight up.',like:LUCK},
  'ampullaria+rafflesiana':{sci:'Nepenthes × hookeriana',n:'Hooker’s pitcher plant',d:'Ampullaria × Rafflesiana. Grows wild wherever both parents meet.'},
  'ampullaria+gracilis':{sci:'Nepenthes × trichocarpa',n:'Trichocarpa',d:'Ampullaria × Gracilis. Small round pitchers. Common in the wild where both grow.'},
  'rajah+villosa':{sci:'Nepenthes × kinabaluensis',n:'Kinabaluensis',d:'Rajah × Villosa. Big red urns with a ribbed rim. Wild only on Kinabalu and Tambuyukon.'},
@@ -112,6 +119,7 @@ function cross(a,b,T){   // T: a planned cross, each trait placed between mother
   const s=A.s,u=B.s,t=.5,arr=k=>s[k].map((v,i)=>+lerp(v,u[k][i],t).toFixed(2));for(const k of['light','temp','rh','moist','tds'])r.o[k]=arr(k);
   for(const k of['leaf','mature','life','cap','digest'])r.o[k]=+lerp(s[k],u[k],t).toFixed(1);if(s.pit)r.o.pit=s.pit;r.o.max=Math.round(lerp(s.max,u.max,t));r.o.low=+lerp(s.low,u.low,r.g.cy?clamp(r.t.shape):t).toFixed(2);
   r.o.years=+(lerp(s.years,u.years,t)*.72).toFixed(2);r.price=Math.round(lerp(s.price,u.price,t)*1.35+6);r.hard=Math.max(1,Math.floor(lerp(s.hard,u.hard,t)));
+  likeGrex(r,grexOf(a,b));
   if(!T&&Math.random()<.11){const z=pick(SPORT);if(!(r.af===2&&z===SPORT[0])){r.star=z[0];z[1](r);r.price=Math.round(r.price*1.7)}}
   const sa=A.s.short,sb=B.s.short,gx=grexOf(a,b),ta=tspOf(a);r.sci=(gx?GREX[gx].sci:ta!==tspOf(b)?(GENUS[sp]||SPECIES[sp].sci.split(' ')[0])+' hybrid':FORMS[a]&&FORMS[a].tsp?FORMS[a].sci:ta==='ventricosa'?'Nepenthes ventricosa':ta==='nalata'?'Nepenthes alata':SPECIES[sp].sci.replace(/ (var\.|subsp\.).*/,''))+', '+(a===b?sa+' selfed':sa+' × '+sb);if(gx){r.grex=gx;r.price=Math.round(r.price*1.4)}
   if(s.dorm!==undefined&&u.dorm!==undefined)r.o.dorm=s.dorm===u.dorm?s.dorm:null;if(gx&&GREX[gx].st)r.o.flower={...s.flower,self:'none'};r.look=traits(r,A,B);r.short=T?'Design':'Seedling';if(T)r.plan=1;delete r.t;return r;
@@ -131,7 +139,7 @@ function hydrate(id,r){
 }
 function addHyb(r){const id='x'+W.id++;W.hyb[id]=r;hydrate(id,r);return id}
 function dropHyb(id){delete W.hyb[id];delete FORMS[id]}
-function loadHyb(){for(const k in FORMS)if(FORMS[k].x)delete FORMS[k];for(const k in W.hyb)hydrate(k,W.hyb[k])}
+function loadHyb(){for(const k in FORMS)if(FORMS[k].x)delete FORMS[k];for(const k in W.hyb)hydrate(k,likeGrex(W.hyb[k],W.hyb[k].grex))}
 const kindOf=p=>p.f||p.sp;
 const NAME1=['Copper','Midnight','Velvet','Thunder','Honey','Ember','Glass','Crimson','Savanna','Moss','Lantern','Paper','Storm','Coral','Plum','Tiger','Foxfire','Marsh','Rust','Opal','Cinder','Wild','Sunday','Quiet'],
 NAME2={pit:['Kettle','Goblet','Trumpet','Flask','Lantern','Chalice','Jug','Bell','Vase','Well'],snap:['Jaw','Grin','Bite','Clam','Fang','Lash','Snare','Wink'],sticky:['Dew','Spark','Glaze','Comb','Lure','Star','Ribbon'],suction:['Rabbit','Moth','Cloud','Veil']};

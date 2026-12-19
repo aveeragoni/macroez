@@ -31,6 +31,8 @@ const CGSPOTS=(()=>{const a=[];let n=0;
   for(const[x0,z0]of[[-640,140],[-640,-340],[120,140],[120,-340]])for(const zz of[z0+50,z0+150])for(let i=0;i<6;i++){const x=x0+50+i*84;a.push({id:'m'+String(n++).padStart(2,'0'),z:x<0?'cold':'warm',cg:1,wild:1,bed:1,x,y:35,zz})}
   let k=0;for(const x of[-500,-260,260,500])for(const zz of[-110,110])a.push({id:'mh'+k++,z:'warm',cg:1,hook:1,x,y:150,zz});
   for(const s of a)SPOT[s.id]=s;return a})();
+/* a vine stops getting longer when it has run as far as it can where it stands (on a trip or in the community glasshouse: two metres) */
+function vineLen(p){const s=SPOT[p.spot],h=s&&typeof vineRun==='function'&&houseOf(s);if(!h)return 190;const q=s.hook||p.size<.3?s:{...s,y:s.y+LIFT},soil=POTS[p.pot].h-.62;return vineMax(p.id*7+3,s.hole?GH.roofY(s.zz)-s.y-soil:0,s.hole?null:vineRun(q,soil,p.id*7+3))}
 const ZNAME={cold:'Cold house',warm:'Warm house',cabinet:'Cool cabinet',out:'Outside'};
 
 let W=null;                                  // the whole world: this object is what gets saved
@@ -62,15 +64,15 @@ const doy=(t=W.t)=>((W.d0+t)%365+365)%365;
 const hourOf=(t=W.t)=>(((W.d0+t)%1)+1)%1*24;
 function dateOf(t=W.t){let d=Math.floor(doy(t)),m=0;const L=[31,28,31,30,31,30,31,31,30,31,30,31];while(d>=L[m]){d-=L[m];m++}return{m,d:d+1,y:W.y0+Math.floor((W.d0+t)/365)}}
 const monthly=(a,d)=>{const x=d/30.417-.5,i=Math.floor(x),f=x-i;return lerp(a[(i+12)%12],a[(i+13)%12],f*f*(3-2*f))};
-function solar(d,h){const LAT=lat(),de=-23.44*DEG*Math.cos(TAU*(d+10)/365),H=(h-12.2)*15*DEG,s=Math.sin(LAT)*Math.sin(de)+Math.cos(LAT)*Math.cos(de)*Math.cos(H),el=Math.asin(clamp(s,-1,1));
+function solar(d,h,LAT=lat()){const de=-23.44*DEG*Math.cos(TAU*(d+10)/365),H=(h-12.2)*15*DEG,s=Math.sin(LAT)*Math.sin(de)+Math.cos(LAT)*Math.cos(de)*Math.cos(H),el=Math.asin(clamp(s,-1,1));
   const az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(LAT)-Math.tan(de)*Math.cos(LAT));return{el:el/DEG,az:az/DEG,s}}     // az 0 = south, + = west
-const dayLen=d=>{const LAT=lat(),de=-23.44*DEG*Math.cos(TAU*(d+10)/365);return 24/PI*Math.acos(clamp(-Math.tan(LAT)*Math.tan(de),-1,1))};
-function weather(t=W.t){
-  const D=W.d0+t,d=doy(t),h=hourOf(t),s=W.seed%997,C=clim(),cb=typeof C.cb==='number'?C.cb:monthly(C.cb,d);
+const dayLen=(d,LAT=lat())=>{const de=-23.44*DEG*Math.cos(TAU*(d+10)/365);return 24/PI*Math.acos(clamp(-Math.tan(LAT)*Math.tan(de),-1,1))};
+function weather(t=W.t,C=clim()){
+  const D=W.d0+t,d=doy(t),h=hourOf(t),s=(W.seed+(C.sd||0))%997,cb=typeof C.cb==='number'?C.cb:monthly(C.cb,d);
   const an=(noise1(D/5.3,s)*.65+noise1(D/2.1,s+1)*.35)*(6.2-2.6*Math.sin(PI*clamp((d-100)/180)))*C.va,cl=clamp(.36+cb+.62*noise1(D/1.7,s+2)+.28*noise1(D*3.1,s+3));
   const hi=monthly(C.hi,d)+an-cl*2.4,lo=monthly(C.lo,d)+an+cl*1.4,k=h<6?(h+9)/15:h<15?(h-6)/9:(h-15)/15;
   const T=h>=6&&h<15?lerp(lo,hi,.5-.5*Math.cos(PI*k)):lerp(hi,lo,.5-.5*Math.cos(PI*k)),rain=clamp((cl-.74)/.26)*smooth(-.2,.5,noise1(D*5,s+5)+.35);
-  const so=solar(d,h),ppfd=so.s>0?2050*Math.pow(so.s,1.12)*(1-.78*cl*cl):0;
+  const so=solar(d,h,C.lat*DEG),ppfd=so.s>0?2050*Math.pow(so.s,1.12)*(1-.78*cl*cl):0;
   return{T,hi,lo,cloud:cl,rain,rh:clamp(.93+C.rh-(T-lo)*.032+cl*.08,.3,.99)*100,el:so.el,az:so.az,ppfd};
 }
 const satV=T=>.611*Math.exp(17.3*T/(T+237.3));
@@ -78,6 +80,7 @@ const satV=T=>.611*Math.exp(17.3*T/(T+237.3));
 const indoorRH=(w,T)=>w.rh*satV(w.T)/satV(T)+11;
 /* conditions in each part of the greenhouse */
 function zoneEnv(z,w=weather(),h=hourOf()){
+  if(HZ[z])return Homes.env(z,h);
   if(z==='out'||z==='wild')return{T:w.T,rh:w.rh,ppfd:w.ppfd,air:1};
   const S=W.set[z],sun=w.ppfd/2000;
   if(z==='cold'){let T=w.T+5.5*sun*(1-S.shade*.6);if(T>27)T=lerp(T,Math.max(27,w.T+1.5),.75);T=Math.max(T,w.T+1.2,S.min);return{T,rh:clamp(indoorRH(w,T)-sun*4,26,97),ppfd:w.ppfd*.80*(1-S.shade),air:1}}
@@ -107,7 +110,7 @@ function addPlant(sp,spot,size,o={}){
 }
 function newOrgan(p,k){
   const s=SP(p),i=p.cnt=(p.cnt||0)+1,g={id:W.id++,k,seed:(Math.random()*1e6)|0,born:W.t,age:0,g:.02,S:clamp(p.size,.05,1.25)*s.S*(.93+Math.random()*.12)*(.72+.28*p.vig),az:p.az+i*2.39996,p:1.25,life:s.life*(.85+Math.random()*.3),dead:0,red:.06,leg:0,win:0,dew:.9,cl:0,prey:[],uses:0,cr:i%Math.max(1,Math.round(p.crowns)),pg:0,page:0,pdead:0,pr:0,fill:.5,droop:0};
-  if(k==='leaf'){if(p.dorm>.35&&s.dorm){g.win=1;g.S*=.85}if(p.sp==='ventrata'){g.hgt=p.stemH;p.stemH+=(p.size>1.02?3.4:.7)*p.size*Math.min(1,p.vig)}}
+  if(k==='leaf'){if(p.dorm>.35&&s.dorm){g.win=1;g.S*=.85}if(p.sp==='ventrata'){g.hgt=p.stemH;p.stemH=Math.max(p.stemH,Math.min(vineLen(p),p.stemH+(p.size>1.02?3.4:.7)*p.size*Math.min(1,p.vig)))}}
   p.organs.push(g);return g;
 }
 function flowerStalk(p,g=.02,fl=0){const o=newOrgan(p,'scape');if(p.sp!=='utricularia')o.az=PI/2+(Math.random()-.5)*1.1;o.g=g;o.fl=fl;o.fade=0;o.pod=0;o.pol=SP(p).flower.self==='auto';o.p=1.5;o.life=1e9;o.S=clamp(p.size,.3,1.15)*SP(p).S/(p.sp==='utricularia'?.62:1)*(.9+Math.random()*.2);if(p.sp==='utricularia'){const r=potOf(p).r*.75*Math.sqrt(Math.random())*clamp(p.size*1.2),a=Math.random()*TAU;o.ox=Math.cos(a)*r;o.oz=Math.sin(a)*r}return o}
@@ -125,7 +128,7 @@ const GOALS=[
 function stepWorld(dt){
   const help=!W.real&&(Ev.helper||(W.speed>=86400&&W.set.help!==false));
   const n=Math.max(1,Math.ceil(dt/(1/36)));const h=dt/n;
-  for(let i=0;i<n;i++){W.t+=h;const w=weather(),hr=hourOf();if(w.rain>.02&&W.stock)W.stock.butt=Math.min(BUTT,W.stock.butt+w.rain*h*160);const E={cold:zoneEnv('cold',w,hr),warm:zoneEnv('warm',w,hr),cabinet:zoneEnv('cabinet',w,hr),out:zoneEnv('out',w,hr)};for(const p of W.plants)if(p.spot!=='gone'){const sz=(SPOT[p.spot]||{}).z||'warm';if(sz==='out'&&w.rain>.05)p.wet=Math.min(1.02,p.wet+w.rain*h*2.6);stepPlant(p,h,gearEnv(p,E[sz],hr),w);if(W.set.auto&&!W.real||help)autoWater(p);if(help&&p.stage==='plant'){if(p.pest>.14){p.pest=0;p.seenPest=0}if(p.organs.length>8)for(let k=p.organs.length-1;k>=0;k--){const o=p.organs[k];if(o.dead>=1&&o.k!=='scape'){p.organs.splice(k,1);break}}}}for(const s of W.seeds)if(s.fridge)s.cold=(s.cold||0)+h}
+  for(let i=0;i<n;i++){W.t+=h;const w=weather(),hr=hourOf();if(w.rain>.02&&W.stock)W.stock.butt=Math.min(BUTT,W.stock.butt+w.rain*h*160);const E={cold:zoneEnv('cold',w,hr),warm:zoneEnv('warm',w,hr),cabinet:zoneEnv('cabinet',w,hr),out:zoneEnv('out',w,hr)};for(const p of W.plants)if(p.spot!=='gone'){const sz=(SPOT[p.spot]||{}).z||'warm',hz=HZ[sz],rn=hz?Homes.weather(hz.home).rain:w.rain;if((sz==='out'||hz&&hz.out)&&rn>.05)p.wet=Math.min(1.02,p.wet+rn*h*2.6);stepPlant(p,h,gearEnv(p,E[sz]||(E[sz]=zoneEnv(sz,w,hr)),hr),w);if(W.set.auto&&!W.real||help)autoWater(p);if(help&&p.stage==='plant'){if(p.pest>.14){p.pest=0;p.seenPest=0}if(p.organs.length>8)for(let k=p.organs.length-1;k>=0;k--){const o=p.organs[k];if(o.dead>=1&&o.k!=='scape'){p.organs.splice(k,1);break}}}}for(const s of W.seeds)if(s.fridge)s.cold=(s.cold||0)+h}
   W.plants=W.plants.filter(p=>p.spot!=='gone');
   if(Math.floor(W.t)!==W.lastDay){W.lastDay=Math.floor(W.t);daily();if(Ev.daily)Ev.daily()}
 }
@@ -156,7 +159,7 @@ function stepPlant(p,dt,E,w){
   if(p.stage==='seed')return stepSeed(p,dt,s,E);
   if(p.stage==='cut')return stepCut(p,dt,s,E);
   /* winter rest */
-  const day=Math.max(dayLen(doy()),E.day||0);let dt2=0;   // grow lights make long days
+  const day=Math.max(dayLen(doy(),E.lat===undefined?lat():E.lat),E.day||0);let dt2=0;   // grow lights make long days
   if(s.dorm==='cold')dt2=(day<11.3&&p.T7<(p.rest?18.5:14.5))||p.T7<8.5?1:0;else if(s.dorm==='dry')dt2=day<11.1?1:0;
   const was=p.dorm;p.dorm+=(dt2-p.dorm)*(1-Math.exp(-dt/14));
   if(s.dorm==='cold'){if(E.T<11)p.chill+=dt;p.sinceChill+=dt;if(p.rest===undefined)p.rest=p.dorm>.5?1:0;if(p.rest&&p.dorm<.35){p.rest=0;if(p.chill>=60){p.sinceChill=0;say(p,pname(p)+' wakes from its winter rest. New growth is on the way.','good');if(W.t>90)goal('winter')}else say(p,pname(p)+' starts growing, but its winter was too short or too warm.','warn');p.chill=0}
@@ -262,7 +265,7 @@ function digest(p,o,dt,s,E){
 const WILDP={ventrata:['ant','ant','fly','gnat'],dionaea:['ant','ant','fly','fruitfly'],capensis:['gnat','gnat','fruitfly','moth'],spatulata:['gnat','fruitfly'],ping:['gnat','gnat','fruitfly'],flava:['fly','fly','moth','fly'],leucophylla:['fly','moth','moth'],purpurea:['ant','ant','fly'],darlingtonia:['fly','ant'],cephalotus:['ant','ant','fruitfly'],heliamphora:['ant','gnat'],triantha:['gnat','gnat','fruitfly'],byblis:['gnat','fruitfly','gnat'],drosophyllum:['fruitfly','gnat','fly','moth'],roridula:['fly','moth','fly','gnat']};
 const openTrap=(p,o)=>{const s=SP(p);if(o.k!=='leaf'||o.dead>.15||o.dying||o.g<.97||o.win)return false;if(p.sp==='ventrata')return o.pg>=POPEN+.03&&!o.pdy&&o.pdead<.1&&!o.nop;if(s.trap==='snap')return o.cl<.1&&o.phase!=='seal'&&o.phase!=='shut';if(s.trap==='sticky')return o.dew>.35;return true};
 function wild(p,s,dt,E){
-  if(!s.lure||E.T<11)return;const z=SPOT[p.spot].z,k=(z==='cold'?1:z==='warm'?.55:.12)*smooth(11,22,E.T)*(.35+.65*Math.min(1,p.size))*(E.ppfd>20?1.6:.4);
+  if(!s.lure||E.T<11)return;const z=SPOT[p.spot].z,k=(HZ[z]?HZ[z].bug:z==='cold'?1:z==='warm'?.55:.12)*smooth(11,22,E.T)*(.35+.65*Math.min(1,p.size))*(E.ppfd>20?1.6:.4);
   for(const o of p.organs)if(openTrap(p,o)&&Math.random()<dt*s.lure*k*(1+.4*o.red)){const b=pick(WILDP[p.sp]);if(s.trap==='snap'&&PREY[b].len>o.S*2.55*.6)continue;if(Ev.visit&&Ev.visit(p,o,b))continue;catchPrey(p,o,b,true)}
 }
 function catchPrey(p,o,k,wildOne){
@@ -356,7 +359,7 @@ function takeCutting(p){
 }
 function sow(seed,spot){const s=SP(seed),p=addPlant(seed.sp,spot,.03,{f:seed.f,soil:s.soil.peat>.7?'peat':s.soil.sphag>.8?'sphag':'min',pot:s.pot||'p9',leaves:0});p.stage='seed';p.prog=0;if(seed.x)p.x=seed.x;p.cold=seed.cold||0;p.male=Math.random()<.5;p.wet=.95;const n=Math.min(10,seed.n);seed.n-=n;if(seed.n<=0)W.seeds=W.seeds.filter(x=>x!==seed);say(p,'You sow '+n+' '+seedName(seed)+' seeds on the surface. They need light, so no covering.');return p}
 const plantAt=id=>W.plants.find(p=>p.spot===id);
-const fits=(sp,s)=>SPECIES[sp].place==='hook'?true:!s.hook&&!(s.z==='cabinet'&&(sp==='flava'||sp==='leucophylla'));
+const fits=(sp,s)=>s.low&&TALL.includes(sp)?false:SPECIES[sp].place==='hook'?true:!s.hook&&!(s.z==='cabinet'&&(sp==='flava'||sp==='leucophylla'));
 function movePlant(p,id){const a=SPOT[p.spot].z,b=SPOT[id].z,q=plantAt(id),o=p.spot;const re=(x,h)=>{if(x.sp==='ventrata')x.pot=h?'b20':x.pot==='b20'?'p17':x.pot};if(q){q.spot=o;re(q,SPOT[o].hook);if(SPOT[o].hook)q.tray=0}p.spot=id;re(p,SPOT[id].hook);if(SPOT[id].hook){p.tray=0;p.trs=0}if(a!==b)p.shock=clamp(p.shock+.18)}
 function treat(p,k){
   if(k==='spray'){W.money-=2;const had=p.pest;p.pest=0;p.seenPest=0;p.wash=0;if(SP(p).bugs&&p.bugs){p.bugs=0;return'The spray killed the assassin bugs that live on '+pname(p)+'. Without them it can’t use anything it catches, until new bugs find it.'}return had>0?'Pyrethrin spray knocks the aphids down. Check again in two weeks.':'Nothing to treat, but no harm done.'}
@@ -379,6 +382,6 @@ function causes(p){
   return a.sort((x,y)=>y.v-x.v);
 }
 function price(p){if(p.stage!=='plant'||p.h<.3)return 0;return Math.max(1,Math.round(SP(p).price*.78*payX()*Math.pow(clamp(p.size),1.4)*p.h*(1+.35*(Math.floor(p.crowns)-1))))}
-function buy(id,big){const{sp,f}=kind(id),s=SP({sp,f}),pr=big?Math.round(s.price*2.5):s.price,spot=SPOTS.find(x=>(s.place==='hook'?x.hook:!x.hook&&fits(sp,x)&&x.z===(sp==='heliamphora'||sp==='cephalotus'||sp==='darlingtonia'?'cabinet':s.dorm==='cold'?'cold':'warm'))&&!plantAt(x.id))||SPOTS.find(x=>fits(sp,x)&&!x.hook===!(s.place==='hook')&&!plantAt(x.id))||(s.place==='hook'?SPOTS.find(x=>!x.hook&&x.z==='warm'&&!plantAt(x.id)):null);
+function buy(id,big,free){const{sp,f}=kind(id),s=SP({sp,f}),pr=free?0:big?Math.round(s.price*2.5):s.price,spot=(Homes.at&&SPOTS.find(x=>x.ar===Homes.best(Homes.at,sp,s)&&fits(sp,x)&&!plantAt(x.id)))||SPOTS.find(x=>(s.place==='hook'?x.hook:!x.hook&&fits(sp,x)&&x.z===(sp==='heliamphora'||sp==='cephalotus'||sp==='darlingtonia'?'cabinet':s.dorm==='cold'?'cold':'warm'))&&!plantAt(x.id))||SPOTS.find(x=>fits(sp,x)&&!x.hook===!(s.place==='hook')&&!plantAt(x.id))||(s.place==='hook'?SPOTS.find(x=>!x.hook&&(x.z==='warm'||x.home&&fits(sp,x))&&!plantAt(x.id)):null);
   if(!spot)return'No free spot for it. Sell or move something first.';if(W.money<pr)return'You need $'+pr+'.';if(W.real){const H=homeOf(id,big),m=potMiss(H.pot,H.soil);if(m)return m;potUse(H.pot);soilUse(H.soil,SOILL[H.pot],true)}W.money-=pr;
   const soil=Object.entries(s.soil).sort((a,b)=>b[1]-a[1])[0][0],p=addPlant(sp,spot.id,big?1:sp==='ventrata'?.5:.48,{f,soil,pot:GEO({f}).pot?GEO({f}).pot:s.pot?s.pot:s.place==='hook'?(spot.hook?'b20':big?'p17':'p12'):(sp==='flava'||sp==='leucophylla')?(big?'p17':'p12'):'p9',leaves:big?Math.min(s.max,12):Math.round(Math.min(s.max,9)*.7)});p.male=Math.random()<.5;p.shock=.2;p.box={from:'Bogkeeper Nursery',big:!!big};say(p,(big?'A full-grown ':'A young ')+(f?s.short:s.n)+' arrives by post, in a box.');return p}

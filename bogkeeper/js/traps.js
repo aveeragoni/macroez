@@ -155,28 +155,33 @@ const Pits={
 /* ---------- pitchers against a wall ----------
    A pitcher keeps its shape. When one grows into the glass its leaf bends, and the whole pitcher moves clear of the wall and leans a little away from it. */
 const Lean={
-  planes(up){const g=GH,s=(g.ridge-g.eave)/(g.z1-g.z0),q=Math.hypot(1,s);return up?[{n:[0,1/q,-s/q],d:(g.eave-g.z0*s)/q,m:1.5}]:
-    [{n:[1,0,0],d:g.x0,m:1.6},{n:[-1,0,0],d:-g.x1,m:1.6},{n:[0,0,1],d:g.z0,m:1.6},{n:[0,0,-1],d:-g.z1,m:1.6},{n:[0,-1/q,s/q],d:-(g.eave-g.z0*s)/q,m:2}]},
+  planes(up,g=GH){const s=(g.ridge-g.eave)/(g.z1-g.z0),q=Math.hypot(1,s);if(up)return[{n:[0,1/q,-s/q],d:(g.eave-g.z0*s)/q,m:1.5}];if(g.pl&&g.plx===g.x0)return g.pl;
+    const L=[{n:[1,0,0],d:g.x0,m:1.6},{n:[-1,0,0],d:-g.x1,m:1.6}],m=(g.z0+g.z1)/2,r=(g.z1-g.z0)/2;
+    if(g.mode===2)for(let i=1;i<12;i++){const t=i/12*PI,a=Math.cos(t)/r,b=Math.sin(t)/g.ridge,k=Math.hypot(a,b),nz=a/k,ny=b/k;L.push({n:[0,-ny,-nz],d:-(ny*Math.sin(t)*g.ridge+nz*(m+Math.cos(t)*r)),m:2})}
+    else{L.push({n:[0,0,1],d:g.z0,m:1.6},{n:[0,0,-1],d:-g.z1,m:1.6});
+      if(g.mode===1){const k=(g.ridge-g.eave)/r,h=Math.hypot(1,k);L.push({n:[0,-1/h,k/h],d:-(g.eave-g.z0*k)/h,m:2},{n:[0,-1/h,-k/h],d:-(g.eave+g.z1*k)/h,m:2})}else L.push({n:[0,-1/q,s/q],d:-(g.eave-g.z0*s)/q,m:2})}
+    g.plx=g.x0;return g.pl=L},
   /* where the leaf shader (WALL_VS in gfx.js) puts a point that comes close to the glass, so the tendril and the pitcher stay joined */
-  press(p,up){const g=GH,sf=(d,k)=>d>k?d:k*Math.exp((d-k)/k),ry=z=>g.eave+(z-g.z0)/(g.z1-g.z0)*(g.ridge-g.eave),q=p.clone();if(up){const r=ry(q.z)+2;q.y=r+sf(q.y-r,3);return q}
-    q.z=g.z0+1.5+sf(q.z-g.z0-1.5,4);q.z=g.z1-1.5-sf(g.z1-1.5-q.z,4);q.x=g.x0+1.5+sf(q.x-g.x0-1.5,4);q.x=g.x1-1.5-sf(g.x1-1.5-q.x,4);const r=ry(q.z)-2;q.y=r-sf(r-q.y,5);return q},
+  press(p,up,g=GH){const sf=(d,k)=>d>k?d:k*Math.exp((d-k)/k),ry=z=>roofOf(g,z),q=p.clone();if(up){const r=ry(q.z)+2;q.y=r+sf(q.y-r,3);return q}
+    let z0=g.z0,z1=g.z1;if(g.mode===2){const w=(z1-z0)/2*Math.sqrt(Math.max(.04,1-Math.pow(clamp(q.y/g.ridge,0,.98),2))),m=(z0+z1)/2;z0=m-w;z1=m+w}
+    q.z=z0+1.5+sf(q.z-z0-1.5,4);q.z=z1-1.5-sf(z1-1.5-q.z,4);q.x=g.x0+1.5+sf(q.x-g.x0-1.5,4);q.x=g.x1-1.5-sf(g.x1-1.5-q.x,4);const r=ry(q.z)-2;q.y=r-sf(r-q.y,5);return q},
   sample(ms,n){const L=[];for(const m of ms){const a=m.geometry.attributes.position,st=Math.max(1,Math.floor(a.count/n));for(let i=0;i<a.count;i+=st)L.push(new THREE.Vector3(a.getX(i),a.getY(i),a.getZ(i)))}return L},
   /* hanging pitchers: v.tip holds the pitcher and whatever is in it */
-  hang(v,wm,dt){
+  hang(v,wm,dt,hb){
     const Q0=v.anch&&v.anch.hook;if(!Q0||!v.tp||!v.tp.length){return this.ease(v,null,dt)}
-    v.in.updateWorldMatrix(true,false);const M=v.in.matrixWorld,PL=this.planes(wm===2),Q=new THREE.Vector3(...Q0),Qw=Q.clone().applyMatrix4(M),W0=v.tp.map(p=>p.clone().applyMatrix4(M));
+    v.in.updateWorldMatrix(true,false);const M=v.in.matrixWorld,PL=this.planes(wm===2,hb),Q=new THREE.Vector3(...Q0),Qw=Q.clone().applyMatrix4(M),W0=v.tp.map(p=>p.clone().applyMatrix4(M));
     const solve=(ax,an)=>{const T=new THREE.Vector3(),q=new THREE.Quaternion();if(an)q.setFromAxisAngle(ax,an);const R=W0.map(p=>an?p.clone().sub(Qw).applyQuaternion(q).add(Qw):p);
       for(let i=0;i<4;i++){let any=false;for(const c of PL){let pen=0;for(const p of R){const f=c.m-((p.x+T.x)*c.n[0]+(p.y+T.y)*c.n[1]+(p.z+T.z)*c.n[2]-c.d);if(f>pen)pen=f}if(pen>.01){any=true;T.x+=c.n[0]*pen;T.y+=c.n[1]*pen;T.z+=c.n[2]*pen}}if(!any)break}return T};
     let T=solve(null,0);if(T.lengthSq()<1e-4)return this.ease(v,null,dt);
     const h=new THREE.Vector3(T.x,0,T.z),an=Math.min(.21,.05+h.length()*.02),ax=h.lengthSq()>1e-4?new THREE.Vector3(0,-1,0).cross(h.normalize()):null;if(ax)T=solve(ax,an);
     const I=new THREE.Matrix3().setFromMatrix4(M).invert();this.ease(v,{T:T.clone().applyMatrix3(I),ax:ax?ax.clone().applyMatrix3(I).normalize():new THREE.Vector3(0,0,1),an:ax?an:0,w:Q.length(),Q},dt);
-    const at=Qw.clone().add(v.bd.clone().applyMatrix3(new THREE.Matrix3().setFromMatrix4(M))),pr=this.press(at,wm===2).sub(Qw).applyMatrix3(I);this.put(v,Q,pr);
+    const at=Qw.clone().add(v.bd.clone().applyMatrix3(new THREE.Matrix3().setFromMatrix4(M))),pr=this.press(at,wm===2,hb).sub(Qw).applyMatrix3(I);this.put(v,Q,pr);
   },
   ease(v,t,dt){if(!v.bd){v.bd=new THREE.Vector3();v.bx=new THREE.Vector3();v.bw=1}const k=v.bn?1-Math.exp(-dt*(W.speed>2e4?8:3)):1;v.bn=1;v.bd.lerp(t?t.T:new THREE.Vector3(),k);v.bx.lerp(t?t.ax.multiplyScalar(t.an):new THREE.Vector3(),k);if(t)v.bw=t.w;if(!t){if(v.bd.lengthSq()<1e-5)v.bd.set(0,0,0);const a=v.anch&&v.anch.hook;if(a)this.put(v,new THREE.Vector3(...a),v.bd)}},
   put(v,Q,off){const a=v.bx.length(),q=a>1e-4?new THREE.Quaternion().setFromAxisAngle(v.bx.clone().multiplyScalar(1/a),a):new THREE.Quaternion();v.tip.quaternion.copy(q);v.tip.position.copy(Q).add(off).sub(Q.clone().applyQuaternion(q))},
   /* pitchers that stand up from the pot: the whole pitcher leans over from its base */
-  stand(v,dt){
-    const A=v.pts;let an=0;const t=new THREE.Vector3();if(A){v.out.updateWorldMatrix(true,false);v.in.updateWorldMatrix(false,false);const O=new THREE.Vector3().setFromMatrixPosition(v.out.matrixWorld),PL=this.planes(false),R=[];for(let i=0;i<A.length;i+=6)R.push(new THREE.Vector3(A[i],A[i+1],A[i+2]).applyMatrix4(v.in.matrixWorld).sub(O));
+  stand(v,dt,hb){
+    const A=v.pts;let an=0;const t=new THREE.Vector3();if(A){v.out.updateWorldMatrix(true,false);v.in.updateWorldMatrix(false,false);const O=new THREE.Vector3().setFromMatrixPosition(v.out.matrixWorld),PL=this.planes(false,hb),R=[];for(let i=0;i<A.length;i+=6)R.push(new THREE.Vector3(A[i],A[i+1],A[i+2]).applyMatrix4(v.in.matrixWorld).sub(O));
       const q=new THREE.Quaternion(),ax=new THREE.Vector3(),p=new THREE.Vector3();
       for(let it=0;it<14;it++){let wp=0,wh=1,n=null;if(it)q.setFromAxisAngle(ax,an);const s=new THREE.Vector3();for(const c of PL){let pen=0,hh=1;for(const r of R){p.copy(r);if(it)p.applyQuaternion(q);const f=c.m-((p.x+O.x)*c.n[0]+(p.y+O.y)*c.n[1]+(p.z+O.z)*c.n[2]-c.d);if(f>pen){pen=f;hh=Math.max(3,p.y)}}if(pen>.02){s.x+=c.n[0]*pen;s.z+=c.n[2]*pen;if(pen>wp){wp=pen;wh=hh}}}
         if(!wp||an>=.36)break;if(!it){if(s.lengthSq()<1e-6)break;t.copy(s).normalize();ax.set(0,1,0).cross(t)}an=Math.min(.36,an+Math.max(.012,wp/wh*.8))}}

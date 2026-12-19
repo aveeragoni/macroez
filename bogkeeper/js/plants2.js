@@ -43,16 +43,28 @@ function nepSettle(e,TF,E,k){
   for(let i=1;i<n;i++){const f=TF[i],gy=ground(f.x,f.z)+tr;if(f.y<gy)f.y=gy}                                    // a tendril drapes over what is under it
 }
 const stemAt=(s,y)=>{if(y<=0)return[0,y,0];const a=s*2.399,l=.0042*y*y/(1+y/90),w=.075*y,d=Math.max(0,y-38);return[Math.cos(a)*l+Math.sin(y*.12+s%5)*w,y-.0028*d*d,Math.sin(a)*l+Math.cos(y*.10+s%3)*w*.9]};      // where the vine is at height y
+/* a vine with no hole above it: before it reaches the roof it bends over and runs along under the glass, up the slope or along the house, the way
+   growers tie them in. run = {top: how high above the soil it turns, d: which way it goes then, max: how far until it meets a wall} */
+const vineTurn=(s,r)=>{const k=s*7919+Math.round(r.top*10);let t=vineTurn.m.get(k);if(t)return t;let y1=4;while(y1<190&&stemAt(s,y1)[1]<r.top-12)y1+=1;const B=stemAt(s,y1),A=stemAt(s,y1-2),T=vnorm(vsub(B,A));if(vineTurn.m.size>900)vineTurn.m.clear();t={y1,B,T};vineTurn.m.set(k,t);return t};vineTurn.m=new Map();
+const BEND=15;
+const soft=(x,a,b)=>{const k=3;if(x-a<k)x=a+k*Math.exp((x-a-k)/k);if(b-x<k)x=b-k*Math.exp((b-x-k)/k);return x};      // stays between two walls
+const runAt=(s,y,r)=>{const p=runAt0(s,y,r);if(r.b){p[0]=soft(p[0],r.b[0],r.b[1]);p[2]=soft(p[2],r.b[2],r.b[3])}return p};
+const runAt0=(s,y,r)=>{const t=vineTurn(s,r);if(y<=t.y1)return stemAt(s,y);const u=y-t.y1,Lb=BEND*1.8,P1=vadd(t.B,t.T,BEND);
+  if(r.ring){const v=Math.min(u,r.max),a=Math.atan2(t.B[2],t.B[0])+v/r.ring,k=smooth(0,18,v),R=lerp(Math.hypot(t.B[0],t.B[2]),r.ring,k);return[Math.cos(a)*R,t.B[1]+Math.min(6,v*.4),Math.sin(a)*R]}   // in the cabinet there is only room to go round
+  const P2=vadd(P1,r.d,BEND);if(u<Lb){const k=u/Lb,m=1-k;return[0,1,2].map(i=>m*m*t.B[i]+2*m*k*P1[i]+k*k*P2[i])}
+  const v=Math.min(u-Lb,r.max),w=Math.sin(v*.07+s%7)*4*smooth(0,25,v),p=vadd(P2,r.d,v);p[0]+=w*Math.abs(r.d[2]);p[2]+=w*Math.abs(r.d[0]);p[1]-=1.5*Math.sin(v*.045);return p};
+/* the longest a vine can get where it stands */
+const vineMax=(s,cap,run)=>run?vineTurn(s,run).y1+(run.ring?0:BEND*1.8)+run.max:cap>0?cap+330:190;
 /* a vine in a hanging basket that reaches the roof: it lines up under the hole above it, goes out through it, and climbs on up the glass outside.
    cap is how high the roof is above the soil, or 0 when there is no hole */
-const vineAt=(s,y,cap)=>{const q=stemAt(s,y);if(!(cap>0)||y<=0)return q;const top=cap-9;let y1;
+const vineAt=(s,y,cap,run)=>{if(run&&y>0)return runAt(s,y,run);const q=stemAt(s,cap>0?y:Math.min(y,190));if(!(cap>0)||y<=0)return q;const top=cap-9;let y1;y=Math.min(y,vineMax(s,cap));
   if(top<=38)y1=top;else{const D=1-4*.0028*(top-38);if(D<0)return q;y1=38+(1-Math.sqrt(D))/(2*.0028)}
   const b=Math.max(0,y1-26);if(y<=b)return q;if(y<=y1){const k=1-smooth(b,y1,y);return[q[0]*k,q[1],q[2]*k]}
   const u=y-y1;if(u<=11.5)return[0,top+u,0];
   const v=u-11.5,a=s*2.399,k=(GH.ridge-GH.eave)/(GH.z1-GH.z0),hz=v*.74,hx=v*.3*Math.cos(a)+Math.sin(v*.09+s%7)*3.5*smooth(0,20,v);return[hx,cap+2.6+k*hz,hz]};
 BUILD.ventrata={
 leaf(o){
-  const V={h:1,rb:.178,waist:.60,flare:1.40,tf:.845,per:1,flute:0,lid:1,lidw:1,wing:0,lw:1,tub:0,fang:0,...(o.v||{})};
+  const V={h:1,rb:.178,waist:.60,flare:1.40,tf:.845,per:1,flute:0,lid:1,lidw:1,wing:0,lw:1,tub:0,fang:0,la:0,spur:1,...(o.v||{})};
   const g=o.g,S=o.S,{R,L,F,yw}=nepLeafFrames(o),un=1-smooth(.1,.75,g),W=S*2.45*V.lw*R.r(.92,1.08)*(1-.12*o.leg)*(.25+.75*smooth(.05,.95,g));
   const M=new Mesher(),T=new Mesher(),prof=t=>(.20+.80*Math.pow(smooth(.0,.48,t),.9))*Math.pow(Math.max(0,1-Math.pow(smooth(.52,1.01,t),1.55)),.80)+.02;
   blade(M,F,t=>W*prof(t),{nu:14,fold:t=>.20+un*1.25,cup:t=>-.30+un*1.3,wave:.035,wf:2.2,seed:o.seed%89,ao:(u,v)=>.5+.5*smooth(0,.2,v)});
@@ -95,7 +107,7 @@ leaf(o){
     // lid: a broad, gently domed oval on a short neck behind the mouth. Before the pitcher opens it sits exactly over the mouth.
     const D=new Mesher(),hb=rim(PI),fr=rim(0),hf=P[P.length-1],m1=rim(PI/2),m2=rim(PI*1.5),hx=fr[0]-hb[0],hz=fr[2]-hb[2],hd=Math.hypot(hx,hz)||1e-6;
     const sl=Math.atan2(fr[1]-hb[1],hd),ly=Math.atan2(hz,hx),Lm=Math.hypot(hd,fr[1]-hb[1]),Wm=Math.hypot(m1[0]-m2[0],m1[1]-m2[1],m1[2]-m2[2]),wb=w0*1.3;
-    const la=lerp(sl+.03,o.lid===undefined?R.r(.30,.62)+(V.flute?.10:0):o.lid,op),base=vadd(vadd(hb,hf.T,wb*.34),[-hx/hd,0,-hz/hd],wb*.18);
+    const la=lerp(sl+.03,o.lid===undefined?R.r(.30,.62)+(V.flute?.10:0)+V.la:o.lid,op),base=vadd(vadd(hb,hf.T,wb*.34),[-hx/hd,0,-hz/hd],wb*.18);
     const ax=[hx/Lm,(fr[1]-hb[1])/Lm,hz/Lm],sd=(d=>vnorm(vsub(d,vscale(ax,vdot(d,ax)))))(vsub(m1,m2)),MW=new Array(17).fill(0);   // the mouth's outline, back to front
     for(let i=0;i<128;i++){const q=vsub(rim(i/128*TAU),hb),j=Math.round(clamp(vdot(q,ax)/Lm)*16);MW[j]=Math.max(MW[j],Math.abs(vdot(q,sd)))}for(let j=1;j<16;j++)if(!MW[j])MW[j]=(MW[j-1]+(MW[j+1]||MW[j-1]))/2;
     const mw=x=>{const f=clamp(x)*16,i=Math.min(15,Math.floor(f));return lerp(MW[i],MW[i+1],f-i)},lk=.45+.55*V.lid,LL=lerp(Lm*1.02+wb*.3,Lm*.92*lk,op),ks=lerp(1,(.4+.6*V.lidw)*Math.sqrt(lk),op);
@@ -104,7 +116,11 @@ leaf(o){
     D.rod([vadd(base,hf.T,-wb*.5),base,at(LF[1],0,0)],H*.02,6,{uv:[.4,.5,.6,.6],s0:.97,s1:.97});
     if(V.fang&&op>.3){const Fg=new Mesher(),mb0=vmix(rim(0),hb,.7);for(const k of[-1,1]){const p0=vadd(vadd(hb,sd,k*H*.085),hf.T,H*.02),p2=vadd(vadd(vmix(p0,mb0,.6),hf.T,-H*.16*V.fang*smooth(.3,.9,op)),sd,k*H*.012),p1=vadd(vadd(vmix(p0,p2,.45),hf.T,H*.03),sd,k*H*.02);   // two fangs under the lid (N. bicalcarata)
       Fg.rod([p0,p1,p2],t=>H*.03*Math.pow(1-t,.75)+.03*S,6,{s0:.98,s1:1})}pr.push(part('peri',Fg,{grp:'p'}))}
-    const sp=at(LF[0],.0,0,-.05*S);D.rod([base,vadd(sp,[-.16*S,.10*S,0]),vadd(sp,[-.30*S,.28*S,.03*S])],t=>S*.035*(1-t*.8),5,{s0:.98,s1:1});
+    /* the spur: every Nepenthes pitcher has this little spine on its back, just below the lid. It is the true tip of the leaf, and it is there
+       before the pitcher opens. It points backwards, away from the mouth, and curves up */
+    {const bk=[-hx/hd,0,-hz/hd],sl0=(H*.085+S*.42)*V.spur*lerp(.35,1,smooth(.2,.7,pg)),u=vnorm(vadd(hf.T,[0,.6,0])),j=(o.seed%13)/13-.5,s0=vadd(vadd(hb,hf.T,-wb*.75),bk,-H*.006),P3=[];
+      for(let i=0;i<=8;i++){const t=i/8;P3.push(vadd(vadd(vadd(s0,bk,sl0*(.86*t-.10*t*t)),u,sl0*(.06*t+.52*t*t)),sd,sl0*.22*j*t*t))}
+      D.rod(P3,t=>(H*.0092+S*.024)*(1-.88*Math.pow(t,.8)),7,{uv:[.4,.2,.6,.6],s0:.96,s1:1})}
     pr.push(part('nepLid',D,{grp:'p'}));
     out.parts.push(...pr);
     const lv=lerp(.30,.46,clamp(o.fill===undefined?.5:o.fill)),ff=frameAt(P,lv);
@@ -115,7 +131,7 @@ leaf(o){
   out.parts.push(part('tendril',T));out.anch=A;return out;
 },
 /* woody vine that carries the leaves */
-stem(o){const M=new Mesher(),n=Math.max(3,Math.round(o.h/1.2)),p=[];for(let i=0;i<=n;i++){const y=i/n*(o.h+.8)-.8;p.push(vineAt(o.seed,y,o.cap))}
+stem(o){const M=new Mesher(),n=Math.max(3,Math.round(o.h/1.2)),p=[];for(let i=0;i<=n;i++){const y=i/n*(o.h+.8)-.8;p.push(vineAt(o.seed,y,o.cap,o.run))}
   M.rod(p,t=>o.S*lerp(.46,.30,t)*(1+.10*Math.sin(t*n*TAU*.5)),9,{});return{parts:[part(o.h>14?'stalkG':'stalkG',M)],anch:{}}}
 };
 

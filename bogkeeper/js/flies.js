@@ -6,7 +6,7 @@ const Flies={L:[],next:7,last:{},told:0,saw:0,
   calm(){return W&&W.set.flies!==false&&!Play.under&&!Lapse.on&&!Cine.on&&!Trip.on&&Play.sp<=60},
   /* a plant near you with an open trap, chosen by how strongly it lures */
   target(){const C=G.camera.position,now=performance.now()/1000,c=[];
-    for(const p of W.plants){const sp=SPOT[p.spot],s=SP(p);if(!sp||sp.cg||!s.lure||p.stage!=='plant'||p.h<=0||sp.z==='cabinet'||now<(this.last[p.id]||0))continue;
+    for(const p of W.plants){const sp=SPOT[p.spot],s=SP(p);if(!sp||!Homes.here(p)||!s.lure||p.stage!=='plant'||p.h<=0||sp.z==='cabinet'||now<(this.last[p.id]||0))continue;
       const v=Views.get(p.id);if(!v||!v.g.visible)continue;const d=v.center().distanceTo(C);if(d>520)continue;
       const os=p.organs.filter(o=>{const ov=v.org.get(o.id);return ov&&ov.anch&&openTrap(p,o)});if(!os.length)continue;
       c.push({p,v,os,w:s.lure*(d<240?3:1)*(Cam.plant===p.id?4:1)})}
@@ -14,17 +14,17 @@ const Flies={L:[],next:7,last:{},told:0,saw:0,
   kind(p,o,night){let L=night?['moth','moth','gnat']:(WILDP[p.sp]||['fly']).filter(k=>k!=='ant');if(!L.length)L=['fly','fruitfly','gnat'];
     if(SP(p).trap==='snap'){L=L.filter(k=>PREY[k].len<=o.S*2.55*.6);if(!L.length)L=['fruitfly','gnat']}return pick(L)},
   /* the way in: outside the door, through it, a loop or two round the house */
-  route(p,v){const sp=SPOT[p.spot],at=v.center(),R=[],g=GH;
-    if(/^[cwh]\d/.test(sp.id)){const z=rnd2(DOORZ[0]+9,DOORZ[1]-9),n=1+(Math.random()*2|0);
+  route(p,v){const sp=SPOT[p.spot],at=v.center(),R=[],g=GH;if(sp.home){const q=Homes.flyIn(sp,at);if(q)return q}
+    if(/^[cwhx]\d/.test(sp.id)){const z=rnd2(DOORZ[0]+9,DOORZ[1]-9),n=1+(Math.random()*2|0);
       R.push(V3(g.x1+rnd2(170,280),rnd2(60,170),z+rnd2(-90,90)),V3(g.x1+14,rnd2(95,165),z),V3(g.x1-26,rnd2(100,170),z+rnd2(-8,8)));
-      for(let i=0;i<n;i++){const k=(i+1)/(n+1);R.push(V3(clamp(lerp(g.x1-40,at.x,k)+rnd2(-70,70),g.x0+20,g.x1-30),rnd2(115,182),clamp(lerp(z,at.z,k)+rnd2(-60,60),g.z0+15,g.z1-15)))}}
-    else{const a=Math.random()*TAU,D=sp.z==='out'?rnd2(260,380):rnd2(110,160);R.push(V3(at.x+Math.cos(a)*D,at.y+rnd2(60,140),at.z+Math.sin(a)*D),V3(at.x+Math.cos(a+.7)*D*.45,at.y+rnd2(25,70),at.z+Math.sin(a+.7)*D*.45))}
+      for(let i=0;i<n;i++){const k=(i+1)/(n+1);R.push(V3(clamp(lerp(g.x1-40,at.x,k)+rnd2(-70,70),Math.min(g.x0+20,at.x),g.x1-30),rnd2(115,182),clamp(lerp(z,at.z,k)+rnd2(-60,60),g.z0+15,g.z1-15)))}}
+    else{const a=Math.random()*TAU,D=sp.z==='out'||sp.z==='wa_out'?rnd2(260,380):rnd2(110,160);R.push(V3(at.x+Math.cos(a)*D,at.y+rnd2(60,140),at.z+Math.sin(a)*D),V3(at.x+Math.cos(a+.7)*D*.45,at.y+rnd2(25,70),at.z+Math.sin(a+.7)*D*.45))}
     return R},
   spawn(){const t=this.target();if(!t)return null;const{p,v}=t,s=SP(p),o=s.trap==='snap'?t.os.slice().sort((a,b)=>b.S-a.S)[Math.random()*Math.min(3,t.os.length)|0]:pick(t.os),h=hourOf(),night=h>20.5||h<5.5;
     const k=this.kind(p,o,night),R=this.route(p,v),g=BUG.make(k);g.position.copy(R[0]);g.traverse(x=>{x.raycast=()=>{}});G.scene.add(g);
     /* most go for the trap; some have a look and leave, as real ones do */
     const f={g,k,p,o,R,i:1,v:V3(0,0,0),s:Math.random()*9,fate:Math.random()<.78?'eat':'look',st:'in',t:0};this.L.push(f);this.last[p.id]=performance.now()/1000+50;
-    const d=v.center().distanceTo(G.camera.position);if((d<260||Cam.plant===p.id)&&this.told<2){this.told++;UI.say(`${k==='ant'?'An':'A'} ${PREY[k].n.toLowerCase()} has come in${/^[cwh]\d/.test(SPOT[p.spot].id)?' through the door':''}. It is heading for ${pname(p)}.`)}return f},
+    const d=v.center().distanceTo(G.camera.position);if((d<260||Cam.plant===p.id)&&this.told<2){this.told++;UI.say(`${k==='ant'?'An':'A'} ${PREY[k].n.toLowerCase()} has come in${/^[cwhx]\d/.test(SPOT[p.spot].id)?' through the door':''}. It is heading for ${pname(p)}.`)}return f},
   kill(f){G.scene.remove(f.g);this.L.splice(this.L.indexOf(f),1)},
   clear(){for(const f of[...this.L])this.kill(f)},
   /* the nearest flying insect, for the buzz you hear */
@@ -34,7 +34,7 @@ const Flies={L:[],next:7,last:{},told:0,saw:0,
   step(dt,T){if(!W)return;
     if(Play.sp>60||Trip.on||Lapse.on||Play.under||W.set.flies===false){if(this.L.length)this.clear();return}
     if(!(Play.sp>0)||Cine.on)return;
-    if(this.calm()){this.next-=dt;if(this.next<0){const h=hourOf(),night=h>20.5||h<5.5;this.next=rnd2(24,46)*(night?2.2:1);if(this.L.length<3&&weather().T>(night?13:10))this.spawn()}}
+    if(this.calm()){this.next-=dt;if(this.next<0){const h=hourOf(),night=h>20.5||h<5.5;this.next=rnd2(24,46)*(night?2.2:1);if(this.L.length<3&&Homes.now().T>(night?13:10))this.spawn()}}
     const C=G.camera.position;
     for(const f of[...this.L]){f.t+=dt;const v=Views.get(f.p.id);let ov=v&&v.org.get(f.o.id);if(f.t>90){this.kill(f);continue}
       /* nearer real size up close, a little larger far off so you can follow it */

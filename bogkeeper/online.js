@@ -12,7 +12,7 @@ const alive=w=>(w.plants||[]).filter(p=>p.h>0&&p.spot!=='gone').length;
 const clean=v=>typeof v==='string'?v.replace(/[<>]/g,''):Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,clean(x)])):v;
 const okPlant=p=>p&&SPECIES[p.sp]&&SOILS[p.soil]&&POTS[p.pot]&&Array.isArray(p.organs)&&p.organs.length<600;
 
-const O=window.Online={sb:null,user:null,prof:null,state:'off',form:{mode:'in',name:'',email:''},err:'',busy:false,
+const O=window.Online={url:SB_URL,key:SB_KEY,sb:null,user:null,prof:null,state:'off',form:{mode:'in',name:'',email:''},err:'',busy:false,
   visiting:null,home:null,pending:null,dirty:false,lastUp:0,lastSnap:0,list:[],found:[],gifts:[],chat:[],online:[],give:null,
   can(){return!!(this.user&&this.prof&&!this.visiting)},
 
@@ -261,7 +261,7 @@ const GD={max:4,others:new Map(),occ:new Map(),rings:new Map(),mats:[],seq:0,sel
     c.on('broadcast',{event:'cg'},({payload:p})=>{if(p&&p.uid&&p.uid!==me){if(!this.others.has(p.uid)&&Array.isArray(p.plants)&&p.plants.length&&Date.now()-this.t0>4000)UI.say(clean(String(p.name))+'’s plants are here now.');this.got(p.uid,p.name,p.plants)}});
     c.subscribe(s=>{if(s==='SUBSCRIBED'){c.track(O.me());O.lastPos=null;this.send()}})},
   /* ---------- going there and coming back ---------- */
-  async go(){if(!O.can())return UI.say(O.visiting?'Go home first.':'Sign in first: press Online.');if(Trip.on)return UI.say(this.on()?'You are already here.':'Come home from your trip first.');
+  async go(){if(!O.can())return UI.say(O.visiting?'Go home first.':'Sign in first: press Online.');if(Trip.on)return UI.say(this.on()?'You are already here.':'Come home from your trip first.');Homes.reset();
     UI.sheet(null);if(Lapse.on){Lapse.on.done='';Lapse.stop()}Cine.end();if(!FP.on)FP.walk();if(FP.lad)Ladder.down(true);if(Ladder.carry)Ladder.cancel();if(FP.carry)FP.drop(false);
     Trip.on=CG;Trip.back=FP.save();Trip.hid=[];for(const o of G.scene.children)if(o.visible&&!o.isLight&&!o.userData.keep&&o!==World.motes&&!o.userData.av){o.visible=false;Trip.hid.push(o)}
     Trip.fog=[G.scene.fog.near,G.scene.fog.far];G.scene.fog.near=1600;G.scene.fog.far=9000;this.t0=Date.now();this.others.clear();this.build();
@@ -368,7 +368,7 @@ Object.assign(UI.A,{
     r[1]=r[1].replace(/(<p class="onme">[\s\S]*?<\/p>)/,`$1<div class="cgdoor"><h3>Community glasshouse</h3><p>One big glasshouse for everyone online. Walk round with other players, and plant up to ${GD.max} of yours for all to see.${n?` <b>${n} ${n===1?'player is':'players are'} in there now.</b>`:''}</p><div class="bt">${me?'<button class="go" data-a="home">Leave the glasshouse</button>':'<button class="go" data-a="cgjoin">Go to the community glasshouse</button>'}</div></div>`)}
     return r}}
 O.track=function(){if(this.lobby)this.lobby.track({...this.me(),at:GD.on()?'garden':this.visiting?this.visiting.uid:'home',open:W.shareGh!==false&&!this.visiting})};
-O.snap=async function(){this.lastSnap=Date.now();const w={...W,log:[],mail:[]};
+O.snap=async function(){if(!this.user||!this.prof)return;this.lastSnap=Date.now();const w={...W,log:[],mail:[]};
   await this.sb.from('greenhouses').upsert({user_id:this.user.id,name:this.prof.name,snapshot:{w,at:Date.now(),garden:GD.pack()},plants:alive(W),open:W.shareGh!==false,updated_at:new Date().toISOString()})};
 /* while you are there your plants grow, so tell everyone now and then; and leave before signing out or visiting */
 O.garden=GD;O.av=Av;

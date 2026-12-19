@@ -293,7 +293,7 @@ const HOW={
 const howGo={flower(){const p=W.plants.find(q=>alive(q)&&q.stage==='plant'&&shows(q).some(s=>/flower/i.test(s.label)));if(!p)return UI.say('Nothing is old enough to flower yet. Grow one on, or buy a bigger plant.');UI.sheet(null);FP.on?FP.face(p):Cam.focus(p)},
   brush(){UI.sheet(null);UI.tool('pollinate')},bag(){UI.sheet('seeds')},design(){UI.sheet('design')},mail(){UI.sheet('mail')},show(){UI.sheet('show')},trip(){UI.sheet('trip')}};
 function howHTML(){const t=UI.how||'cross';return`<div class="seg">${Object.entries(HOW).map(([k,v])=>`<button data-a="how" data-v="${k}" aria-pressed="${t===k}">${v[0]}</button>`).join('')}</div><ol class="howl">${HOW[t][1].map(([a,b,g])=>`<li><b>${a}</b><span>${b}</span>${g?`<button class="q" data-a="howgo" data-v="${g}">Show me</button>`:''}</li>`).join('')}</ol>`}
-SHEETS.how=function(){return['Grower’s guide','<p>The tutorial is done. These are the three big things to do next.</p>'+howHTML()]};
+SHEETS.how=function(){return['Grower’s guide','<p>The tutorial is done. These are the big things to do next.</p>'+howHTML()]};
 Object.assign(UI.A,{how(v){UI.how=v;UI.sheet(UI.open||'how')},howgo(v){howGo[v]&&howGo[v]()}});
 {const at=STEPS.findIndex(s=>s.k==='lapse')+1,old=new Set(['mail','sent','form','cross','ribbon','hybrid']),keep=STEPS.filter(s=>old.has(s.k)),by=k=>keep.find(s=>s.k===k);
   STEPS.splice(at,STEPS.length-at,

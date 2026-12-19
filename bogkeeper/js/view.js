@@ -4,7 +4,7 @@ const Views={map:new Map(),get(id){return this.map.get(id)},queue:[],
   sync(dt,T){
     for(const[id,v]of this.map)if(!W.plants.includes(v.p)){v.dispose();this.map.delete(id)}
     for(const p of W.plants){let v=this.map.get(p.id);if(!v){v=new PlantView(p);this.map.set(p.id,v)}v.update(dt,T)}
-    this.queue.sort((a,b)=>b.pri-a.pri);const t0=performance.now(),lim=this.hurry?1e9:Cam.moving?3.5:6;
+    this.queue.sort((a,b)=>b.pri-a.pri);const t0=performance.now(),lim=this.hurry===true?1e9:this.hurry||(Cam.moving?3.5:6);
     for(const j of this.queue){if(performance.now()-t0>lim&&j.pri<90)break;j.v.build(j.o,j.key)}this.queue.length=0;
   }};
 const SH={};                                              // shared geometry and materials
@@ -39,6 +39,14 @@ function tagTexture(t,bg){const c=document.createElement('canvas');c.width=128;c
 
 const UMB={flava:3.6,leucophylla:3.4,purpurea:1.6};
 const SOW_OFF={triantha:.3,byblis:.1,drosophyllum:.25,roridula:.35,genlisea:.05,flava:2.1,leucophylla:1.9,purpurea:1.1,darlingtonia:1.9,heliamphora:1.5,cephalotus:.5,dionaea:.28,capensis:.12,spatulata:.06,ping:.12,ventrata:0};
+/* the way a vine goes when it nears the roof. Up the slope of the glass where there is room, or else along the house */
+function vineRun(s,soil,seed){const r=vineRun0(s,soil,seed);if(r){const h=houseOf(s),g=h===CAB?2:4;let z0=h.z0,z1=h.z1;if(h.mode===2){const y=(s.y+soil+r.top)/h.ridge,m=(z0+z1)/2,w=(z1-z0)/2*Math.sqrt(Math.max(.1,1-y*y));z0=m-w;z1=m+w}r.b=[h.x0+g-s.x,h.x1-g-s.x,z0+g-s.zz,z1-g-s.zz]}return r}
+function vineRun0(s,soil,seed){const h=houseOf(s);if(!h)return null;const y0=s.y+soil,room=roofOf(h,s.zz)-y0,j=(seed*37%101)/101;
+  if(h===CAB)return{top:Math.max(10,room-12),ring:12,d:[1,0,0],max:60};
+  const m=(h.z0+h.z1)/2,top=clamp(room-34-j*8,12,96+j*12),sl=h.mode===1?(h.ridge-h.eave)/((h.z1-h.z0)/2):h.mode===2?0:(h.ridge-h.eave)/(h.z1-h.z0);
+  if(sl>.05&&!s.loft){const up=h.mode===1?(s.zz<m?1:-1):1,end=h.mode===1?m-up*8:h===GH&&s.x<GH.part?128:h.z1-30,q=Math.hypot(1,sl),max=(end-s.zz)*up*q-BEND;if(max>90)return{top,d:[0,sl/q,up/q],max}}
+  const x0=h===GH?(s.loft?LOFT.x0:s.x<GH.part?h.x0:GH.part):h.x0,x1=h===GH?(s.loft?LOFT.x1:s.x<GH.part?GH.part:h.x1):h.x1,rt=x1-s.x>s.x-x0,max=Math.max(10,Math.min(260,(rt?x1-s.x:s.x-x0)-32));
+  return{top,d:[rt?1:-1,0,0],max}}
 const LIFT=17;                                // Nepenthes on a bench stand on an upturned clay pot, so the pitchers can hang
 const DRYC=new THREE.Color('#a08a62');
 class PlantView{
@@ -48,8 +56,10 @@ class PlantView{
   soilTop(){const P=POTS[this.p.pot];return P.aq?2.6+(P.h-3.9)*clamp(this.p.wet):P.h-.62}
   /* how far above the soil the roof is, for a hanging basket under a hole; 0 elsewhere */
   cap(){const s=this.spotO;return s&&s.hole&&!s.wild?GH.roofY(s.zz)-s.y-this.soilTop():0}
-  /* leaves inside the greenhouse press flat against the glass (1); those that went out through a roof hole lie on top of it (2) */
-  wall(o,v){const s=this.spotO;if(!s||s.cg||s.wild||s.z==='cabinet'||s.z==='out'||s.id[0]==='g'||o.k==='stem'||o.k==='carpet')return 0;return v.above?2:1}
+  /* no hole above: which way the vine turns before it reaches the roof (see runAt in plants2.js) */
+  run(){const s=this.spotO,p=this.p;if(!s||s.hole||p.sp!=='ventrata')return null;const k=s.id+(s.lift||0)+p.pot+GH.x0;if(this.rnK===k)return this.rn;this.rnK=k;return this.rn=vineRun(s,this.soilTop(),this.seed)}
+  /* leaves inside a building press flat against the glass (1); those that went out through a roof hole lie on top of it (2) */
+  wall(o,v){const s=this.spotO;if(!s||o.k==='stem'||o.k==='carpet')return 0;const h=houseOf(s);if(!h)return 0;if(h===CAB)return 1;if(h!==GH){if(this.hw===undefined||this.hwK!==s.id){this.hwK=s.id;this.hw=Math.min(s.x-h.x0,h.x1-s.x,s.zz-h.z0,h.z1-s.zz)<62||roofOf(h,s.zz)-s.y<150}if(!this.hw&&this.p.stemH<30)return 0}return v.above?2:1}
   buildPot(){
     const p=this.p,P=POTS[p.pot];if(this.pot){this.g.remove(this.pot);this.pot.traverse(o=>{if(o.userData.own&&o.geometry)o.geometry.dispose()})}
     const g=this.pot=new THREE.Group(),hook=this.spotO.hook,mk=(geo,m,own)=>{const x=new THREE.Mesh(geo,m);x.castShadow=x.receiveShadow=true;x.userData.own=own;x.userData.plant=p.id;g.add(x);return x};
@@ -73,7 +83,7 @@ class PlantView{
   center(){const p=this.p,s=this.spotO;let y=this.soilTop()+clamp(p.size)*(GEO(p).cy||{flava:21,leucophylla:20,purpurea:6,darlingtonia:11,heliamphora:5,cephalotus:2,ventrata:-4,capensis:3.5,dionaea:2,aldrovanda:-.5,genlisea:1.2,triantha:12,byblis:8,drosophyllum:10,roridula:15}[p.sp]||1.2);if(p.sp==='ventrata'&&p.size<.4)y=this.soilTop()+3;return new THREE.Vector3(s.x,s.y+y,s.zz)}
   radius(){const z=clamp(this.p.size,.12,1.1);return(GEO(this.p).rad||{flava:37,leucophylla:36,purpurea:17,darlingtonia:20,heliamphora:11,cephalotus:8,ventrata:27,capensis:12,dionaea:9,ping:7,spatulata:4.2,utricularia:7,aldrovanda:10,genlisea:5,triantha:14,byblis:9,drosophyllum:16,roridula:15}[this.p.sp]||10)*(GEO(this.p).view||1)*(.35+.65*z)}
   update(dt,T){
-    if(this.p&&SPOT[this.p.spot]&&SPOT[this.p.spot].cg&&!this.cgOK){this.g.visible=false;return}   // at home: it is away in the community glasshouse
+    if(!this.p.wild&&!this.cgOK&&!Homes.here(this.p)&&SPOT[this.p.spot]){this.g.visible=false;this.gone=1;return}if(this.gone){this.gone=0;this.g.visible=true}   // at home: it is away in the community glasshouse
     const p=this.p,s=this.spotO,sk=p.spot+(s.lift||0)+(s.wild?p.pot:''),pk=p.pot+p.soil+(p.pc||'')+(p.dress||'')+(p.tagc||'')+(s.hook?1:0)+(s.lift||0)+pname(p)+p.stage+(p.rib===undefined?'':p.rib);
     if(this.spot!==sk){if(this.spot!==undefined)for(const[,v]of this.org)v.key='';this.spot=sk;this.g.position.set(s.x,s.wild?s.y-(POTS[p.pot].h-.62)-.15:s.y,s.zz)}
     if(pk!==this.potKey){this.potKey=pk;this.buildPot()}
@@ -107,7 +117,7 @@ class PlantView{
     if(p.sp==='ventrata'&&o.k==='leaf'){if(Math.abs(v.vp-v.pb)>.09)v.pb=v.vp}
     const age=o.rank||0,off=(SOW_OFF[p.sp]||0)*clamp(p.size)*(.25+age*1.1)*(o.k==='scape'?.15:1)+(o.k==='scape'&&UMB[p.sp]?UMB[p.sp]*clamp(p.size):0),y0=this.soilTop();
     if(o.k==='scape'&&o.ox!==undefined){v.out.position.set(o.ox,y0,o.oz)}
-    else{let x=Math.cos(o.az)*off,z=Math.sin(o.az)*off,y=y0;const c=o.cr||0;if(c){const a=c*2.4+.7,r=(p.sp==='ventrata'?3.5:sp.trap==='pit'?3.2:2.6)*Math.sqrt(c)*clamp(p.size);x+=Math.cos(a)*r;z+=Math.sin(a)*r}if(p.sp==='ventrata'&&(o.k==='leaf'||o.k==='scape')&&p.stage!=='cut'){const cp=this.cap(),q=vineAt(this.seed,o.k==='scape'?p.stemH:o.hgt||0,cp);v.above=cp>0&&q[1]>cp+1;x+=q[0];y+=q[1];z+=q[2]}if(!fx&&!sp.flat&&!(p.sp==='ventrata'&&p.stage!=='cut')){const R=POTS[p.pot].r*(this.spotO.bed?1.5:this.spotO.wild?2.6:.93),q=Math.min(1,(x*x+z*z)/(R*R));y+=soilY(x,z,this.seed)+.12*(1-q)-.03}else if(!fx&&!sp.flat)y+=.05;if(p.sp==='spatulata'||p.sp==='ping'||p.sp==='dionaea')y+=(.02+.3*clamp(p.size))*(1-age);if(p.sp==='capensis')y+=.5*clamp(p.size);if(p.sp==='ping')y+=.22;if(p.stage==='cut')y+=.25;if(sp.flat&&!fx)y=y0-.15;else if(TRUNK[p.sp]&&!fx&&(p.stage==='plant'||p.stage==='dead'&&!p.cutD)){const[h,k]=TRUNK[p.sp](p);y+=o.k==='scape'?h*.85:h*(1-k*clamp(o.rank||0))}v.out.position.set(x,y,z)}
+    else{let x=Math.cos(o.az)*off,z=Math.sin(o.az)*off,y=y0;const c=o.cr||0;if(c){const a=c*2.4+.7,r=(p.sp==='ventrata'?3.5:sp.trap==='pit'?3.2:2.6)*Math.sqrt(c)*clamp(p.size);x+=Math.cos(a)*r;z+=Math.sin(a)*r}if(p.sp==='ventrata'&&(o.k==='leaf'||o.k==='scape')&&p.stage!=='cut'){const cp=this.cap(),q=vineAt(this.seed,o.k==='scape'?p.stemH:o.hgt||0,cp,this.run());v.above=cp>0&&q[1]>cp+1;x+=q[0];y+=q[1];z+=q[2]}if(!fx&&!sp.flat&&!(p.sp==='ventrata'&&p.stage!=='cut')){const R=POTS[p.pot].r*(this.spotO.bed?1.5:this.spotO.wild?2.6:.93),q=Math.min(1,(x*x+z*z)/(R*R));y+=soilY(x,z,this.seed)+.12*(1-q)-.03}else if(!fx&&!sp.flat)y+=.05;if(p.sp==='spatulata'||p.sp==='ping'||p.sp==='dionaea')y+=(.02+.3*clamp(p.size))*(1-age);if(p.sp==='capensis')y+=.5*clamp(p.size);if(p.sp==='ping')y+=.22;if(p.stage==='cut')y+=.25;if(sp.flat&&!fx)y=y0-.15;else if(TRUNK[p.sp]&&!fx&&(p.stage==='plant'||p.stage==='dead'&&!p.cutD)){const[h,k]=TRUNK[p.sp](p);y+=o.k==='scape'?h*.85:h*(1-k*clamp(o.rank||0))}v.out.position.set(x,y,z)}
     v.out.rotation.set(0,fx?0:-o.az,0);
     const sw=(o.k==='scape'?.02:.006)*Math.sin(T*1.1+this.sway+(o.seed%9))*(SKY.wind||.5);v.in.rotation.z=sp.flat?0:(p.sp==='ventrata'?0:v.vp-v.pb)+sw;v.in.rotation.x=sp.flat?0:sw*.6;
     /* growth is movement: a new organ rises from the crown, circles slowly as it grows (circumnutation, plain to see in time-lapse),
@@ -127,7 +137,7 @@ class PlantView{
     if(v.snap){v.cl=Math.min(1,v.cl+dt/.13*(.35+v.cl*1.6));if(v.cl>=1)v.snap=0}else v.cl+=(tc-v.cl)*(1-Math.exp(-dt*6));
     if(this.lod===2||p.h<=0||!v.key||(Views.tick+o.id%8)%8===0){
       const q=this.lod===2?1:this.lod===1?.7:.4,r=(x,n)=>Math.round((x||0)*n);let key;
-      if(o.k==='carpet')key='c'+r(p.size,14)+r(q,10)+p.pot+'_'+r(o.dead,3);else if(o.k==='stem')key='s'+r(o.h,1.2)+'_'+r(o.S,12)+'_'+r(this.cap(),1);
+      if(o.k==='carpet')key='c'+r(p.size,14)+r(q,10)+p.pot+'_'+r(o.dead,3);else if(o.k==='stem')key='s'+r(o.h,1.2)+'_'+r(o.S,12)+'_'+r(this.cap(),1)+(this.run()?'r'+r(this.rn.top,1)+this.rn.d:'');
       else if(o.k==='tuft')key='t'+r(o.S,14)+'_'+r(o.dead,8)+'_'+r(o.win,4)+q;else if(o.k==='trunk')key='k'+r(o.h,2)+'_'+r(o.S,10)+'_'+r(o.dead,2);else if(o.k==='scape')key='f'+r(o.g,26)+'_'+r(o.fl,p.sp==='capensis'||p.sp==='spatulata'?40:12)+'_'+r(o.fade,8)+'_'+r(o.pod,6)+'_'+r(p.male?1:0,1);
       else key=r(o.g,o.g<1?30:1)+'_'+r(o.leg,7)+'_'+r(o.droop,9)+'_'+r(v.cl,v.snap?60:26)+'_'+r(v.pb,12)+'_'+(sp.trap==='sticky'?r(o.dew,5)+'_'+q+'_'+r(o.dead,4)+'_'+r(o.red,4)+'_'+o.prey.map(b=>r(b.b,9)+':'+r(b.s,20)).join():'')+(p.sp==='ventrata'?r(o.pg,o.pg<1?50:1)+(o.nop?'n':'')+r(v.pb,11)+p.pot+(this.spotO.hook?'H':this.spotO.lift?'L':''):'')+(o.prey.length&&sp.trap==='snap'?'p':'')+(sp.ageKey?'a'+Math.floor((o.age||0)/3):'')+(sp.bugs&&p.bugs?'b':'')+(o.win&&sp.flat?'w'+r(this.soilTop(),1):'');
       if(o.crk>.03||o.pcr>.03)key+='_x'+r(o.crk,14)+'_'+r(o.pcr,14);
@@ -135,9 +145,9 @@ class PlantView{
     }
     // colours
     const dd=o.dead||0,wm=this.wall(o,v),pl=sp.trap==='pit'&&p.sp!=='ventrata'&&o.k==='leaf';
-    if(p.sp==='ventrata'&&o.k==='leaf'){if(wm&&(v.lk!==v.key||(Views.tick+o.seed)%5===0||Views.hurry)){const nw=v.lk!==v.key;v.lk=v.key;Lean.hang(v,wm,nw?dt:dt*5)}}
-    else if(pl){if(wm&&(v.lk!==v.key||(Views.tick+o.seed)%9===0||Views.hurry)){const nw=v.lk!==v.key;v.lk=v.key;Lean.stand(v,nw?dt:dt*9)}if(v.ln){const a=v.ln.length();if(a>1e-4)v.out.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(v.ln.clone().multiplyScalar(1/a),a))}}
-    for(const m of v.meshes){const u=m.material.u;if(!u)continue;const ck=Math.max(o.crk||0,m.userData.grp==='p'?o.pcr||0:0);if(ck>0||m.userData.ck){const U=m.userData;if(U.b0===undefined){U.b0=u.uBump.value;U.c0=u.cD.value.clone()}U.ck=ck;u.uBump.value=U.b0*(1+1.6*ck);u.cD.value.copy(U.c0).lerp(DRYC,ck*(u.uX.value.y>.3?.18:.5))}if(u.uWall)u.uWall.value=m.userData.grp==='p'||pl?0:wm;if(u.uBend){if(m.userData.grp!=='p'&&v.bd)u.uBend.value.set(v.bd.x,v.bd.y,v.bd.z,v.bw);}m.material.envMapIntensity=this.spotO.z==='cabinet'?.5:1;const pt=m.userData.grp==='p';u.uS.value.set(pt?Math.max(dd,o.pdead||0):m.userData.grp==='f'?Math.max(dd,(o.fade||0)*.95):dd,m.userData.ripe?(p.sp==='ventrata'?clamp((o.pr||0)*1.0)*(.35+.65*o.red):o.red):pt?o.red*(o.pg<POPEN?.12*smooth(.3,POPEN,o.pg):.12+.88*clamp((o.pr||0)*1.6)):o.red*lerp(.15,1,smooth(.25,1,o.g)),o.g<1&&!pt?(1-o.g)*.9:pt?(o.pg<POPEN?.46-.22*smooth(.4,POPEN,o.pg):.24*(1-clamp((o.pr||0)*2.5))):0,0);u.uT.value.set(clamp((p.st.salt||0)*.35+(p.st.soil||0)*.3+(p.n<.06?.10:0)+(1-p.h)*.35),p.mould*(dd>.3?1:.45)*(p.mould>.12?1:0),v.hot||0,0);u.uX.value.y=SURF[m.userData.mat].deadDark||0}
+    if(p.sp==='ventrata'&&o.k==='leaf'){if(wm&&(v.lk!==v.key||(Views.tick+o.seed)%5===0||Views.hurry)){const nw=v.lk!==v.key;v.lk=v.key;Lean.hang(v,wm,nw?dt:dt*5,houseOf(this.spotO))}}
+    else if(pl){if(wm&&(v.lk!==v.key||(Views.tick+o.seed)%9===0||Views.hurry)){const nw=v.lk!==v.key;v.lk=v.key;Lean.stand(v,nw?dt:dt*9,houseOf(this.spotO))}if(v.ln){const a=v.ln.length();if(a>1e-4)v.out.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(v.ln.clone().multiplyScalar(1/a),a))}}
+    for(const m of v.meshes){const u=m.material.u;if(!u)continue;const ck=Math.max(o.crk||0,m.userData.grp==='p'?o.pcr||0:0);if(ck>0||m.userData.ck){const U=m.userData;if(U.b0===undefined){U.b0=u.uBump.value;U.c0=u.cD.value.clone()}U.ck=ck;u.uBump.value=U.b0*(1+1.6*ck);u.cD.value.copy(U.c0).lerp(DRYC,ck*(u.uX.value.y>.3?.18:.5))}if(u.uWall){u.uWall.value=m.userData.grp==='p'||pl?0:wm;if(wm){const h=boxU(houseOf(this.spotO));u.uGHa.value=h.ua;u.uGHb.value=h.ub}}if(u.uBend){if(m.userData.grp!=='p'&&v.bd)u.uBend.value.set(v.bd.x,v.bd.y,v.bd.z,v.bw);}m.material.envMapIntensity=this.spotO.z==='cabinet'?.5:1;const pt=m.userData.grp==='p';u.uS.value.set(pt?Math.max(dd,o.pdead||0):m.userData.grp==='f'?Math.max(dd,(o.fade||0)*.95):dd,m.userData.ripe?(p.sp==='ventrata'?clamp((o.pr||0)*1.0)*(.35+.65*o.red):o.red):pt?o.red*(o.pg<POPEN?.12*smooth(.3,POPEN,o.pg):.12+.88*clamp((o.pr||0)*1.6)):o.red*lerp(.15,1,smooth(.25,1,o.g)),o.g<1&&!pt?(1-o.g)*.9:pt?(o.pg<POPEN?.46-.22*smooth(.4,POPEN,o.pg):.24*(1-clamp((o.pr||0)*2.5))):0,0);u.uT.value.set(clamp((p.st.salt||0)*.35+(p.st.soil||0)*.3+(p.n<.06?.10:0)+(1-p.h)*.35),p.mould*(dd>.3?1:.45)*(p.mould>.12?1:0),v.hot||0,0);u.uX.value.y=SURF[m.userData.mat].deadDark||0}
     if(v.dewM)v.dewM.visible=dd<.6&&o.dew>.04;
     this.preys(v,o,dt,T);
   }
@@ -145,7 +155,7 @@ class PlantView{
     const v=this.org.get(o.id);if(!v)return;const p=this.p,sp=SP(p),B=BUILD[p.sp];v.key=key;G.shadowDirty=2;
     const a={seed:o.seed,g:o.g,S:o.S,pitch:v.pb,leg:o.leg||0,droop:o.droop||0,red:o.red,dew:o.dew,q:this.lod===2?1:this.lod===1?.7:.4,dead:o.dead,cl:v.cl,win:o.win,prey:sp.trap==='sticky'?o.prey.map(b=>({s:b.s,b:b.b||0})):[],hasPrey:o.prey.length>0&&!(o.prey[0]||{}).husk,pg:o.pg,nop:o.nop,fill:o.fill,h:o.h,fl:o.fl,fade:o.fade,pod:o.pod,male:p.male!==false,v:GEO(p),age:o.age,bugs:p.bugs,depth:this.soilTop()-2.3,h:o.h};
     if(p.sp==='ventrata'&&o.k==='leaf'&&p.stage!=='cut'){const P=POTS[p.pot],s=this.spotO,q=v.out.position,c=Math.cos(o.az),n=Math.sin(o.az);a.env={fl:this.soilTop()-q.y,ph:(s.wild?this.soilTop():P.h+.1)-q.y,pr:s.wild?0:P.r,lx:q.x*c+q.z*n,lz:-q.x*n+q.z*c,oy:q.y,hook:!!s.hook,lift:s.lift?LIFT:0}}
-    let res;if(o.k==='scape')res=SCAPE[p.sp](a);else if(o.k==='carpet')res=B.carpet({...a,cover:clamp(p.size),rad:POTS[p.pot].r*.92,y:(x,z)=>{const r=POTS[p.pot].r*.93;return soilY(x,z,this.seed)+.12*(1-(x*x+z*z)/(r*r))+.02},S:sp.S});else if(o.k==='stem')res=B.stem({...a,S:o.S,cap:this.cap()});else res=(B[o.k]||B.leaf)(a);
+    let res;if(o.k==='scape')res=SCAPE[p.sp](a);else if(o.k==='carpet')res=B.carpet({...a,cover:clamp(p.size),rad:POTS[p.pot].r*.92,y:(x,z)=>{const r=POTS[p.pot].r*.93;return soilY(x,z,this.seed)+.12*(1-(x*x+z*z)/(r*r))+.02},S:sp.S});else if(o.k==='stem')res=B.stem({...a,S:o.S,cap:this.cap(),run:this.run()});else res=(B[o.k]||B.leaf)(a);
     if(o.crk>.03||o.pcr>.03)Wither.apply(res,p,o);v.anch=res.anch;
     const old=new Map(v.meshes.map(m=>[m.userData.mat+(m.userData.grp||'')+(m.userData.ix||''),m]));v.meshes=[];const cnt={};
     for(const q of res.parts){const id=q.mat+(q.grp||''),ix=cnt[id]=(cnt[id]||0)+1,kk=id+(ix>1?ix:'');let m=old.get(kk);if(m){m.geometry.dispose();m.geometry=q.geo;old.delete(kk)}else{m=new THREE.Mesh(q.geo,surf(q.mat,p.f));m.material.u.uSeed.value=(o.seed||1)%61;m.castShadow=m.receiveShadow=true;m.userData={mat:q.mat,grp:q.grp,ripe:q.ripe,ix:ix>1?ix:'',own:true,ownM:true,plant:p.id,organ:o.id};(q.grp==='p'&&p.sp==='ventrata'?v.tip:v.in).add(m)}v.meshes.push(m)}

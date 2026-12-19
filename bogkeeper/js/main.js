@@ -8,7 +8,7 @@ const Cam={
   plant:0,zone:'warm',yaw:0,pitch:.16,dist:210,tg:V3(93,120,-14),g:{yaw:0,pitch:.16,dist:210,tg:V3(93,120,-14)},moving:false,off:[0,0],
   asp(){const w=innerWidth-UI.inset.r,h=innerHeight-UI.inset.b-UI.inset.t;return Math.max(.3,w/Math.max(120,h))},
   fit(){const h=innerHeight-UI.inset.b-UI.inset.t;return innerHeight/Math.max(160,h)},
-  zoneView(z){const v=ZV[z];this.plant=0;this.zone=z;const a=this.asp(),g=this.g;g.tg=V3(v.x,v.y,-14);g.yaw=z==='cabinet'?.05:0;g.pitch=z==='warm'?.05:.22;g.dist=clamp(v.d*Math.max(1,1.75/a*.92),v.d*.8,430);UI.plant()},
+  zoneView(z){const v=ZV[z];this.plant=0;this.zone=z;const a=this.asp(),g=this.g;g.tg=V3(v.x,v.y,v.z===undefined?-14:v.z);g.yaw=z==='cabinet'?.05:0;g.pitch=z==='warm'?.05:.22;g.dist=clamp(v.d*Math.max(1,1.75/a*.92),v.d*.8,430);UI.plant()},
   focus(p){const v=Views.get(p.id);if(!v)return;Play.bloom=false;this.plant=p.id;this.zone=SPOT[p.spot].z;UI.plant();const g=this.g,r=v.radius();g.tg=v.center();g.dist=r/Math.tan(17*DEG)/Math.min(1,this.asp()*.92)*this.fit()*.86;const hk=SPOT[p.spot].hook;g.pitch=hk?.14:({flava:.16,leucophylla:.16,purpurea:.5,darlingtonia:.25,dionaea:.62,spatulata:.85,ping:.72,utricularia:.36,cephalotus:.95,heliamphora:.42}[p.sp]||.42);g.yaw=.18;if(p.stage==='seed')g.dist=Math.max(26,g.dist*.7)},
   at(yaw,pitch,dist,tg){const c=Math.cos(pitch);return V3(tg.x+Math.sin(yaw)*c*dist,tg.y+Math.sin(pitch)*dist,tg.z+Math.cos(yaw)*c*dist)},
   step(dt){
@@ -17,7 +17,7 @@ const Cam={
     const R=p&&Views.get(p.id)?Views.get(p.id).radius():60;g.dist=clamp(g.dist,this.plant?Math.max(4.5,R*.25):70,this.plant?Math.max(60,R*9):430);
     const k=1-Math.exp(-dt*5.5),d0=this.tg.distanceTo(g.tg)+Math.abs(g.dist-this.dist);this.tg.lerp(g.tg,k);this.yaw+=(g.yaw-this.yaw)*k;this.pitch+=(g.pitch-this.pitch)*k;this.dist*=Math.pow(g.dist/this.dist,k);
     this.moving=d0>this.dist*.02||Math.abs(g.yaw-this.yaw)>.02||Math.abs(g.pitch-this.pitch)>.02;
-    const C=G.camera,w=innerWidth,h=innerHeight;C.position.copy(this.at(this.yaw,this.pitch,this.dist,this.tg));if(!Play.under){C.position.y=Math.max(6,C.position.y);C.position.z=Math.max(-50,C.position.z)}C.lookAt(this.tg);
+    const C=G.camera,w=innerWidth,h=innerHeight;C.position.copy(this.at(this.yaw,this.pitch,this.dist,this.tg));if(!Play.under){C.position.y=Math.max(6,C.position.y);C.position.z=Math.max(Homes.at?-900:-50,C.position.z)}C.lookAt(this.tg);
     const ox=UI.inset.r/2,oy=(UI.inset.b-UI.inset.t)/2;this.off[0]+=(ox-this.off[0])*k;this.off[1]+=(oy-this.off[1])*k;
     C.fov+=(34-C.fov)*k;C.aspect=w/h;C.near=clamp(this.dist*.06,.25,8);C.setViewOffset(w,h,this.off[0],this.off[1],w,h);C.updateMatrixWorld();
     // plants standing in the way step out of the picture
@@ -143,7 +143,7 @@ function input(el){
   addEventListener('keyup',e=>{if(e.key.toLowerCase()==='z')FP.zt=0});
 }
 function seeFlower(on){const p=Play.plant(),v=p&&Views.get(p.id);if(!v)return;FP.fly=null;if(!on)return Cam.focus(p);const o=p.organs.filter(o=>o.k==='scape').sort((a,b)=>(b.ripe?2:b.fl)-(a.ripe?2:a.fl))[0],q=o&&v.org.get(o.id);if(!q||!q.anch)return;const r=q.anch.r||3;Cam.g.tg=v.toWorld(q,q.anch.trap);Cam.g.dist=clamp(r*5,9,60);Cam.g.pitch=.22;Cam.g.yaw=p.sp==='utricularia'?Cam.g.yaw:clamp(PI/2-(o.az||0),-.7,.7)+.3;Play.bloom=true;UI.live(true)}
-function nextPlant(d){const cg=!!(Trip.on&&Trip.on.garden),L=W.plants.filter(p=>SPOT[p.spot]&&!!SPOT[p.spot].cg===cg).sort((a,b)=>SPOT[a.spot].x-SPOT[b.spot].x||SPOT[a.spot].zz-SPOT[b.spot].zz);if(!L.length)return;let i=L.findIndex(p=>p.id===Cam.plant);if(i<0)i=d>0?-1:0;setUnder(false);Cam.focus(L[(i+d+L.length)%L.length])}
+function nextPlant(d){const cg=!!(Trip.on&&Trip.on.garden),L=W.plants.filter(p=>SPOT[p.spot]&&(cg?!!SPOT[p.spot].cg:Homes.here(p))).sort((a,b)=>SPOT[a.spot].x-SPOT[b.spot].x||SPOT[a.spot].zz-SPOT[b.spot].zz);if(!L.length)return;let i=L.findIndex(p=>p.id===Cam.plant);if(i<0)i=d>0?-1:0;setUnder(false);Cam.focus(L[(i+d+L.length)%L.length])}
 function tap(x,y,touch){
   if(Play.under)return;if(Play.tool!=='move'&&Net.hit(x,y,touch))return;if(Play.tool==='move'){const m=Marks.hit(x,y);if(m){const p=Play.plant()||W.plants.find(q=>q.id===Marks.id);if(p){const z=SPOT[p.spot].z;movePlant(p,m);Snd.soil();UI.tool('look');Views.sync(0,Play.T);Cam.focus(p);UI.say(pname(p)+' moved to the '+placeName(m)+(z!==SPOT[m].z?'. It may sulk for a week or two.':'.'))}}return}
   if(Cam.plant){const p=Play.plant(),h=cast(x,y);Play.hit=h;if(h||Play.tool!=='look')return act(p,h);const o=cast(x,y,true);if(o&&o.object.userData.plant!==p.id){const q=W.plants.find(a=>a.id===o.object.userData.plant);if(q)return Cam.focus(q)}UI.tip(null);return}
@@ -163,14 +163,14 @@ function setUnder(on){if(on===Play.under)return;Play.under=on;if(on){const p=Pla
 /* ---------- saving ---------- */
 const KEY='bogkeeper1';
 const Save={
-  pack(){return JSON.stringify({w:W,o:{...Play.opt},lamp:Play.lamp,away:Play.away,guard:Play.guard,slowmo:Play.slowmo!==false,q:Play.quality,vol:Snd.vol,at:Date.now(),cam:Cam.plant,fp:Trip.on?Trip.back:FP.save(),sens:Play.sens||1})},
+  pack(){return JSON.stringify({w:W,o:{...Play.opt},lamp:Play.lamp,away:Play.away,guard:Play.guard,slowmo:Play.slowmo!==false,q:Play.quality,vol:Snd.vol,at:Date.now(),cam:Cam.plant,fp:Trip.on?Trip.back:Homes.at?Homes.back:FP.save(),sens:Play.sens||1})},
   write(){try{localStorage.setItem(KEY,this.pack())}catch(e){}},
   read(s){const d=typeof s==='string'?JSON.parse(s):s;if(!d||!d.w||!Array.isArray(d.w.plants)||!d.w.set)throw 0;Farm.spotsFor(d.w.exp);d.w.plants=d.w.plants.filter(p=>SP(p)&&SPOT[p.spot]&&SOILS[p.soil]&&POTS[p.pot]&&Array.isArray(p.organs));W=d.w;W.seeds=(W.seeds||[]).filter(x=>SPECIES[x.sp]);fixWorld();if(!SPEEDS.some(s=>s[0]===W.speed))W.speed=1;Play.slowmo=d.slowmo!==false;Object.assign(Play.opt,d.o||{});Play.lamp=d.lamp!==false;Play.away=!!d.away;Play.guard=d.guard!==false;Play.quality=d.q||'auto';if(d.vol!==undefined)Snd.vol=d.vol;Play.fpAt=d.fp;Play.sens=d.sens||1;return d},
   async code(){const b=new Blob([this.pack()]).stream().pipeThrough(new CompressionStream('gzip')),a=new Uint8Array(await new Response(b).arrayBuffer());let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return'BOG1.'+btoa(s)},
   async load(c){const t=c.trim();if(!t.startsWith('BOG1.'))throw 0;const b=Uint8Array.from(atob(t.slice(5)),x=>x.charCodeAt(0));return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()},
   catchUp(at){if(!Play.away||!at)return;const d=Math.min(45,(Date.now()-at)/864e5);if(d>.0005){const n=W.plants.filter(p=>p.h>0).length;let k=d;while(k>0){const s=Math.min(.5,k);stepWorld(s);k-=s}if(d>.04)say(null,'While you were away, '+(d<1?Math.round(d*24)+' hours':d.toFixed(1)+' days')+' passed.'+(W.plants.filter(p=>p.h>0).length<n?' Something died.':''))}}
 };
-function restart(sandbox,seeds,o){if(Lapse.on)Lapse.stop();Cine.on=null;Photo.C={};Guide.was=0;for(const v of Views.map.values())v.dispose();Views.map.clear();Marks.hide();setUnder(false);newWorld(sandbox,seeds,o);Farm.sync();FP.lad=null;FP.lk=0;Ladder.init();W.speed=1;Views.hurry=true;Views.sync(.001,0);Views.hurry=false;UI.tool('look');if(!FP.on)FP.walk();FP.place(null);Save.write();UI.all();UI.badge()}
+function restart(sandbox,seeds,o){Homes.reset();if(Lapse.on)Lapse.stop();Cine.on=null;Photo.C={};Guide.was=0;for(const v of Views.map.values())v.dispose();Views.map.clear();Marks.hide();setUnder(false);newWorld(sandbox,seeds,o);Farm.sync();FP.lad=null;FP.lk=0;Ladder.init();W.speed=1;Views.hurry=true;Views.sync(.001,0);Views.hurry=false;UI.tool('look');if(!FP.on)FP.walk();FP.place(null);Save.write();UI.all();UI.badge()}
 /* ---------- the loop ---------- */
 let lastT=0,slowF=0,fastF=0,frames=0;
 function quality(q){Play.quality=q;const a=q==='low'?[.62,0,false,false]:q==='mid'?[.82,2,true,true]:[1,4,true,true];Post.scale=a[0]*Math.min(devicePixelRatio||1,q==='low'?1:1.75);Post.ms=a[1];Post.ao=a[2];Post.dofOn=a[3];Play.ql=q}
@@ -178,12 +178,12 @@ function frame(now){
   requestAnimationFrame(frame);let dt=(now-lastT)/1000;lastT=now;if(!(dt>0)||document.hidden)return;const raw=dt;dt=Math.min(.06,dt);Play.T+=dt;const T=Play.T;
   if(Play.quality==='auto'&&frames>90&&raw<.3){if(raw>1/34)slowF++;else slowF=Math.max(0,slowF-.5);if(slowF>70){slowF=0;const n=Play.ql==='auto'||Play.ql==='high'?'mid':'low';if(Play.ql!=='low'){quality(n);Play.quality='auto'}}}frames++;
   Play.hold=Math.max(0,Play.hold-dt);const sp=Play.paused?0:Play.hold>0?Math.min(1,W.speed):W.speed;Play.sp=sp;stepWorld((sp<=1?Math.min(raw,.25):dt)*sp/86400);
-  const w=weather(),st=W.speed>2e4&&!Play.paused;Views.tick=frames;Views.sync(dt*(Play.mo||1),T);Trip.step(dt,T);Gear.step(dt,T);Supplies.step(dt);Specials.speeds();Flies.step(dt*(Play.mo||1),T);Visit.step(dt*(Play.mo||1),T);Life.step(dt,T);
+  const w=Homes.now(),st=W.speed>2e4&&!Play.paused;Views.tick=frames;Views.sync(dt*(Play.mo||1),T);Trip.step(dt,T);Gear.step(dt,T);Supplies.step(dt);Specials.speeds();Flies.step(dt*(Play.mo||1),T);Visit.step(dt*(Play.mo||1),T);Life.step(dt,T);
   FP.padPoll(dt);const fpOn=FP.step(dt,T);Ladder.step();if(!fpOn){if(!FP.flyStep(dt))Cam.step(dt);if(Play.inside&&(Cam.plant&&Play.tool!=='look'&&Play.tool!=='move')){if(frames%(Play.down?9:4)===0)Play.hit=cast(Play.px,Play.py);else Ray.setFromCamera(new THREE.Vector2(Play.px/innerWidth*2-1,1-Play.py/innerHeight*2),G.camera)}}
-  Hand.step(dt,T);stepHold(dt);World.light(dt,T,w,{steady:st,zone:Trip.on&&Trip.zone||Cam.zone,tx:Cam.tg.x,lamp:Play.lamp});World.stepDrops(dt);if(Play.under)World.stepUnder(dt,T);
+  Hand.step(dt,T);stepHold(dt);World.light(dt,T,w,{steady:st,zone:Trip.on&&Trip.zone||Cam.zone,tx:Cam.tg.x,lamp:Play.lamp});Homes.light(dt);World.stepDrops(dt);if(Play.under)World.stepUnder(dt,T);
   const mo=World.motes.material.uniforms;mo.uT.value=T;mo.uC.value.copy(Cam.tg);mo.uS.value=clamp(Cam.dist*.42,6,90);mo.uP.value=Post.h||1080;World.motes.visible=SKY.sunI>.2&&!Play.under;
   for(const m of Marks.L)m.scale.setScalar(1+.06*Math.sin(T*4));
-  if(FP.on){const C=G.camera,f=V3(0,0,-1).applyQuaternion(C.quaternion);f.y=0;f.normalize();G.fitShadow(V3(C.position.x+f.x*95,92,C.position.z+f.z*95),Trip.on?260:150)}else{const foc=Cam.plant?Math.max(10,Cam.dist*.52):Cam.zone==='cabinet'?74:150;G.fitShadow(Cam.tg,foc)}if(G.shadowDirty>0||Cam.moving||frames%45===0){G.renderer.shadowMap.needsUpdate=true;G.shadowDirty=Math.max(0,G.shadowDirty-1)}
+  if(FP.on){const C=G.camera,f=V3(0,0,-1).applyQuaternion(C.quaternion);f.y=0;f.normalize();G.fitShadow(V3(C.position.x+f.x*95,92,C.position.z+f.z*95),Trip.on?260:Homes.at?230:150)}else{const foc=Cam.plant?Math.max(10,Cam.dist*.52):Cam.zone==='cabinet'?74:150;G.fitShadow(Cam.tg,foc)}if(G.shadowDirty>0||Cam.moving||frames%45===0){G.renderer.shadowMap.needsUpdate=true;G.shadowDirty=Math.max(0,G.shadowDirty-1)}
   const R=G.renderer,cw=innerWidth,ch=innerHeight;if(Play.cw!==cw||Play.ch!==ch||Play.cs!==Post.scale){Play.cw=cw;Play.ch=ch;Play.cs=Post.scale;R.setSize(Math.round(cw*Post.scale),Math.round(ch*Post.scale),false)}
   Post.size(cw/1,ch/1);const fc=!FP.on&&FP.fly&&!Play.under,cl=!fc&&(!FP.on&&Cam.plant||Play.under);Post.dof=Post.dofOn;Post.focus=FP.on?FP.fd:FP.fly&&Cam.plant&&Views.get(Cam.plant)?Math.max(3,Views.get(Cam.plant).center().distanceTo(G.camera.position)*.8):Cam.dist;Post.dead=Play.under?.12:cl?clamp(.10+Cam.dist*.0012,.1,.24):.55;Post.ap=cl?clamp(26-Cam.dist*.07,13,24):fc?6:9;R.info.reset();Post.render(T);Photo.after(T);Trip.after();
   const fly=Flies.near(),zT=zoneEnv(Cam.zone,w);Snd.step(T,{rain:st?0:w.rain,wind:st?.2:w.cloud,day:SKY.day,temp:w.T,cab:Cam.zone==='cabinet'&&W.set.cabinet.fan?1:.12,fly:fly?clamp(1.2-fly.g.position.distanceTo(G.camera.position)/70):0,pitch:fly?(fly.k==='fly'?190:260):200,steady:sp>60});

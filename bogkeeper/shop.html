@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bogkeeper shop: prices, refunds and contact</title>
+<meta name="description" content="What the paid extras in Bogkeeper are, what they cost, how to get your money back, and how to reach us.">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<style>
+:root{--ink:#1f2a1a;--green:#2f6b2f;--line:#d9d4c2;--paper:#fbf8ee}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.6 Georgia,"Times New Roman",serif}
+main{max-width:680px;margin:0 auto;padding:40px 20px 72px}h1{font-size:34px;line-height:1.2;margin:0 0 8px}h2{font-size:23px;margin:34px 0 6px}p,ul{margin:8px 0}
+table{width:100%;border-collapse:collapse;margin:10px 0}td{padding:10px 0;border-bottom:1px solid var(--line);vertical-align:top}td:last-child{text-align:right;white-space:nowrap;padding-left:16px;font-variant-numeric:tabular-nums}
+a{color:var(--green)}.msg{border:2px solid var(--green);border-radius:12px;padding:12px 16px;margin:0 0 26px;background:#eef4e4}
+</style>
+</head>
+<body>
+<main>
+<div class="msg" id="paid" hidden><b>Thank you! The payment went through.</b><br>Go back to the game. What you bought unlocks by itself within a few seconds. You can close this page.</div>
+<div class="msg" id="cancelled" hidden><b>Nothing was paid.</b><br>You can close this page and go back to the game.</div>
+<h1>Bogkeeper shop</h1>
+<p><a href="https://macroez.com/bogkeeper/">Bogkeeper</a> is a free game about growing carnivorous plants. You never have to pay. These extras are for players who want a shortcut, and everything in them can also be earned with the money you make in the game.</p>
+<h2>What you can buy</h2>
+<p>Prices are in US dollars. You pay once. There are no subscriptions and nothing is random.</p>
+<table>
+<tr><td><b>A month a second</b><br>A faster time setting: a whole month passes every second.</td><td>$0.99</td></tr>
+<tr><td><b>Five full-grown plants</b><br>Pick any five plants from the game’s shop, full grown, in every greenhouse you start.</td><td>$1.99</td></tr>
+<tr><td><b>Rare plant collection</b><br>Six rare plants, full grown, in every greenhouse you start.</td><td>$1.99</td></tr>
+<tr><td><b>The big estate</b><br>Every greenhouse size, every house and every farm building, free to put up.</td><td>$2.99</td></tr>
+<tr><td><b>Everything</b><br>All four together.</td><td>$4.99</td></tr>
+</table>
+<h2>How you get it</h2>
+<p>You need a free Bogkeeper account. What you buy is added to that account as soon as the payment goes through, usually within seconds, and works wherever you sign in: on this website, in the Windows app and in the HTML file. It does not work in Real life mode, where everything is earned. Nothing is posted to you.</p>
+<h2>An adult has to pay</h2>
+<p>If you are under 18, ask a parent or guardian to make the purchase with their own card.</p>
+<h2>Refunds</h2>
+<p>Ask within 14 days of paying and you get all your money back, for any reason. After that, write to us anyway if something does not work or if a child paid without permission. The refund goes back to the same card, and the extra is taken off the account.</p>
+<h2>Contact</h2>
+<p>The shop is not open yet. The address to write to will be here before it opens.</p>
+<h2>What we keep</h2>
+<p>Payments are handled by <a href="https://stripe.com/privacy" rel="noopener">Stripe</a>. The card number goes straight to Stripe, and we never see it. We keep which account bought which extra, the amount, the date and Stripe’s number for the payment, so the extra stays yours and refunds work.</p>
+</main>
+<script>for(const k of['paid','cancelled'])if(new URLSearchParams(location.search).has(k))document.getElementById(k).hidden=false</script>
+</body>
+</html>

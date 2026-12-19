@@ -37,7 +37,7 @@ const BOX={
     const tm=new THREE.MeshStandardMaterial({color:0xc8a46a,roughness:.3,metalness:0,transparent:true,opacity:.92});M.push(tm);const tape=new THREE.Group();
     tape.add(own(new THREE.Mesh(new THREE.BoxGeometry(5,.18,w+.6),tm)));for(const z of[1,-1]){const t=own(new THREE.Mesh(new THREE.BoxGeometry(5,7,.18),tm));t.position.set(0,-3.4,z*(w/2+.1));tape.add(t)}tape.position.y=h+.1;tape.rotation.y=PI/2;g.add(tape);B.tape=tape;
     // the label faces where you stand to look at the plant
-    const st=s.loft?{x:s.x,z:s.zz-60}:(typeof Farm!=='undefined'&&Farm.stand&&s.id[0]==='g'&&Farm.stand(s))||{x:s.x,z:s.zz+60};g.rotation.y=Math.atan2(st.x-s.x,st.z-s.zz);
+    const st=s.loft?{x:s.x,z:s.zz-60}:(typeof Farm!=='undefined'&&Farm.stand&&(s.id[0]==='g'||s.wg)&&Farm.stand(s))||{x:s.x,z:s.zz+60};g.rotation.y=Math.atan2(st.x-s.x,st.z-s.zz);
     v.g.add(g);G.shadowDirty=2;return B},
   free(v){const B=v.bx;if(!B)return;v.g.remove(B.g);B.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});for(const m of B.M){if(m.map&&m.map!==this.s0&&m.map!==this.s1)m.map.dispose();m.dispose()}v.bx=null;G.shadowDirty=2},
   /* each frame, after the plant view has updated */
@@ -56,7 +56,7 @@ const BOX={
     say(p,pname(p)+(gift?', the gift from '+from+',':'')+' is out of its box and into the light.','good');UI.say('You cut the tape, fold back the flaps and lift '+pname(p)+' out. It looks happy to see the light.','good');
     if(W.box1===undefined){W.box1=1}UI.live(true);Save.write&&Save.write()}
 };
-{const up0=PlantView.prototype.update;PlantView.prototype.update=function(dt,T){up0.call(this,dt,T);BOX.step(this,dt)};
+{const up0=PlantView.prototype.update;PlantView.prototype.update=function(dt,T){up0.call(this,dt,T);if(!this.gone)BOX.step(this,dt)};
  const dp0=PlantView.prototype.dispose;PlantView.prototype.dispose=function(){BOX.free(this);return dp0.call(this)}}
 /* the card for a plant still in its box */
 {const live0=UI.live.bind(UI);UI.live=function(full){const p=Play.plant(),e=$('pin');

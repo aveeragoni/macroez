@@ -5,11 +5,11 @@ const DOORZ=[128,176],PATHX=700;
 const FARM=[
  {id:'bog',name:'Bog garden',price:200,z:'out',x0:300,x1:660,z0:-150,z1:100,kind:'beds',
   about:'Two raised beds of peat and sand outside. Trumpets, flytraps and Cape sundews grow in the ground here, rained on and frosted as they would be in the wild. Nepenthes, Cephalotus and Heliamphora would not live through a winter outside.'},
- {id:'high',name:'Highland house',price:650,z:'warm',x0:740,x1:1160,z0:40,z1:230,kind:'glass',
+ {id:'high',name:'Highland house',price:650,z:'warm',x0:740,x1:1160,z0:40,z1:230,kind:'glass',mode:1,eave:200,ridge:300,
   about:'A freestanding glasshouse on the same heating as the warm house, with long benches and a row of hanging baskets. Room for a proper Nepenthes collection.'},
- {id:'tun1',name:'Growing tunnel',price:1600,z:'cold',x0:740,x1:1520,z0:-390,z1:-70,kind:'tunnel',
+ {id:'tun1',name:'Growing tunnel',price:1600,z:'cold',x0:740,x1:1520,z0:-390,z1:-70,kind:'tunnel',mode:2,eave:0,ridge:300,
   about:'A long polythene tunnel kept frost-free like the cold house, with three-row benches down both sides. A nursery.'},
- {id:'tun2',name:'Second tunnel',price:2800,z:'cold',x0:740,x1:1520,z0:-760,z1:-440,kind:'tunnel',need:'tun1',
+ {id:'tun2',name:'Second tunnel',price:2800,z:'cold',x0:740,x1:1520,z0:-760,z1:-440,kind:'tunnel',need:'tun1',mode:2,eave:0,ridge:300,
   about:'Another tunnel the same size. With both of them you are running a carnivorous plant farm.'}];
 const FX=Object.fromEntries(FARM.map(f=>[f.id,f]));
 const Farm={built:{},box:[],marks:null,
@@ -34,15 +34,15 @@ const Farm={built:{},box:[],marks:null,
   route(fx,fz,tx,tz,tf){const way=[],from=this.where(fx,fz),to=tf&&tf.kind!=='beds'?tf.id:tx<GH.x1?'gh':'yard',door=f=>[[f.x0+40,this.aisle(f)],[f.x0-40,this.aisle(f)]],dm=(DOORZ[0]+DOORZ[1])/2;let cz=fz;
     if(from===to&&from!=='yard')return way;
     if(FX[from]){way.push(...door(FX[from]));cz=this.aisle(FX[from])}
-    if(from==='gh'){way.push([GH.x1-40,dm],[GH.x1+50,dm]);cz=dm}
+    if(from==='gh'){way.push(...Wing.cross(fx,GH.x1),[GH.x1-40,dm],[GH.x1+50,dm]);cz=dm}
     if(to==='gh'){if(from!=='gh')way.push([PATHX-20,cz],[PATHX-20,dm],[GH.x1+50,dm],[GH.x1-40,dm]);return way}
     if(FX[to]){const a=this.aisle(FX[to]);way.push([PATHX,cz],[PATHX,a],...door(FX[to]).reverse())}
     else if(tf)way.push([PATHX-20,cz],[PATHX-20,tz]);
     return way},
   /* ---------- building ---------- */
   sync(){const W2=W.exp||{};for(const f of FARM){const has=!!W2[f.id];if(has&&!this.built[f.id])this.build(f);else if(!has&&this.built[f.id])this.raze(f)}this.plots();this.walls()},
-  buy(id){const f=FX[id];if(!f||(W.exp||{})[id])return;if(f.need&&!(W.exp||{})[f.need])return UI.say('Build the '+FX[f.need].name.toLowerCase()+' first.');if(!W.sandbox&&W.money<f.price)return UI.say('That costs $'+f.price+'.');
-    if(!W.sandbox)W.money-=f.price;(W.exp=W.exp||{})[id]=W.t;this.sync();Snd.good();goal('farm'+FARM.indexOf(f));say(null,'The '+f.name.toLowerCase()+' is built: '+this.places(f)+' new places for plants. Walk out of the door in the east end to see it.','good');UI.sheet(null);G.shadowDirty=3;Save.write()},
+  buy(id){const f=FX[id];if(!f||(W.exp||{})[id])return;if(f.need&&!(W.exp||{})[f.need])return UI.say('Build the '+FX[f.need].name.toLowerCase()+' first.');const c=landFree()?0:f.price;if(W.money<c)return UI.say('That costs $'+c+'.');
+    W.money-=c;(W.exp=W.exp||{})[id]=W.t||1e-6;this.sync();Snd.good();goal('farm'+FARM.indexOf(f));say(null,'The '+f.name.toLowerCase()+' is built: '+this.places(f)+' new places for plants. Walk out of the door in the east end to see it.','good');UI.sheet(null);G.shadowDirty=3;Save.write()},
   raze(f){const b=this.built[f.id];if(!b)return;G.scene.remove(b.g);b.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});for(const s of b.spots){const i=SPOTS.indexOf(s);if(i>=0)SPOTS.splice(i,1);delete SPOT[s.id]}delete this.built[f.id]},
   build(f){const g=new THREE.Group(),sp=this.spots(f).map(s=>SPOT[s.id]||(SPOTS.push(s),SPOT[s.id]=s));this.built[f.id]={g,spots:sp};G.scene.add(g);
     const add=(geo,m,cast=true)=>{const x=new THREE.Mesh(geo,m);x.castShadow=cast;x.receiveShadow=true;g.add(x);return x},wood=World.wood,paint=World.paint;
@@ -84,9 +84,9 @@ const Farm={built:{},box:[],marks:null,
     for(const f of FARM){if(this.built[f.id])continue;const c=[[f.x0,f.z0],[f.x1,f.z0],[f.x1,f.z1],[f.x0,f.z1]];for(const[x,z]of c)B.box(x-1.5,-6,z-1.5,x+1.5,36,z+1.5);for(let i=0;i<4;i++){const[x0,z0]=c[i],[x1,z1]=c[(i+1)%4];S.rod([[x0,30,z0],[x1,30,z1]],.18,4)}
       const sx=f.id==='bog'?f.x0+60:f.x0-14,sz=f.id==='bog'?f.z1+20:this.aisle(f)+44;B.box(sx-2,-6,sz-2,sx+2,62,sz+2);
       const cv=document.createElement('canvas');cv.width=512;cv.height=320;const x=cv.getContext('2d');x.fillStyle='#efe6cc';x.fillRect(0,0,512,320);x.strokeStyle='#6c5a37';x.lineWidth=10;x.strokeRect(5,5,502,310);x.fillStyle='#2f3a1c';x.textAlign='center';x.font='700 58px Alegreya, Georgia, serif';x.fillText(f.name,256,110);
-      x.font='500 40px "Alegreya Sans", sans-serif';x.fillText(this.places(f)+' places for plants',256,175);x.fillStyle='#9c1c3d';x.font='700 54px "Alegreya Sans", sans-serif';x.fillText(f.need&&!this.built[f.need]?'Coming later':W.sandbox?'Free in the sandbox':'$'+f.price,256,262);
+      x.font='500 40px "Alegreya Sans", sans-serif';x.fillText(this.places(f)+' places for plants',256,175);x.fillStyle='#9c1c3d';x.font='700 54px "Alegreya Sans", sans-serif';x.fillText(f.need&&!this.built[f.need]?'Coming later':landFree()?'Free':'$'+f.price,256,262);
       const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;const m=new THREE.Group(),bd=new THREE.Mesh(new THREE.BoxGeometry(66,44,3),World.wood),fc=new THREE.Mesh(new THREE.PlaneGeometry(64,40),new THREE.MeshStandardMaterial({map:t,roughness:.8}));
-      fc.position.z=1.6;bd.castShadow=true;m.add(bd,fc);m.position.set(sx,78,sz+(f.id==='bog'?3:0));m.rotation.y=f.id==='bog'?0:-PI/2;g.add(m);World.clk.push({o:m,a:'farm',n:'Plot for a '+f.name.toLowerCase(),h:(W.sandbox?'Build it':'Build it for $'+f.price)+'. Click to see the plans',farm:1})}
+      fc.position.z=1.6;bd.castShadow=true;m.add(bd,fc);m.position.set(sx,78,sz+(f.id==='bog'?3:0));m.rotation.y=f.id==='bog'?0:-PI/2;g.add(m);World.clk.push({o:m,a:'farm',n:'Plot for a '+f.name.toLowerCase(),get h(){return(landFree()?'Build it free':'Build it for $'+f.price)+'. Click to see the plans'},farm:1})}
     const b=new THREE.Mesh(B.build(),World.wood);b.castShadow=true;g.add(b);const s=new THREE.Mesh(S.build(),new THREE.MeshStandardMaterial({color:0xe9e2cc,roughness:.9}));g.add(s);
     if(!this.yard){this.yard=1;this.ground()}},
   /* the yard: lit lawn that takes shadows, gravel paths, and the open greenhouse door */

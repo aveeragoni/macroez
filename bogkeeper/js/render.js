@@ -61,9 +61,10 @@ Object.assign(G,{
     const R=this.renderer,o=R.getRenderTarget(),sh=R.shadowMap.needsUpdate;this.envCam.update(R,this.envScene);R.setRenderTarget(o);
     const n=this.pm.fromCubemap(this.envRT.texture,this.pmRT||null);this.pmRT=n;this.scene.environment=n.texture;R.shadowMap.needsUpdate=sh;
   },
-  fitShadow(c,r){const s=this.sun,cam=s.shadow.camera,d=r*3+60;s.position.set(c.x+SKY.sun.x*d,c.y+SKY.sun.y*d,c.z+SKY.sun.z*d);s.target.position.copy(c);s.target.updateMatrixWorld();
+  fitShadow(c,r){const s=this.sun,cam=s.shadow.camera,d=r*3+60+(Homes.at?420:0);   // in a room, walls and ceilings well away from the plant still have to throw their shade
+    s.position.set(c.x+SKY.sun.x*d,c.y+SKY.sun.y*d,c.z+SKY.sun.z*d);s.target.position.copy(c);s.target.updateMatrixWorld();
     if(cam.right!==r||this._sd!==d){cam.left=cam.bottom=-r;cam.right=cam.top=r;cam.near=1;cam.far=d*2;this._sd=d;cam.updateProjectionMatrix()}
-    const tx=2*r/s.shadow.mapSize.x;s.shadow.normalBias=tx*1.6;s.shadow.bias=-.0004;}
+    const tx=2*r/s.shadow.mapSize.x;s.shadow.normalBias=tx*1.6;s.shadow.bias=-.0004*(r*3+60)/d;}
 });
 const FS_V='out vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const Post={
