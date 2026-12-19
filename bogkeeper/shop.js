@@ -3,7 +3,8 @@
    Nothing shows here until the server says the shop is open for this player. */
 (function(){'use strict';
 const O=window.Online;if(!O)return;
-const URL0=O.url+'/functions/v1/shop',INFO='https://macroez.com/bogkeeper/shop.html',KEEP='bogkeeper-owned';
+/* Supabase shows this function as "shop", but its address kept the name it was made with */
+const URL0=O.url+'/functions/v1/smart-service',INFO='https://macroez.com/bogkeeper/shop.html',KEEP='bogkeeper-owned';
 const IS={speed:'Adds a faster time setting: a whole month passes every second.',
   grown:`Pick any ${GROWN} plants from the shop, full grown, for free. You get ${GROWN} in every greenhouse you start.`,
   rare:'One of each, full grown: '+RARE.map(k=>SP(kind(k)).short).join(', ')+'. You get them in every greenhouse you start.',
