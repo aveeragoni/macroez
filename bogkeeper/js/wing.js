@@ -10,7 +10,8 @@ WINGS.forEach((w,i)=>{w.k=i+1;w.x1=GX0-i*WING_W;w.x0=w.x1-WING_W;w.box={x0:w.x0,
   const a=w.spots=[],add=(id,x,y,zz,o)=>a.push({id:'x'+w.k+id,wg:w.k,z:w.z,x,y,zz,hb:w.box,...o});
   for(const[r,zz]of[[0,-27],[1,-2],[2,198],[3,223]])for(let n=0;n<7;n++)add(r+'_'+n,w.x0+25+n*29,81.6,zz);
   if(w.z==='warm'){for(let n=0;n<4;n++)add('h0'+n,w.x0+37+n*50,150,-6,{hook:1,hole:1});for(let n=0;n<3;n++)add('h1'+n,w.x0+52+n*60,186,212,{hook:1})}
-  for(const s of a)SPOT[s.id]=s});
+  for(const s of a)SPOT[s.id]=s;
+  if(w.z==='warm'){const k=(GH.ridge-GH.eave)/(GH.z1-GH.z0);Shade.cloths.push({x0:w.x0,x1:w.x1,z0:GH.z0,z1:GH.z1,a:GH.eave-k*GH.z0,b:k,y:GH.sill,s:()=>W.set.warm.shade*.62,on:()=>Wing.n>=w.k})}});
 /* the doorways in the partitions: z from, z to */
 const WDOOR=[[14,70],[72,136],[72,136]];
 /* everything bought for the land: free in the sandbox and for players who own the "land" pack */
@@ -23,7 +24,7 @@ const Wing={n:0,g:null,
   west(){return GX0-this.n*WING_W},
   stand(s){return{x:s.x,z:s.zz<90?13+FP.R+(s.hook?2:14):184-FP.R-(s.hook?2:12)}},
   /* what you bump into: the far wall, the partitions (a little wider open than they look) and the benches at the back */
-  base(b){FP.base0=b;const L=b.slice();L[1]=[-3000,this.west(),-900,900];for(let k=1;k<=this.n;k++){const w=WINGS[k-1],d=WDOOR[k-1];L.push([w.x1-2,w.x1+2,-900,d[0]-(k>1?5:1)],[w.x1-2,w.x1+2,d[1]+6,900],[w.x0,w.x1,184,900])}return L},
+  base(b){FP.base0=b;const L=b.slice(),Z=GH.z0-4,e=GH.z1+1;L[0]=[this.west()-2,GH.x1+2,Z,13];L[1]=[this.west()-4,this.west()+1,Z,e];for(let k=1;k<=this.n;k++){const w=WINGS[k-1],d=WDOOR[k-1];L.push([w.x1-2,w.x1+2,Z,d[0]-(k>1?5:1)],[w.x1-2,w.x1+2,d[1]+6,e],[w.x0,w.x1,184,e])}return L},
   price(){return landFree()?0:WINGS[this.n]?WINGS[this.n].price:0},
   buy(){const w=WINGS[W.ext||0];if(!w)return;const c=landFree()?0:w.price;if(W.money<c)return UI.say('That costs $'+c+'.');W.money-=c;W.ext=(W.ext||0)+1;Farm.sync();Snd.good();goal('wing'+W.ext);
     say(null,'The '+w.name.toLowerCase()+' is built: '+w.spots.length+' new places for plants. '+(W.ext===1?'Walk past the foot of the stairs in the cold house to get to it.':'Keep walking west to get to it.'),'good');UI.cash();UI.sheet(null);G.shadowDirty=3;Save.write()},
@@ -49,7 +50,7 @@ const Wing={n:0,g:null,
     const gl=this.glassM(w.k),P=[],N=[],U=[],I=[],quad=(a,b,c,d,n)=>{const k=P.length/3;P.push(...a,...b,...c,...d);for(let i=0;i<4;i++)N.push(...n);U.push(0,0,1,0,1,1,0,1);I.push(k,k+1,k+2,k,k+2,k+3)};
     const rn=[0,Math.cos(rs),-Math.sin(rs)];for(let i=0;i<4;i++){const a=x0+i*56+1,b=a+54;for(const[y0,y1]of[[H.sill,138],[139.6,H.eave-4]])quad([a,y0,H.z0],[b,y0,H.z0],[b,y1,H.z0],[a,y1,H.z0],[0,0,1]);quad([a,H.eave+1,H.z0],[b,H.eave+1,H.z0],[b,H.ridge+1,H.z1],[a,H.ridge+1,H.z1],rn)}
     const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(P,3));q.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));q.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));q.setIndex(I);this.glass(g,q,gl);
-    const rl=Math.hypot(H.z1-H.z0,H.ridge-H.eave);if(w.z==='warm'){const sc=this.glass(g,new THREE.PlaneGeometry(WING_W-6,rl),World.shade.material,2);sc.position.set((x0+x1)/2,(H.eave+H.ridge)/2-7,(H.z0+H.z1)/2);sc.rotation.x=-PI/2-rs}
+    const rl=Math.hypot(H.z1-H.z0,H.ridge-H.eave);if(w.z==='warm'){const sc=this.glass(g,new THREE.PlaneGeometry(WING_W-6,rl),World.shade.material,2);sc.position.set((x0+x1)/2,(H.eave+H.ridge)/2-7,(H.z0+H.z1)/2);sc.rotation.x=-PI/2-rs;const fr=this.glass(g,new THREE.PlaneGeometry(WING_W-6,H.eave-H.sill),World.shade.material,2);fr.position.set((x0+x1)/2,(H.eave+H.sill)/2,H.z0+5)}
     const fg=new THREE.PlaneGeometry(WING_W,H.z1-H.z0+40),uv=fg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*.5+w.k*.37);const f=this.add(g,fg,World.floorM,false);f.rotation.x=-PI/2;f.position.set((x0+x1)/2,0,(H.z0+H.z1)/2+20);
     // benches
     const D=new Beams(1/70),bench=(y,z0,z1)=>{const a=x0+8,b=x1-8,n=6,s=(z1-z0+1.3)/n;for(let i=0;i<n;i++)D.box(a,y-2.2,z0+i*s,b,y,z0+i*s+s-1.3);D.box(a,y-9,z1-1,b,y-2.3,z1+1).box(a,y-9,z0-1,b,y-2.3,z0+1);for(let i=0;i<=3;i++){const x=lerp(a+3,b-3,i/3);D.box(x-2.5,0,z0+.5,x+2.5,y-2.3,z0+5.5).box(x-2.5,0,z1-6,x+2.5,y-2.3,z1-1).box(x-2,y-9,z0,x+2,y-2.4,z1).box(x-1.8,21,z0,x+1.8,25,z1)}for(let i=0;i<4;i++)D.box(a,25,z0+3+i*(z1-z0-4)/4,b,26.6,z0+3+i*(z1-z0-4)/4+11)};

@@ -167,7 +167,7 @@ BUILD.drosophyllum={
 leaf(o){
   const R=rng(o.seed),g=o.g,S=o.S,dr=o.droop||0,M=new Mesher(),H=new Insts(),D=new Insts(),red=clamp(o.red||0);
   const L=S*17*R.r(.8,1.15)*(.08+.92*smooth(0,.9,g)),un=1-smooth(.25,.85,g),tw=R.r(-.25,.25);
-  const F=curve(30,L,t=>o.pitch+.25*(1-g)-(.6+dr*1.2)*t*t-un*7*smooth(.3,1,t)*t,t=>tw*t,0);   // young leaves unroll outwards, tip coiled back
+  const F=curve(30,L,t=>o.pitch+.25*(1-g)-(.6+dr*1.2)*t*t-un*7*smooth(.3,1,t)*t,t=>tw*t,0);if(o.gy!==undefined&&g>.7)layOn(F,o.gy,S*.2,S*6);   // young leaves unroll outwards, tip coiled back
   const rad=t=>S*lerp(.085,.018,Math.pow(t,.9));M.rod(F.map(fr3),rad,5,{s0:0,s1:1});
   if(g>.15)glandsOn(H,D,F,R,{n:Math.round(150*(o.q||1)),from:.04,to:.98,rad,len:S*.20*(.35+.65*smooth(.2,1,g)),wid:.006*S,col:vmix([.58,.62,.30],[.62,.16,.12],red),dew:o.dew||0,dsz:S*.040,dead:o.dead||0,side:R=>PI+R.r(-1.7,1.7),up:.15});
   const on=(s,h=.04)=>{const t=.15+.8*s;return at(frameAt(F,t),-rad(t)-h*S,0)},C=frameAt(F,.55);

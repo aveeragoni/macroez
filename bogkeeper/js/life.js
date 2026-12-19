@@ -166,7 +166,7 @@ const Mail={
   ()=>{const k=pick(Object.keys(FORMS).filter(k=>!FORMS[k].x&&FORMS[k].price<=30+rank()*14)),s=FORMS[k].spec;return{who:pick(['A collector in Leeds','Yuki, balcony grower','Sam from the swap table','A grower in Lisbon']),txt:'I’ve been looking for '+s.short+' for two years. Half the ones for sale are mislabelled. If yours is the real thing, name a date.',need:{f:k,size:.6},pay:Math.round(s.price*1.9+10)}},
   ()=>({who:'Rosa’s greenhouse',txt:'We have gnats in every seed tray. A butterwort or two would sort them out. Can you help?',need:{sp:['ping'],size:.6},pay:26}),
   ()=>({who:'A nervous beginner',txt:'I’d like to start with a Ventrata, and everyone says to get one from a person and not a shelf. A young one is fine.',need:{sp:['ventrata'],size:.3,plain:1},pay:34})],
-  make(i){const a=this.T[i]();if(W.real){a.txt=a.txt.replace('$'+a.pay,'$'+a.pay*REAL_PAY);a.pay*=REAL_PAY}a.id=W.id++;a.i=i;a.t=W.t;a.due=W.t+(a.need.bug?25:a.r?110:70);a.rep=a.r===2?5:a.r?4:a.need.bug?1:2;W.mail.push(a);W.mailN++;Ev.fire('mail',a);say(null,'A letter has come from '+mid(a.who)+'.');UI.badge();return a},
+  make(i){const a=this.T[i]();{const n=earn(a.pay);a.txt=a.txt.replace('$'+a.pay,'$'+n);a.pay=n}a.id=W.id++;a.i=i;a.t=W.t;a.due=W.t+(a.need.bug?25:a.r?110:70);a.rep=a.r===2?5:a.r?4:a.need.bug?1:2;W.mail.push(a);W.mailN++;Ev.fire('mail',a);say(null,'A letter has come from '+mid(a.who)+'.');UI.badge();return a},
   day(){
     for(const a of[...W.mail])if(W.t>a.due){W.mail.splice(W.mail.indexOf(a),1);say(null,a.who+' found a plant elsewhere.');UI.badge()}
     if(W.t>=W.nextMail&&W.mail.length<4){const n=W.mailN;W.nextMail=W.t+(n<2?3:6+Math.random()*12);if(n===0)return this.make(0);if(n===1)return this.make(3);
@@ -196,7 +196,7 @@ const Show={
   enter(p){
     const j=this.judge(p),me=j.reduce((a,x)=>a+x.v,0),s=W.show,base=Math.min(84,50+W.rep*.5+s.n*2),R=[{n:pname(p),k:kindOf(p),by:'You',v:me,me:1}],K=Object.values(CATALOG).flat();
     for(const by of['Dorothy Pell','The Aldous twins','Marsh Street Nursery','Viktor Hahn'])R.push({n:kname(pick(K)),by,v:Math.round(clamp(base+rnd2(-9,10),30,97))});R.sort((a,b)=>b.v-a.v||(a.me?-1:1));const i=R.findIndex(x=>x.me);
-    s.res={R,j,i,name:this.name(),t:W.t};s.done=1;s.open=0;if(i<3){W.money+=PRIZE[i]*payX();W.rep+=[6,4,2][i];p.rib=Math.min(p.rib===undefined?9:p.rib,i);W.rib++;tut('ribbon');if(i===0)goal('ribbon');Snd.good();say(p,pname(p)+' won '+PLACE[i].toLowerCase()+' place at the '+this.name().toLowerCase()+'. +$'+PRIZE[i]*payX(),'good')}else{W.rep+=1;Snd.tick();say(p,pname(p)+' came '+['','','','fourth','fifth'][i]+' at the '+this.name().toLowerCase()+'.')}
+    s.res={R,j,i,name:this.name(),t:W.t};s.done=1;s.open=0;if(i<3){W.money+=earn(PRIZE[i]);W.rep+=[6,4,2][i];p.rib=Math.min(p.rib===undefined?9:p.rib,i);W.rib++;tut('ribbon');if(i===0)goal('ribbon');Snd.good();say(p,pname(p)+' won '+PLACE[i].toLowerCase()+' place at the '+this.name().toLowerCase()+'. +$'+earn(PRIZE[i]),'good')}else{W.rep+=1;Snd.tick();say(p,pname(p)+' came '+['','','','fourth','fifth'][i]+' at the '+this.name().toLowerCase()+'.')}
     this.roll();UI.badge();return s.res;
   }
 };
@@ -225,7 +225,7 @@ const STEPS=[
 {k:'ribbon',t:'Win a ribbon',d:'Enter a tidy, well-coloured plant in the next plant show.',b:'See the show',go(){UI.sheet('show')}},
 {k:'hybrid',t:'Raise your own hybrid',d:'Sow crossed seed, pick the best seedling and give it a name.',b:'Open seeds',ok:()=>!!W.goals.hybrid,go(){UI.sheet('seeds')}}];
 const Guide={t:0,
-  step(dt){this.t-=dt;if(this.t>0)return;this.t=.5;const e=$('next');const ST=steps();let s=ST[W.step],n=0;while(s&&(W.tut[s.k]||(s.ok&&s.ok()))){W.step++;n++;s=ST[W.step]}if(n&&!W.sandbox&&this.was){const a=5*n*payX();W.money+=a;Snd.good();this.ok='<b class="ok">Done. You earn $'+a+'.</b>';this.okT=7}this.was=1;
+  step(dt){this.t-=dt;if(this.t>0)return;this.t=.5;const e=$('next');const ST=steps();let s=ST[W.step],n=0;while(s&&(W.tut[s.k]||(s.ok&&s.ok()))){W.step++;n++;s=ST[W.step]}if(n&&!W.sandbox&&this.was){const a=earn(5*n);W.money+=a;Snd.good();this.ok='<b class="ok">Done. You earn $'+a+'.</b>';this.okT=7}this.was=1;
     const hide=!s||W.sandbox||W.noGuide||UI.open||Lapse.on||Play.under;e.hidden=!!hide;document.body.classList.toggle('guide',!hide);if(hide)return;const w=s.wait&&s.wait(),h=(this.ok||'')+`<b>${s.t}</b><span>${w?s.wd:FP.touch&&s.td?s.td:s.d}</span>${w&&W.real?'':`<button data-a="guide">${w?'Skip ahead':s.b}</button>`}`;if(this.h!==h){this.h=h;e.innerHTML=h}if(this.ok&&(this.okT-=.5)<=0)this.ok=''}};
 
 /* ---------- panels ---------- */

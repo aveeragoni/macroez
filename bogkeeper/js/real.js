@@ -1,6 +1,6 @@
 'use strict';
 /* Bogkeeper: Real life mode. The clock runs at real speed or a minute a second and nothing faster, time keeps passing while the game is
-   closed, nobody helps, and every pot, bag of soil, jug of water and plant is bought. Sales, letters, goals and prizes pay double. */
+   closed, nobody helps, and every pot, bag of soil, jug of water and plant is bought. Sales, letters, goals and prizes pay twice as much as in the other modes. */
 const REAL_CASH=150,REAL_PAY=2;
 const RealSteps=()=>{
   const s=stock,own=()=>W.plants.length>0,L=[
@@ -8,7 +8,8 @@ const RealSteps=()=>{
   {k:'rwater',t:'Buy water',d:'Start with a jug of distilled water. Tap water is free, but its minerals kill these plants.',b:'Open supplies',ok:()=>own()||s().dist>0||s().butt>2,go(){UI.A.supplies()}},
   {k:'rpot',t:'Buy a pot',d:'Every plant needs its own. The shop says which pot each plant wants.',b:'Open supplies',ok:()=>own()||Object.values(s().pots||{}).some(n=>n>0),go(){UI.A.supplies()}},
   {k:'rsoil',t:'Buy a potting mix',d:'Peat and perlite suits most bog plants. Nepenthes want sphagnum and perlite.',b:'Open supplies',ok:()=>own()||Object.values(s().soil).some(n=>n>0),go(){UI.A.supplies()}},
-  {k:'rplant',t:'Buy your first plant',d:'Start with an easy one, such as a sundew, a flytrap or a Ventrata.',b:'Open the shop',ok:own,go(){UI.sheet('shop')}}];
+  {k:'rplant',t:'Buy your first plant',d:'Start with an easy one, such as a sundew, a flytrap or a Ventrata.',b:'Open the shop',ok:own,go(){UI.sheet('shop')}},
+  {k:'rbare',t:'Pot it yourself',d:'Open the box. The plant has bare roots, so choose the mix, the pot and how deep it sits, then water it in.',b:'Show me',ok:()=>own()&&!W.plants.some(p=>p.bare),go(){const p=W.plants.find(p=>p.bare);if(!p)return;if(p.box){UI.sheet(null);Cam.focus(p);UI.say('Click the box to open it.')}else UI.A.potup()}}];
   return L.concat(STEPS.filter(x=>x.k!=='lapse').map(x=>x.k==='mail'?{...x,wd:'The first one comes after a few days.',go(){UI.sheet('mail')}}:x.k==='trip'?{...x,d:'Click the map by the house door. Nobody waters while you are away, so go when the trays are full.',ok:x.ok}:x));
 };
 let realS=null;

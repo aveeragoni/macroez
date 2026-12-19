@@ -17,7 +17,7 @@ const Cam={
     const R=p&&Views.get(p.id)?Views.get(p.id).radius():60;g.dist=clamp(g.dist,this.plant?Math.max(4.5,R*.25):70,this.plant?Math.max(60,R*9):430);
     const k=1-Math.exp(-dt*5.5),d0=this.tg.distanceTo(g.tg)+Math.abs(g.dist-this.dist);this.tg.lerp(g.tg,k);this.yaw+=(g.yaw-this.yaw)*k;this.pitch+=(g.pitch-this.pitch)*k;this.dist*=Math.pow(g.dist/this.dist,k);
     this.moving=d0>this.dist*.02||Math.abs(g.yaw-this.yaw)>.02||Math.abs(g.pitch-this.pitch)>.02;
-    const C=G.camera,w=innerWidth,h=innerHeight;C.position.copy(this.at(this.yaw,this.pitch,this.dist,this.tg));if(!Play.under){C.position.y=Math.max(6,C.position.y);C.position.z=Math.max(Homes.at?-900:-50,C.position.z)}C.lookAt(this.tg);
+    const C=G.camera,w=innerWidth,h=innerHeight;C.position.copy(this.at(this.yaw,this.pitch,this.dist,this.tg));if(!Play.under){C.position.y=Math.max(6,C.position.y);C.position.z=Math.max(Homes.at||this.tg.z<-60||this.tg.x>GH.x1||this.tg.z>GH.z1?-9000:-50,C.position.z)}C.lookAt(this.tg);
     const ox=UI.inset.r/2,oy=(UI.inset.b-UI.inset.t)/2;this.off[0]+=(ox-this.off[0])*k;this.off[1]+=(oy-this.off[1])*k;
     C.fov+=(34-C.fov)*k;C.aspect=w/h;C.near=clamp(this.dist*.06,.25,8);C.setViewOffset(w,h,this.off[0],this.off[1],w,h);C.updateMatrixWorld();
     // plants standing in the way step out of the picture
@@ -99,14 +99,14 @@ function stepHold(dt){
 function release(p){const L=p.organs.filter(o=>openTrap(p,o));if(!L.length)return UI.say('No open traps at the moment.');if(SP(p).trap==='snap')L.sort(()=>Math.random()-.5);let n=0;for(let i=0;i<5;i++){const o=pick(L);if(Visit.add(p,o,'fruitfly'))n++}Play.slow(16);UI.say(n?'You open the jar. A few fruit flies drift towards the plant.':'The flies have gone elsewhere.')}
 function act(p,hit){
   const o=hit&&p.organs.find(x=>x.id===hit.object.userData.organ);
-  switch(Play.tool){case'look':UI.tip(o?{p,o}:null);break;case'feed':doFeed(p,o);break;case'touch':doTouch(p,o,hit);break;case'trim':doTrim(p,o);break;case'treat':doTreat(p);break;
+  switch(Play.tool){case'look':UI.tip(o?{p,o}:null);break;case'feed':doFeed(p,o);break;case'touch':doTouch(p,o,hit);break;case'trim':doTrim(p,o,hit);break;case'treat':doTreat(p);break;
     case'pollinate':{if(!o||o.k!=='scape')return UI.say('Touch the brush to an open flower.');const m=doPollinate(p,o);Hand.sn=1;o.buzz?Snd.fork():Snd.tick();UI.say(m);break}}
 }
 /* ---------- pointing ---------- */
 const Ray=new THREE.Raycaster();Play.ray=Ray.ray;
 function cast(x,y,all){
   const C=G.camera;Ray.setFromCamera(new THREE.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),C);Ray.far=1200;const p=Play.plant();
-  if(p&&!all){const v=Views.get(p.id);const h=v?Ray.intersectObject(v.g,true):[];return h.find(q=>q.object.userData.organ)||h[0]||null}
+  if(p&&!all){const v=Views.get(p.id);const h=v?Ray.intersectObject(v.g,true):[];return h.find(q=>q.object.userData.organ&&Cut.seen(q))||h.find(q=>!q.object.userData.organ)||null}
   const L=[];for(const v of Views.map.values())if(v.g.visible)L.push(v.g);const h=Ray.intersectObjects(L,true);return h.find(q=>q.object.userData.plant)||null;
 }
 function input(el){
@@ -183,7 +183,7 @@ function frame(now){
   Hand.step(dt,T);stepHold(dt);World.light(dt,T,w,{steady:st,zone:Trip.on&&Trip.zone||Cam.zone,tx:Cam.tg.x,lamp:Play.lamp});Homes.light(dt);World.stepDrops(dt);if(Play.under)World.stepUnder(dt,T);
   const mo=World.motes.material.uniforms;mo.uT.value=T;mo.uC.value.copy(Cam.tg);mo.uS.value=clamp(Cam.dist*.42,6,90);mo.uP.value=Post.h||1080;World.motes.visible=SKY.sunI>.2&&!Play.under;
   for(const m of Marks.L)m.scale.setScalar(1+.06*Math.sin(T*4));
-  if(FP.on){const C=G.camera,f=V3(0,0,-1).applyQuaternion(C.quaternion);f.y=0;f.normalize();G.fitShadow(V3(C.position.x+f.x*95,92,C.position.z+f.z*95),Trip.on?260:Homes.at?230:150)}else{const foc=Cam.plant?Math.max(10,Cam.dist*.52):Cam.zone==='cabinet'?74:150;G.fitShadow(Cam.tg,foc)}if(G.shadowDirty>0||Cam.moving||frames%45===0){G.renderer.shadowMap.needsUpdate=true;G.shadowDirty=Math.max(0,G.shadowDirty-1)}
+  if(!Trip.on&&!Homes.at&&(FP.on||!Cam.plant&&Cam.zone!=='cabinet'))Shade.fit();else if(FP.on){const C=G.camera,f=V3(0,0,-1).applyQuaternion(C.quaternion);f.y=0;f.normalize();G.fitShadow(V3(C.position.x+f.x*95,92,C.position.z+f.z*95),Trip.on?420:HOMEX[Homes.at].shr||260)}else{const foc=Cam.plant?Math.max(10,Cam.dist*.52):Cam.zone==='cabinet'?74:150;G.fitShadow(Cam.tg,foc)}if(G.shadowDirty>0||Cam.moving||frames%45===0){G.renderer.shadowMap.needsUpdate=true;G.shadowDirty=Math.max(0,G.shadowDirty-1)}
   const R=G.renderer,cw=innerWidth,ch=innerHeight;if(Play.cw!==cw||Play.ch!==ch||Play.cs!==Post.scale){Play.cw=cw;Play.ch=ch;Play.cs=Post.scale;R.setSize(Math.round(cw*Post.scale),Math.round(ch*Post.scale),false)}
   Post.size(cw/1,ch/1);const fc=!FP.on&&FP.fly&&!Play.under,cl=!fc&&(!FP.on&&Cam.plant||Play.under);Post.dof=Post.dofOn;Post.focus=FP.on?FP.fd:FP.fly&&Cam.plant&&Views.get(Cam.plant)?Math.max(3,Views.get(Cam.plant).center().distanceTo(G.camera.position)*.8):Cam.dist;Post.dead=Play.under?.12:cl?clamp(.10+Cam.dist*.0012,.1,.24):.55;Post.ap=cl?clamp(26-Cam.dist*.07,13,24):fc?6:9;R.info.reset();Post.render(T);Photo.after(T);Trip.after();
   const fly=Flies.near(),zT=zoneEnv(Cam.zone,w);Snd.step(T,{rain:st?0:w.rain,wind:st?.2:w.cloud,day:SKY.day,temp:w.T,cab:Cam.zone==='cabinet'&&W.set.cabinet.fan?1:.12,fly:fly?clamp(1.2-fly.g.position.distanceTo(G.camera.position)/70):0,pitch:fly?(fly.k==='fly'?190:260):200,steady:sp>60});

@@ -21,7 +21,7 @@ Object.assign(G,{
     R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;R.info.autoReset=false;
     Bake.init();
     this.scene=new THREE.Scene();this.camera=new THREE.PerspectiveCamera(34,1,1,6000);
-    const s=this.sun=new THREE.DirectionalLight(0xffffff,3);s.castShadow=true;s.shadow.mapSize.set(3072,3072);s.shadow.bias=-.00035;s.shadow.normalBias=.012;s.shadow.radius=2.2;this.scene.add(s,s.target);
+    const s=this.sun=new THREE.DirectionalLight(0xffffff,3);s.castShadow=true;s.shadow.mapSize.set(4096,4096);s.shadow.bias=-.00035;s.shadow.normalBias=.012;s.shadow.radius=2.2;this.scene.add(s,s.target);
     const f=this.lampL=new THREE.SpotLight(0xfff1dc,0,0,.95,.8,0);f.castShadow=false;this.scene.add(f,f.target);
     this.envRT=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
     this.envCam=new THREE.CubeCamera(1,100,this.envRT);this.envScene=new THREE.Scene();

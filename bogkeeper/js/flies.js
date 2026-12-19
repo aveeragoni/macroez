@@ -16,7 +16,7 @@ const Flies={L:[],next:7,last:{},told:0,saw:0,
   /* the way in: outside the door, through it, a loop or two round the house */
   route(p,v){const sp=SPOT[p.spot],at=v.center(),R=[],g=GH;if(sp.home){const q=Homes.flyIn(sp,at);if(q)return q}
     if(/^[cwhx]\d/.test(sp.id)){const z=rnd2(DOORZ[0]+9,DOORZ[1]-9),n=1+(Math.random()*2|0);
-      R.push(V3(g.x1+rnd2(170,280),rnd2(60,170),z+rnd2(-90,90)),V3(g.x1+14,rnd2(95,165),z),V3(g.x1-26,rnd2(100,170),z+rnd2(-8,8)));
+      R.push(V3(g.x1+rnd2(170,280),rnd2(60,170),z+rnd2(-90,90)),V3(g.x1+12,rnd2(181,185),z),V3(g.x1-26,rnd2(150,176),z+rnd2(-8,8)));
       for(let i=0;i<n;i++){const k=(i+1)/(n+1);R.push(V3(clamp(lerp(g.x1-40,at.x,k)+rnd2(-70,70),Math.min(g.x0+20,at.x),g.x1-30),rnd2(115,182),clamp(lerp(z,at.z,k)+rnd2(-60,60),g.z0+15,g.z1-15)))}}
     else{const a=Math.random()*TAU,D=sp.z==='out'||sp.z==='wa_out'?rnd2(260,380):rnd2(110,160);R.push(V3(at.x+Math.cos(a)*D,at.y+rnd2(60,140),at.z+Math.sin(a)*D),V3(at.x+Math.cos(a+.7)*D*.45,at.y+rnd2(25,70),at.z+Math.sin(a+.7)*D*.45))}
     return R},
@@ -24,7 +24,7 @@ const Flies={L:[],next:7,last:{},told:0,saw:0,
     const k=this.kind(p,o,night),R=this.route(p,v),g=BUG.make(k);g.position.copy(R[0]);g.traverse(x=>{x.raycast=()=>{}});G.scene.add(g);
     /* most go for the trap; some have a look and leave, as real ones do */
     const f={g,k,p,o,R,i:1,v:V3(0,0,0),s:Math.random()*9,fate:Math.random()<.78?'eat':'look',st:'in',t:0};this.L.push(f);this.last[p.id]=performance.now()/1000+50;
-    const d=v.center().distanceTo(G.camera.position);if((d<260||Cam.plant===p.id)&&this.told<2){this.told++;UI.say(`${k==='ant'?'An':'A'} ${PREY[k].n.toLowerCase()} has come in${/^[cwhx]\d/.test(SPOT[p.spot].id)?' through the door':''}. It is heading for ${pname(p)}.`)}return f},
+    const d=v.center().distanceTo(G.camera.position);if((d<260||Cam.plant===p.id)&&this.told<2){this.told++;UI.say(`${k==='ant'?'An':'A'} ${PREY[k].n.toLowerCase()} has come in${/^[cwhx]\d/.test(SPOT[p.spot].id)?' through the vent over the door':''}. It is heading for ${pname(p)}.`)}return f},
   kill(f){G.scene.remove(f.g);this.L.splice(this.L.indexOf(f),1)},
   clear(){for(const f of[...this.L])this.kill(f)},
   /* the nearest flying insect, for the buzz you hear */

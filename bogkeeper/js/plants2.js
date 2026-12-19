@@ -27,17 +27,27 @@ function nepLeafFrames(o){
   const F=curve(26,L,t=>p0-arch*t*1.05-dr*.9*t-.15*t*t,t=>yw*t,0);
   return{R,L,F,yw};
 }
+/* Out on the ground a leaf that comes down meets the soil and bends: it keeps its length and runs on along the ground. F: frames of a curve from its base out,
+   gy: how high the ground is in the leaf's own frame, m: room kept above it, r: how tightly the leaf can bend, R: where the ground ends (a mossy stump), e: where the stump is */
+function layOn(F,gy,m,r,e){
+  const n=F.length-1;let hit=false;const D=[];for(let i=0;i<n;i++){const a=F[i],b=F[i+1];D.push([b.x-a.x,b.y-a.y,b.z-a.z])}
+  for(let i=0;i<n;i++){const a=F[i],b=F[i+1],d=D[i],l=Math.hypot(...d),h=a.y-gy-m,hz=Math.hypot(d[0],d[2]);let s=l>1e-6?d[1]/l:0;if(e&&Math.hypot(a.x+e.lx,a.z+e.lz)>e.pr){b.x=a.x+d[0];b.y=a.y+d[1];b.z=a.z+d[2];continue}
+    const lim=h<=0?Math.min(.5,-h/Math.max(l,.2)):-Math.min(1,Math.sqrt(2*h/r));if(s<lim){s=lim;hit=true}else if(!hit){continue}
+    const c=Math.sqrt(Math.max(0,1-s*s)),ux=hz>1e-6?d[0]/hz:a.hx||1,uz=hz>1e-6?d[2]/hz:a.hz||0;b.hx=ux;b.hz=uz;b.x=a.x+ux*c*l;b.y=a.y+s*l;b.z=a.z+uz*c*l}
+  if(!hit)return false;
+  for(let i=0;i<=n;i++){const a=F[Math.max(0,i-1)],b=F[Math.min(n,i+1)],T=vnorm([b.x-a.x,b.y-a.y,b.z-a.z]),N=vnorm(vsub(F[i].N,vscale(T,vdot(F[i].N,T))));F[i].T=T;F[i].N=N;F[i].B=vdot(vcross(T,N),F[i].B)>0?vcross(T,N):vcross(N,T)}
+  return true}
 /* Pitchers must not sink into the soil or pass through the pot. Low pitchers rest on the soil like real ones do,
    and ones near the edge hang over the rim. e is the pot and soil, given in this leaf's own frame. */
 function nepSettle(e,TF,E,k){
   const{H,V,S}=k,n=TF.length-1,Q=TF[n],tr=.16*S,R=(x,z)=>Math.hypot(x+e.lx,z+e.lz),pr=e.pr,sau=pr*1.35;
-  const ground=(x,z)=>{const r=R(x,z);if(r<pr*.93)return e.fl;if(r<pr+.35)return e.ph;if(e.hook)return-1e4;if(r<sau+.3)return 2.7-e.oy;if(e.lift&&r<9.2)return-e.lift+.1-e.oy+(r<6.3?e.lift-.1:0);return(e.lift?-e.lift:0)+.1-e.oy};
+  const ground=(x,z)=>{const r=R(x,z);if(e.wild&&!e.hook)return e.fl;if(r<pr*.93)return e.fl;if(r<pr+.35)return e.ph;if(e.hook)return-1e4;if(r<sau+.3)return 2.7-e.oy;if(e.lift&&r<9.2)return-e.lift+.1-e.oy+(r<6.3?e.lift-.1:0);return(e.lift?-e.lift:0)+.1-e.oy};
   let lo=Q.y-tr,cx=Q.x,cz=Q.z,Rb=tr;
   if(k.has){const P=curve(30,H*1.14,t=>t<.2?lerp(-1.48,1.36,smooth(0,.2,t)):lerp(1.36,1.62,smooth(.2,.8,t)),k.yw,0,[Q.x,Q.y,Q.z]);lo=1e9;cx=cz=0;for(const f of P){lo=Math.min(lo,f.y);cx+=f.x/P.length;cz+=f.z/P.length}Rb=H*V.rb*Math.max(1,V.flare*.8);lo-=H*V.rb*.75}
   let rc=R(cx,cz);const ux=rc>1e-4?(cx+e.lx)/rc:1,uz=rc>1e-4?(cz+e.lz)/rc:0;let push=0,fl;
-  if(rc+Rb*.45<pr*.93){fl=e.fl+.12;if(rc+Rb>pr*.9)push=Math.max(-rc,pr*.9-Rb-rc)}   // in the pot: it sits on the soil
+  if(e.wild&&!e.hook)fl=e.fl+.06;else if(rc+Rb*.45<pr*.93){fl=e.fl+.12;if(rc+Rb>pr*.9)push=Math.max(-rc,pr*.9-Rb-rc)}   // in the pot: it sits on the soil
   else{const out=(e.hook?pr+.5:Math.max(pr+.5,e.lift&&lo<-e.oy+2?9.3:0,lo<2.7-e.oy?sau+.4:0))+Rb;if(lo<e.ph+.1&&rc<out)push=out-rc;fl=ground(cx+ux*push,cz+uz*push)+.1}
-  const dv=Math.max(0,fl-lo);if(dv<=0&&!push)return;
+  const dv=Math.max(0,fl-lo);k.on=dv;if(dv<=0&&!push)return;
   const dx=ux*push,dz=uz*push,sl=Math.min(dv*.35,S*3);
   for(let i=1;i<=n;i++){const t=i/n,w=t*t*(3-2*t),b=Math.sin(PI*t)*sl,f=TF[i];f.x+=dx*w-uz*b;f.z+=dz*w+ux*b;f.y+=dv*w}
   for(let i=1;i<n;i++){const f=TF[i],gy=ground(f.x,f.z)+tr;if(f.y<gy)f.y=gy}                                    // a tendril drapes over what is under it
@@ -65,7 +75,8 @@ const vineAt=(s,y,cap,run)=>{if(run&&y>0)return runAt(s,y,run);const q=stemAt(s,
 BUILD.ventrata={
 leaf(o){
   const V={h:1,rb:.178,waist:.60,flare:1.40,tf:.845,per:1,flute:0,lid:1,lidw:1,wing:0,lw:1,tub:0,fang:0,la:0,spur:1,...(o.v||{})};
-  const g=o.g,S=o.S,{R,L,F,yw}=nepLeafFrames(o),un=1-smooth(.1,.75,g),W=S*2.45*V.lw*R.r(.92,1.08)*(1-.12*o.leg)*(.25+.75*smooth(.05,.95,g));
+  const g=o.g,S=o.S,{R,L,F,yw}=nepLeafFrames(o),un=1-smooth(.1,.75,g),W=S*2.45*V.lw*R.r(.92,1.08)*(1-.12*o.leg)*(.25+.75*smooth(.05,.95,g)),wild=o.env&&o.env.wild;
+  if(wild)layOn(F,o.env.fl,.14+W*.16,S*9,o.env.hook?o.env:null);
   const M=new Mesher(),T=new Mesher(),prof=t=>(.20+.80*Math.pow(smooth(.0,.48,t),.9))*Math.pow(Math.max(0,1-Math.pow(smooth(.52,1.01,t),1.55)),.80)+.02;
   blade(M,F,t=>W*prof(t),{nu:14,fold:t=>.20+un*1.25,cup:t=>-.30+un*1.3,wave:.035,wf:2.2,seed:o.seed%89,ao:(u,v)=>.5+.5*smooth(0,.2,v)});
   M.rod(F.map(f=>at(f,-.07*S,0)),t=>S*lerp(.24,.10,t),7,{uv:[.47,0,.53,1],a:.85});
@@ -75,13 +86,14 @@ leaf(o){
   const H=S*13.5*V.h*psz*(1-.10*o.leg)*Hf,drop=S*R.r(3.2,6.4);
   const tl=(drop+S*13.5*V.h*psz*.92)*smooth(.35,1,g)*lerp(.42,1,smooth(0,.7,pg))+.2*S;
   const TF=curve(30,tl,t=>lerp(pe,-1.48,smooth(-.15,.42,t))+.10*Math.sin(t*7+R.n()*0),t=>yw+.18*Math.sin(t*4+o.seed%7),0,[E.x,E.y,E.z]);
-  if(o.env)nepSettle(o.env,TF,E,{has:g>.55&&!o.nop,H,V,S,yw});
+  /* on the ground the tendril lies along the soil, and the pitcher stands on its own base and leans back a little */
+  if(wild)layOn(TF,o.env.fl,S*.15,S*3.2,o.env.hook?o.env:null);const st={has:g>.55&&!o.nop,H,V,S,yw};if(o.env)nepSettle(o.env,TF,E,st);const lay=wild&&st.on>.05?(.10+.22*((o.seed*7%97)/97))*smooth(.05,1.2,st.on):0;
   T.rod(TF.map(f=>[f.x,f.y,f.z]),t=>S*lerp(.135,.115,t)*(1+.25*smooth(.9,1,t)),7,{s0:0,s1:1});
   const out={parts:[part('nepLeaf',M)]},A={leafTip:[E.x,E.y,E.z]};
   if(g>.55&&!o.nop){
     const Q=TF[TF.length-1],op=smooth(POPEN-.005,POPEN+.04,pg),per=smooth(POPEN-.02,1,pg),hk=.20;
     const bud=1-smooth(.05,.2,pg),fat=lerp(.30,1,smooth(.48,.72,pg)),flat=lerp(.42,1,smooth(.46,.70,pg));   // girth, and how flat it is side to side
-    const od=oddPitch(o),P=curve(54,H*1.14,t=>t<hk?lerp(-1.48,1.36-od*.4,smooth(0,hk,t)):lerp(1.36-od*.4,1.62-od,smooth(hk,.8,t)),yw+(od?(o.seed%2?.55:-.55):0),0,[Q.x,Q.y,Q.z]);
+    const od=oddPitch(o)+lay,P=curve(54,H*1.14,t=>t<hk?lerp(-1.48,1.36-od*.4,smooth(0,hk,t)):lerp(1.36-od*.4,1.62-od,smooth(hk,.8,t)),yw+(od>lay?(o.seed%2?.55:-.55):0),0,[Q.x,Q.y,Q.z]);
     {const ex=H*Math.max(0,V.rb-.178)*1.3;if(ex>0){const n=P.length-1,m=P[Math.round(n*hk)],dx=m.x-Q.x,dz=m.z-Q.z,d=Math.hypot(dx,dz)||1;P.forEach((f,i)=>{const e=ex*smooth(0,hk*1.1,i/n);f.x+=dx/d*e;f.z+=dz/d*e})}}   // a wider body needs a wider hook, or the tendril would run through it
     const tf=V.tf,rb=H*V.rb,r=t=>{                                       // bulb, waist, flare
       const b=S*.125+(rb-S*.125)*Math.pow(smooth(.015,.34,t),.62);
