@@ -3873,7 +3873,8 @@ function setUnder(on){if(on===Play.under)return;Play.under=on;if(on){const p=Pla
 const KEY='bogkeeper1';
 const Save={
   pack(){return JSON.stringify({w:W,o:{...Play.opt},lamp:Play.lamp,away:Play.away,guard:Play.guard,slowmo:Play.slowmo!==false,q:Play.quality,vol:Snd.vol,at:Date.now(),cam:Cam.plant,fp:Trip.on?Trip.back:Homes.at?Homes.back:FP.save(),sens:Play.sens||1})},
-  write(){try{localStorage.setItem(KEY,this.pack())}catch(e){}},
+  /* never over a good save with nothing, and never when the game did not open properly */
+  write(){if(!W||!Array.isArray(W.plants)||window.ready===false)return;try{localStorage.setItem(KEY,this.pack())}catch(e){}},
   read(s){const d=typeof s==='string'?JSON.parse(s):s;if(!d||!d.w||!Array.isArray(d.w.plants)||!d.w.set)throw 0;Farm.spotsFor(d.w.exp);d.w.plants=d.w.plants.filter(p=>SP(p)&&SPOT[p.spot]&&SOILS[p.soil]&&POTS[p.pot]&&Array.isArray(p.organs));W=d.w;W.seeds=(W.seeds||[]).filter(x=>SPECIES[x.sp]);fixWorld();if(!SPEEDS.some(s=>s[0]===W.speed))W.speed=1;Play.slowmo=d.slowmo!==false;Object.assign(Play.opt,d.o||{});Play.lamp=d.lamp!==false;Play.away=!!d.away;Play.guard=d.guard!==false;Play.quality=d.q||'auto';if(d.vol!==undefined)Snd.vol=d.vol;Play.fpAt=d.fp;Play.sens=d.sens||1;return d},
   async code(){const b=new Blob([this.pack()]).stream().pipeThrough(new CompressionStream('gzip')),a=new Uint8Array(await new Response(b).arrayBuffer());let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return'BOG1.'+btoa(s)},
   async load(c){const t=c.trim();if(!t.startsWith('BOG1.'))throw 0;const b=Uint8Array.from(atob(t.slice(5)),x=>x.charCodeAt(0));return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()},
@@ -5480,7 +5481,7 @@ const Yard={g:null,box:[],paths:[
   /* ---------- the pond, and the boardwalk across it ---------- */
   water(){const g=this.g,M=Flora.mesh(),c0=Flora.col('#5a4a30'),c1=Flora.col('#3a3420'),E=k=>{const L=[];for(let i=0;i<72;i++){const a=i/72*TAU,r=(1+.09*Math.sin(a*3+1)+.06*Math.sin(a*5+.5))*k;L.push([POND.x+Math.cos(a)*POND.a*r,POND.z+Math.sin(a)*POND.b*r])}return L},A=E(1.09),B=E(.97);
     for(let i=0;i<=72;i++){const[x,z]=A[i%72],[u,w]=B[i%72];M.v([x,-5.3,z],[0,1,0],0,0,c0);M.v([u,-5.1,w],[0,1,0],0,0,c1);if(i)M.I.push(i*2-2,i*2,i*2-1,i*2-1,i*2,i*2+1)}const mud=new THREE.Mesh(M.geo(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,side:THREE.DoubleSide}));mud.receiveShadow=true;g.add(mud);
-    const s=new THREE.Shape(),L=E(1);L.forEach(([x,z],i)=>i?s.lineTo(x,-z):s.moveTo(x,-z));const n=SH.std(512,512,'vec4 paint(vec2 p){float f=fbm(p*9.)*.6+fbm(p*23.+2.)*.4;return vec4(vec3(.5),f);}',{bump:.5}),wm=this.wm=new THREE.MeshPhysicalMaterial({color:0x141a12,roughness:.07,envMapIntensity:.9,clearcoat:.5,bumpMap:n.bumpMap,bumpScale:.5});n.bumpMap.wrapS=n.bumpMap.wrapT=THREE.RepeatWrapping;n.bumpMap.repeat.set(.004,.004);
+    const s=new THREE.Shape(),L=E(1);L.forEach(([x,z],i)=>i?s.lineTo(x,-z):s.moveTo(x,-z));const wm=this.wm;
     const w=new THREE.Mesh(new THREE.ShapeGeometry(s),wm);w.rotation.x=-PI/2;w.position.y=-5;w.receiveShadow=true;g.add(w);
     const D=new Beams(1/60),x=POND.walk,z0=-1975,z1=-1215;for(let z=z0;z<z1;z+=15)D.box(x-52,3,z,x+52,6,z+13.6);for(const k of[-42,42]){D.box(x+k-4,-3,z0,x+k+4,3,z1);for(let z=z0+30;z<z1;z+=118)D.box(x+Math.sign(k)*54-4,-16,z-4,x+Math.sign(k)*54+4,78,z+4);D.box(x+Math.sign(k)*54-3,72,z0+26,x+Math.sign(k)*54+3,77,z1-22).box(x+Math.sign(k)*54-1.5,36,z0+26,x+Math.sign(k)*54+1.5,40,z1-22)}
     const d=new THREE.Mesh(D.build(),World.wood);d.castShadow=d.receiveShadow=true;g.add(d);
@@ -5533,7 +5534,10 @@ const Yard={g:null,box:[],paths:[
   mow(g,fs){const R=rng(3),L=[];if(Wing.n<3)fs=[...fs,{x0:HOUSE.x0+30,x1:Wing.west()-22,z0:GH.z0+6,z1:HOUSE.z0-18}];for(const f of fs)for(let x=f.x0-20;x<f.x1+14;x+=24)for(let z=f.z0-14;z<f.z1+14;z+=24){const a=x+R.r(0,22),b=z+R.r(0,22);if(this.dPath(a,b)>33)L.push([a,-7,b,R.r(.5,.85),R()*TAU,R.r(.88,1.06)])}Flora.put(g,'lawn',L,{cell:900,by:1})},
   build(){if(this.g)return;const g=this.g=new THREE.Group();G.scene.add(g);this.ground();this.water();this.house();this.edge();this.plant();Door.build()},
   /* every frame */
-  step(dt,T){Flora.step(T);Door.step(dt);if(this.win)this.win.emissiveIntensity=(World.lp||0)*.55;if(this.wm){const b=this.wm.bumpMap.offset;b.set(T*.004%1,T*.0027%1)}
+  /* still water, shared with the farm's pond and the mansion. Made by whoever asks first: a saved game builds its farm before the garden */
+  get wm(){if(!this.wm1){const n=SH.std(512,512,'vec4 paint(vec2 p){float f=fbm(p*9.)*.6+fbm(p*23.+2.)*.4;return vec4(vec3(.5),f);}',{bump:.5});n.bumpMap.wrapS=n.bumpMap.wrapT=THREE.RepeatWrapping;n.bumpMap.repeat.set(.004,.004);
+    this.wm1=new THREE.MeshPhysicalMaterial({color:0x141a12,roughness:.07,envMapIntensity:.9,clearcoat:.5,bumpMap:n.bumpMap,bumpScale:.5})}return this.wm1},
+  step(dt,T){Flora.step(T);Door.step(dt);if(this.win)this.win.emissiveIntensity=(World.lp||0)*.55;if(this.wm1){const b=this.wm1.bumpMap.offset;b.set(T*.004%1,T*.0027%1)}
     /* the rain comes along with you; it does not fall indoors */
     const r=World.rainL;if(!r||Homes.at)return;const P=G.camera.position,h=Trip.on?null:Shade.in,U=World.rainM.uniforms.uB.value,L=Trip.on?[]:[{x0:Wing.west(),x1:GH.x1,z0:GH.z0,z1:GH.z1},HOUSE,...FARM.filter(f=>f.mode&&Farm.built[f.id])];U.forEach((u,i)=>L[i]?u.set(L[i].x0,L[i].x1,L[i].z0,L[i].z1):u.set(1,0,1,0));if(h===GH)return;if(h)r.position.set(clamp(P.x,h.x0,h.x1)-25,0,h.z0+50);else r.position.set(P.x-25,0,P.z+440);r.scale.x=1;this.rained=1},
   rainHome(){if(!this.rained||!Homes.at&&Shade.in!==GH)return;this.rained=0;World.rainL.position.set((Wing.west()-GX0)/2,0,0);World.rainL.scale.x=1+(GX0-Wing.west())/890}

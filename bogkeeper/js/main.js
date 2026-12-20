@@ -164,7 +164,8 @@ function setUnder(on){if(on===Play.under)return;Play.under=on;if(on){const p=Pla
 const KEY='bogkeeper1';
 const Save={
   pack(){return JSON.stringify({w:W,o:{...Play.opt},lamp:Play.lamp,away:Play.away,guard:Play.guard,slowmo:Play.slowmo!==false,q:Play.quality,vol:Snd.vol,at:Date.now(),cam:Cam.plant,fp:Trip.on?Trip.back:Homes.at?Homes.back:FP.save(),sens:Play.sens||1})},
-  write(){try{localStorage.setItem(KEY,this.pack())}catch(e){}},
+  /* never over a good save with nothing, and never when the game did not open properly */
+  write(){if(!W||!Array.isArray(W.plants)||window.ready===false)return;try{localStorage.setItem(KEY,this.pack())}catch(e){}},
   read(s){const d=typeof s==='string'?JSON.parse(s):s;if(!d||!d.w||!Array.isArray(d.w.plants)||!d.w.set)throw 0;Farm.spotsFor(d.w.exp);d.w.plants=d.w.plants.filter(p=>SP(p)&&SPOT[p.spot]&&SOILS[p.soil]&&POTS[p.pot]&&Array.isArray(p.organs));W=d.w;W.seeds=(W.seeds||[]).filter(x=>SPECIES[x.sp]);fixWorld();if(!SPEEDS.some(s=>s[0]===W.speed))W.speed=1;Play.slowmo=d.slowmo!==false;Object.assign(Play.opt,d.o||{});Play.lamp=d.lamp!==false;Play.away=!!d.away;Play.guard=d.guard!==false;Play.quality=d.q||'auto';if(d.vol!==undefined)Snd.vol=d.vol;Play.fpAt=d.fp;Play.sens=d.sens||1;return d},
   async code(){const b=new Blob([this.pack()]).stream().pipeThrough(new CompressionStream('gzip')),a=new Uint8Array(await new Response(b).arrayBuffer());let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return'BOG1.'+btoa(s)},
   async load(c){const t=c.trim();if(!t.startsWith('BOG1.'))throw 0;const b=Uint8Array.from(atob(t.slice(5)),x=>x.charCodeAt(0));return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()},
