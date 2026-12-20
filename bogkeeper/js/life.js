@@ -119,11 +119,11 @@ const Photo={Q:[],C:{},
   get(k,cb){if(this.C[k])return cb(this.C[k]);const q=this.Q.find(x=>x.k===k);q?q.cb.push(cb):this.Q.push({k,cb:[cb]})},
   after(T){const q=this.Q.shift();if(!q)return;let u='';try{u=this.take(q.k,T)}catch(e){console.error(e&&e.stack||e)}this.C[q.k]=u;for(const f of q.cb)f(u)},
   take(k,T){
-    const K=kind(k),sp=K.sp,s=SP(K),keep={t:W.t,P:W.plants,id:Cam.plant,log:W.log,tool:Play.tool,fov:G.camera.fov},vis=[],C=G.camera,m=Views.map;if(!SPECIES[sp])return'';
+    const gls=k.endsWith('~g'),K=kind(gls?k.slice(0,-2):k),sp=K.sp,s=SP(K),keep={t:W.t,P:W.plants,id:Cam.plant,log:W.log,tool:Play.tool,fov:G.camera.fov},vis=[],C=G.camera,m=Views.map;if(!SPECIES[sp])return'';
     const spot={ventrata:'h1',darlingtonia:'k0',cephalotus:'k2',heliamphora:'k3',flava:'c02',leucophylla:'c02'}[sp]||'w12',N={ventrata:9,dionaea:8,capensis:10,spatulata:13,ping:7,flava:5,leucophylla:5,purpurea:6,darlingtonia:6,cephalotus:9,heliamphora:7}[sp]||Math.min(s.trunk?22:9,s.max);
     let v;try{
       for(const x of m.values()){vis.push([x,x.g.visible]);x.g.visible=false}for(const x of Object.values(Hand.m))x.visible=false;for(const n of Net.L)if(n.g){vis.push([n,n.g.visible]);n.g.visible=false}W.t=51.13;W.plants=[];W.log=[];
-      const p=addPlant(sp,spot,.95,{f:K.f,soil:Object.entries(s.soil).sort((a,b)=>b[1]-a[1])[0][0],pot:GEO(K).pot||{ventrata:'b20',flava:'p17',leucophylla:'p17',purpurea:'p12',darlingtonia:'p12'}[sp]||s.pot||'p9',leaves:N});p.num=0;p.az=1.1;for(const o of p.organs){o.red=.95;if(o.pg>=1)o.pr=1;o.prey=[];o.pdead=0}if(sp==='ping')flowerStalk(p,1,1);
+      const p=addPlant(sp,spot,.95,{f:K.f,soil:Object.entries(s.soil).sort((a,b)=>b[1]-a[1])[0][0],pot:GEO(K).pot||{ventrata:'b20',flava:'p17',leucophylla:'p17',purpurea:'p12',darlingtonia:'p12'}[sp]||s.pot||'p9',leaves:N});p.num=0;p.az=1.1;for(const o of p.organs){o.red=.95;if(o.pg>=1)o.pr=1;o.prey=[];o.pdead=0}if(gls){p.glass=1;Glass.show(p)}if(sp==='ping')flowerStalk(p,1,1);
       World.last=-1;World.light(.01,T,weather(),{steady:false,zone:SPOT[spot].z,tx:SPOT[spot].x,lamp:false,jump:1});
       v=new PlantView(p);Cam.plant=p.id;Views.queue.length=0;for(let i=0;i<3;i++){v.update(.02,T);for(const j of Views.queue.splice(0))j.v.build(j.o,j.key)}
       let tg=v.center(),d=v.radius()/Math.tan(17*DEG)*(sp==='dionaea'?.67:sp==='cephalotus'||sp==='purpurea'?.64:.70),pi={flava:.14,leucophylla:.14,purpurea:.42,darlingtonia:.25,dionaea:.62,spatulata:1,ping:.62,capensis:.5,cephalotus:.5,heliamphora:.4}[sp]||.36,ya=.3;

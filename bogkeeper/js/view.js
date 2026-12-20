@@ -78,7 +78,7 @@ const Blend={
 const BSTEP=[1.2,.6,.28];                      // seconds between builds of one organ: far away, near, close up
 const fx0=o=>o.k==='stem'||o.k==='carpet'||o.k==='tuft'||o.k==='trunk'||o.k==='scape';
 class PlantView{
-  constructor(p){this.p=p;this.g=new THREE.Group();this.org=new Map();this.seed=p.id*7+3;this.lod=-1;G.scene.add(this.g);this.sway=Math.random()*9;this.potKey='';this.spot=''}
+  constructor(p){this.p=p;this.gls=isGlass(p);this.g=new THREE.Group();this.org=new Map();this.seed=p.id*7+3;this.lod=-1;G.scene.add(this.g);this.sway=Math.random()*9;this.potKey='';this.spot=''}
   get spotO(){const s=SPOT[this.p.spot];if(this.p.sp!=='ventrata'||s.hook||s.wild||this.p.stage==='cut'||this.p.size<.3)return s;return this.rs&&this.rs.id===s.id?this.rs:(this.rs={...s,y:s.y+LIFT,lift:1})}
   soilFree(){for(const g of[this.soil0,this.soilF])if(g)g.dispose();this.soilF=null}
   dispose(){G.scene.remove(this.g);this.soilFree();this.g.traverse(o=>{if(o.geometry&&o.userData.own)o.geometry.dispose();if(o.material&&o.userData.ownM){o.material.dispose()}if(o.isInstancedMesh)o.dispose()})}
@@ -137,6 +137,7 @@ class PlantView{
     this.soilM.color.setScalar(lerp(1.75,.72,smooth(.1,.9,p.wet)));if(this.tint)this.soilM.color.multiply(this.tint);this.soilM.roughness=lerp(1,.60,smooth(.55,1,p.wet));this.soilM.envMapIntensity=.75;if(this.bitM){this.bitM.color.copy(this.soilM.color);this.bitM.roughness=this.soilM.roughness;this.bitM.envMapIntensity=.75}
     this.tag.visible=!(Cam.plant===p.id&&Cam.g.dist<(p.sp==='spatulata'?9:21));
     if(this.water){const mm=trayMM(p);this.water.visible=mm>.6;this.water.position.y=.28+mm*.1}if(this.pond)this.pond.position.y=this.soilTop()+.04;
+    if(this.gls!==isGlass(p))this.reglass();
     // organs
     const sp=SP(p),seen=new Set();
     if(p.sp==='utricularia'&&p.stage!=='seed'){const c={id:'c',k:'carpet',seed:this.seed,S:sp.S,g:1,red:.3,dead:p.h<=0?1:p.st.dry>.5?(p.st.dry-.5):0,crk:p.h<=0?p.crk:0,leg:0,prey:[],dew:0,droop:0,p:0,az:0};seen.add('c');this.organ(c,dt,T)}
@@ -193,28 +194,28 @@ class PlantView{
     const dd=o.dead||0,wm=this.wall(o,v),pl=sp.trap==='pit'&&p.sp!=='ventrata'&&o.k==='leaf';
     if(p.sp==='ventrata'&&o.k==='leaf'){if(wm&&(v.lk!==v.key||(Views.tick+o.seed)%5===0||Views.hurry)){const nw=v.lk!==v.key;v.lk=v.key;Lean.hang(v,wm,nw?dt:dt*5,houseOf(this.spotO))}}
     else if(pl){if(wm&&(v.lk!==v.key||(Views.tick+o.seed)%9===0||Views.hurry)){const nw=v.lk!==v.key;v.lk=v.key;Lean.stand(v,nw?dt:dt*9,houseOf(this.spotO))}if(v.ln){const a=v.ln.length();if(a>1e-4)v.out.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(v.ln.clone().multiplyScalar(1/a),a))}}
-    for(const m of v.meshes){const u=m.material.u;if(!u)continue;const ck=Math.max(o.crk||0,m.userData.grp==='p'?o.pcr||0:0);if(ck>0||m.userData.ck){const U=m.userData;if(U.b0===undefined){U.b0=u.uBump.value;U.c0=u.cD.value.clone()}U.ck=ck;u.uBump.value=U.b0*(1+1.6*ck);u.cD.value.copy(U.c0).lerp(DRYC,ck*(u.uX.value.y>.3?.18:.5))}if(u.uCut){const c=o.cutAt||0;if(u.uCut.value!==c){u.uCut.value=c;m.castShadow=!c;G.shadowDirty=2}}if(u.uFlo){const s=this.spotO;u.uFlo.value=s.wild&&!s.perch&&!sp.flat&&!fx&&m.userData.grp!=='p'?s.y+.02:-1e5}if(u.uWall){u.uWall.value=m.userData.grp==='p'||pl?0:wm;if(wm){const h=boxU(houseOf(this.spotO));u.uGHa.value=h.ua;u.uGHb.value=h.ub}}if(u.uBend){if(m.userData.grp!=='p'&&v.bd)u.uBend.value.set(v.bd.x,v.bd.y,v.bd.z,v.bw);}m.material.envMapIntensity=this.spotO.z==='cabinet'?.5:1;const pt=m.userData.grp==='p';u.uS.value.set(pt?Math.max(dd,o.pdead||0):m.userData.grp==='f'?Math.max(dd,(o.fade||0)*.95):dd,m.userData.ripe?(p.sp==='ventrata'?clamp((o.pr||0)*1.0)*(.35+.65*o.red):o.red):pt?o.red*(o.pg<POPEN?.12*smooth(.3,POPEN,o.pg):.12+.88*clamp((o.pr||0)*1.6)):o.red*lerp(.15,1,smooth(.25,1,o.g)),o.g<1&&!pt?(1-o.g)*.9:pt?(o.pg<POPEN?.46-.22*smooth(.4,POPEN,o.pg):.24*(1-clamp((o.pr||0)*2.5))):0,0);u.uT.value.set(clamp((p.st.salt||0)*.35+(p.st.soil||0)*.3+(p.n<.06?.10:0)+(1-p.h)*.35),p.mould*(dd>.3?1:.45)*(p.mould>.12?1:0),v.hot||0,0);u.uX.value.y=SURF[m.userData.mat].deadDark||0}
+    for(const m of v.meshes){const u=m.material.u;if(!u)continue;if(m.userData.deep)m.userData.deep.visible=this.lod===2&&(FP.on||Cam.plant===p.id);const ck=Math.max(o.crk||0,m.userData.grp==='p'?o.pcr||0:0);if(ck>0||m.userData.ck){const U=m.userData;if(U.b0===undefined){U.b0=u.uBump.value;U.c0=u.cD.value.clone()}U.ck=ck;u.uBump.value=U.b0*(1+1.6*ck);u.cD.value.copy(U.c0).lerp(DRYC,ck*(u.uX.value.y>.3?.18:.5))}if(u.uCut){const c=o.cutAt||0;if(u.uCut.value!==c){u.uCut.value=c;m.castShadow=!c;G.shadowDirty=2}}if(u.uFlo){const s=this.spotO;u.uFlo.value=s.wild&&!s.perch&&!sp.flat&&!fx&&m.userData.grp!=='p'?s.y+.02:-1e5}if(u.uWall){u.uWall.value=m.userData.grp==='p'||pl?0:wm;if(wm){const h=boxU(houseOf(this.spotO));u.uGHa.value=h.ua;u.uGHb.value=h.ub}}if(u.uBend){if(m.userData.grp!=='p'&&v.bd)u.uBend.value.set(v.bd.x,v.bd.y,v.bd.z,v.bw);}m.material.envMapIntensity=this.spotO.z==='cabinet'?.5:1;const pt=m.userData.grp==='p';u.uS.value.set(pt?Math.max(dd,o.pdead||0):m.userData.grp==='f'?Math.max(dd,(o.fade||0)*.95):dd,m.userData.ripe?(p.sp==='ventrata'?clamp((o.pr||0)*1.0)*(.35+.65*o.red):o.red):pt?o.red*(o.pg<POPEN?.12*smooth(.3,POPEN,o.pg):.12+.88*clamp((o.pr||0)*1.6)):o.red*lerp(.15,1,smooth(.25,1,o.g)),o.g<1&&!pt?(1-o.g)*.9:pt?(o.pg<POPEN?.46-.22*smooth(.4,POPEN,o.pg):.24*(1-clamp((o.pr||0)*2.5))):0,0);u.uT.value.set(clamp((p.st.salt||0)*.35+(p.st.soil||0)*.3+(p.n<.06?.10:0)+(1-p.h)*.35),p.mould*(dd>.3?1:.45)*(p.mould>.12?1:0),v.hot||0,0);u.uX.value.y=SURF[m.userData.mat].deadDark||0}
     if(v.dewM)v.dewM.visible=dd<.6&&o.dew>.04&&!o.cutAt;if(v.hairM)v.hairM.visible=!o.cutAt;
     this.preys(v,o,dt,T);
   }
   build(o,key){
     const v=this.org.get(o.id);if(!v)return;const p=this.p,sp=SP(p),B=BUILD[p.sp],gap=Play.T-(v.tb===undefined?1e9:v.tb),was=v.mt===undefined?1:v.mt,md=!v.key||v.snap||Views.hurry||this.lod<1||gap<0?0:gap<12?Math.max(.1,gap*1.06):2.5;v.key=key;v.tb=Play.T;v.md=md;v.mt=md?0:1;G.shadowDirty=2;
-    const a={seed:o.seed,g:o.g,S:o.S,pitch:v.pb,leg:o.leg||0,droop:o.droop||0,red:o.red,dew:o.dew,q:this.lod===2?1:this.lod===1?.7:.4,dead:o.dead,cl:v.cl,win:o.win,prey:sp.trap==='sticky'?o.prey.map(b=>({s:b.s,b:b.b||0})):[],hasPrey:o.prey.length>0&&!(o.prey[0]||{}).husk,pg:o.pg,nop:o.nop,fill:o.fill,h:o.h,fl:o.fl,fade:o.fade,pod:o.pod,male:p.male!==false,v:GEO(p),age:o.age,bugs:p.bugs,depth:this.soilTop()-2.3,h:o.h};
+    const a={gls:this.gls,seed:o.seed,g:o.g,S:o.S,pitch:v.pb,leg:o.leg||0,droop:o.droop||0,red:o.red,dew:o.dew,q:this.lod===2?1:this.lod===1?.7:.4,dead:o.dead,cl:v.cl,win:o.win,prey:sp.trap==='sticky'?o.prey.map(b=>({s:b.s,b:b.b||0})):[],hasPrey:o.prey.length>0&&!(o.prey[0]||{}).husk,pg:o.pg,nop:o.nop,fill:o.fill,h:o.h,fl:o.fl,fade:o.fade,pod:o.pod,male:p.male!==false,v:GEO(p),age:o.age,bugs:p.bugs,depth:this.soilTop()-2.3,h:o.h};
     if(p.sp==='ventrata'&&o.k==='leaf'&&p.stage!=='cut'){const P=POTS[p.pot],s=this.spotO,q=v.out.position,c=Math.cos(o.az),n=Math.sin(o.az);a.env={fl:this.soilTop()-q.y,ph:(s.wild?this.soilTop():P.h+.1)-q.y,pr:s.wild?s.perch||0:P.r,lx:q.x*c+q.z*n,lz:-q.x*n+q.z*c,oy:q.y,hook:!!s.hook||!!s.perch,wild:!!s.wild,lift:s.lift?LIFT:0}}
     if(this.spotO.wild&&!sp.flat)a.gy=this.soilTop()-v.out.position.y;
-    let res;if(o.k==='scape')res=SCAPE[p.sp](a);else if(o.k==='carpet')res=B.carpet({...a,cover:clamp(p.size),rad:POTS[p.pot].r*.92,y:(x,z)=>{const r=POTS[p.pot].r*.93;return soilY(x,z,this.seed)+.12*(1-(x*x+z*z)/(r*r))+.02},S:sp.S});else if(o.k==='stem')res=B.stem({...a,S:o.S,cap:this.cap(),run:this.run()});else res=(B[o.k]||B.leaf)(a);
+    Mesher.fine=this.gls;let res;if(o.k==='scape')res=SCAPE[p.sp](a);else if(o.k==='carpet')res=B.carpet({...a,cover:clamp(p.size),rad:POTS[p.pot].r*.92,y:(x,z)=>{const r=POTS[p.pot].r*.93;return soilY(x,z,this.seed)+.12*(1-(x*x+z*z)/(r*r))+.02},S:sp.S});else if(o.k==='stem')res=B.stem({...a,S:o.S,cap:this.cap(),run:this.run()});else res=(B[o.k]||B.leaf)(a);Mesher.fine=false;
     if(o.crk>.03||o.pcr>.03)Wither.apply(res,p,o);v.anch=res.anch;
     const old=new Map(v.meshes.map(m=>[m.userData.mat+(m.userData.grp||'')+(m.userData.ix||''),m]));v.meshes=[];const cnt={};
-    for(const q of res.parts){const id=q.mat+(q.grp||''),ix=cnt[id]=(cnt[id]||0)+1,kk=id+(ix>1?ix:'');let m=old.get(kk);if(m){if(md)Blend.hand(m.geometry,q.geo,was,o.k==='stem'?10:0);m.geometry.dispose();m.geometry=q.geo;m.material.u.uM.value=q.geo.attributes.p0?0:1;old.delete(kk)}else{m=new THREE.Mesh(q.geo,surf(q.mat,p.f));m.material.u.uSeed.value=(o.seed||1)%61;m.castShadow=m.receiveShadow=true;m.userData={mat:q.mat,grp:q.grp,ripe:q.ripe,ix:ix>1?ix:'',own:true,ownM:true,plant:p.id,organ:o.id};(q.grp==='p'&&p.sp==='ventrata'?v.tip:v.in).add(m)}v.meshes.push(m)}
+    for(const q of res.parts){const id=q.mat+(q.grp||''),ix=cnt[id]=(cnt[id]||0)+1,kk=id+(ix>1?ix:'');let m=old.get(kk);if(m){if(md)Blend.hand(m.geometry,q.geo,was,o.k==='stem'?this.gls?19:10:0);if(this.gls)Glass.edges(q.geo,m.geometry);m.geometry.dispose();m.geometry=q.geo;m.material.u.uM.value=q.geo.attributes.p0?0:1;old.delete(kk)}else{m=new THREE.Mesh(q.geo,surf(q.mat,p.f,this.gls));m.material.u.uSeed.value=(o.seed||1)%61;m.castShadow=m.receiveShadow=true;m.userData={mat:q.mat,grp:q.grp,ripe:q.ripe,ix:ix>1?ix:'',own:true,ownM:true,plant:p.id,organ:o.id};(q.grp==='p'&&p.sp==='ventrata'?v.tip:v.in).add(m);if(this.gls){Glass.edges(q.geo);Glass.dress(m)}}v.meshes.push(m)}
     v.tp=p.sp==='ventrata'&&o.k==='leaf'?Lean.sample(v.meshes.filter(m=>m.userData.grp==='p'),45):null;
-    for(const[,m]of old){m.parent&&m.parent.remove(m);m.geometry.dispose();m.material.dispose()}
+    for(const[,m]of old){if(this.gls)Glass.strip(m);m.parent&&m.parent.remove(m);m.geometry.dispose();m.material.dispose()}
     const inst=(slot,I,geo,mat,sh)=>{let m=v[slot];if(!I||!I.n){if(m){v.in.remove(m);m.dispose();v[slot]=null}return}
       if(!m||m.instanceMatrix.count<I.n){if(m){v.in.remove(m);m.dispose()}m=v[slot]=new THREE.InstancedMesh(geo,mat(),Math.ceil(I.n*1.15));m.frustumCulled=false;m.castShadow=sh;m.receiveShadow=sh;m.userData.plant=p.id;m.raycast=()=>{};if(I.c.length)m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count*3),3);v.in.add(m)}
       if(md&&m.count===I.n&&m.built){m.A0=m.instanceMatrix.array.slice(0,I.n*16);m.A1=Float32Array.from(I.m)}else{m.A0=m.A1=null;m.count=I.n;m.instanceMatrix.array.set(I.m)}m.built=1;m.instanceMatrix.needsUpdate=true;if(I.c.length&&m.instanceColor){m.instanceColor.array.set(I.c);m.instanceColor.needsUpdate=true}};
-    inst('hairM',res.hair,hairGeo(),()=>SH.hair,true);
+    inst('hairM',res.hair,hairGeo(),()=>this.gls?Glass.hair():SH.hair,true);inst('bugM',this.gls?res.bugs:null,Glass.bug(),()=>Glass.bm,false);
     if(!res.hairOnly){inst('dewM',res.dew,SH.drop[1],()=>dewMaterial({gland:res.gland,rg:res.rg,glow:p.f&&FORMS[p.f]&&FORMS[p.f].dew}),false);if(v.dewM)v.dewM.material.u.uRg.value=res.rg}
-    inst('insM',res.inst,utriLeafGeo(),()=>{const m=surf('utri',p.f);v.insMat=m;return m},true);if(v.insMat)v.insMat.u.uS.value.set(o.dead||0,.2,0,0);
-    if(v.fl){v.fl.parent.remove(v.fl);v.fl.geometry.dispose();v.fl=null}if(res.fluid){v.fl=new THREE.Mesh(res.fluid,SH.water);v.fl.renderOrder=1;this.host(v).add(v.fl)}
+    inst('insM',res.inst,utriLeafGeo(),()=>{const m=surf('utri',p.f,this.gls);v.insMat=m;return m},true);if(v.insMat)v.insMat.u.uS.value.set(o.dead||0,.2,0,0);
+    if(v.fl){v.fl.parent.remove(v.fl);v.fl.geometry.dispose();v.fl=null}if(res.fluid){v.fl=new THREE.Mesh(res.fluid,this.gls?Glass.water():SH.water);v.fl.renderOrder=1;this.host(v).add(v.fl)}if(this.gls)Glass.fluid(v);
     this.setLod(v);
     const cut=p.stage==='cut'&&!fx0(o);v.pts=null;if((cut||o.k==='leaf'&&!sp.noRest)&&p.sp!=='ventrata'&&p.sp!=='utricularia'){const L=[];for(const m of cut?v.meshes.slice(0,1):v.meshes){const a=m.geometry.attributes.position,st=Math.max(1,Math.floor(a.count/140));let lo=0,ly=1e9;for(let i=0;i<a.count;i++){const y=a.getY(i);if(y<ly){ly=y;lo=i}if(i%st===0)L.push(a.getX(i),y,a.getZ(i))}L.push(a.getX(lo),ly,a.getZ(lo))}v.pts=new Float32Array(L);v.upT=-1}
   }
@@ -228,16 +229,24 @@ class PlantView{
     if(clear(0))return 0;for(let u=.05;u<.75;u+=.05)if(clear(u)){let a=u-.05,z=u;for(let i=0;i<4;i++){const m=(a+z)/2;if(clear(m))z=m;else a=m}return z}
     return .75;
   }
+  /* clear glass, or back to its own colours (glass.js) */
+  reglass(){
+    const g=this.gls=isGlass(this.p),f=this.p.f;
+    for(const v of this.org.values()){
+      for(const m of v.meshes){const a=m.material,n=surf(m.userData.mat,f,g);for(const k of['uSeed','uM'])n.u[k].value=a.u[k].value;if(m.userData.b0!==undefined)m.userData.b0=m.userData.c0=undefined;m.material=n;a.dispose();if(g){Glass.edges(m.geometry);Glass.dress(m)}else Glass.strip(m)}
+      if(g)Glass.fluid(v);if(v.hairM)v.hairM.material=g?Glass.hair():SH.hair;if(v.insM){const u=v.insMat.u.uS.value;v.insMat.dispose();v.insM.material=v.insMat=surf('utri',f,g);v.insMat.u.uS.value.copy(u)}v.key='';this.setLod(v)}
+    G.shadowDirty=2;
+  }
   setLod(v){const l=this.lod;if(v.dewM)v.dewM.geometry=SH.drop[l===2?2:l===1?1:0];if(v.hairM)v.hairM.castShadow=l===2}
   preys(v,o,dt,T){
     const p=this.p,sp=SP(p),A=v.anch;if(!A)return;const L=o.prey;
-    if(this.lod<1||!L.length||(sp.trap==='snap'&&!L[0].husk&&v.cl>1.3)){if(v.prey.size){for(const[,b]of v.prey)b.parent.remove(b);v.prey.clear()}return}
+    if(this.lod<1||!L.length||(sp.trap==='snap'&&!L[0].husk&&v.cl>1.3&&!this.gls)){if(v.prey.size){for(const[,b]of v.prey)b.parent.remove(b);v.prey.clear()}return}
     const seen=new Set();let i=0;
     for(const q of L.slice(-7)){const id=q.id||(q.id=W.id++);seen.add(id);let b=v.prey.get(id);if(!b||b.kind!==q.k){if(b)b.parent.remove(b);b=BUG.make(q.k);v.prey.set(id,b);this.host(v).add(b);b.rotation.set(0,q.a||0,0)}
       const live=PREY[q.k].live&&!q.husk&&(q.die?W.t<q.die:q.d<.06),dead=q.die&&!live&&!q.husk,f=live&&q.die?.2+.8*Math.pow(clamp((q.die-W.t)/Math.max(1e-9,q.die-q.t0)),.6):1;
       b.visible=true;if(sp.trap==='snap'&&A.hit)Traps.hold(b,q,A.hit,v.cl,i,dt);
       else if(sp.trap==='sticky'&&A.on){const c=A.on(q.s,.03),f=A.frame(q.s),ek=b.pl&&v.mt<1?1-Math.exp(-dt*5):1;b.pl=1;b.position.lerp(V3(c[0]+f.B[0]*q.q*.1,c[1]+f.B[1]*q.q*.1,c[2]+f.B[2]*q.q*.1),ek);b.quaternion.slerp(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...f.T),new THREE.Vector3(...f.N),new THREE.Vector3(...f.B))).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),q.a||0)),ek);b.scale.setScalar(PREY[q.k].len*(q.husk?.8:1))}
-      else if(A.pool&&A.tube){Pits.float(b,q,A,i,o.seed,v.key,clamp(q.d*1.5)+(dead?.6:0));b.visible=!(q.at&&T<q.at)}else b.visible=false;
+      else if(A.pool&&A.tube){Pits.float(b,q,A,i,o.seed,v.key,clamp(q.d*1.5)+(dead?.6:0));if(this.gls)Glass.sink(b,q,A,v.key,dt);b.visible=!(q.at&&T<q.at)}else b.visible=false;
       BUG.pose(b,live?'stuck':dead?'dead':'rest',T+i,sp.trap==='snap'?f*(1-.7*clamp(v.cl)):sp.trap==='pit'?f*.45:f);i++}
     for(const[id,b]of v.prey)if(!seen.has(id)){b.parent.remove(b);v.prey.delete(id)}
   }

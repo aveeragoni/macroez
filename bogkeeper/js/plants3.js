@@ -48,7 +48,7 @@ function trunkOf(o,r0,r1,mat,extra){
 /* ================= Waterwheel plant ================= */
 /* one organ is one floating shoot: a thread of a stem with a whorl of traps every few millimetres */
 BUILD.aldrovanda={leaf(o){
-  const R=rng(o.seed),g=o.g,S=o.S,V=o.v||{},q=o.q||1,St=new Mesher(),Tr=new Mesher(),Old=new Mesher(),H=new Insts();
+  const R=rng(o.seed),g=o.g,S=o.S,V=o.v||{},q=o.q||1,St=new Mesher(),Tr=new Mesher(),Old=new Mesher(),H=new Insts(),Bg=new Insts();
   const r0=R.r(.4,2.6)*S,z0=R.r(-1.4,1.4)*S,w0=R.r(-.55,.55);
   if((o.win||0)>.5){                                                   // a turion: a tight bud that sinks to the bottom for the winter
     const c=[r0+.8*S,-(o.depth||6)+.35,z0];St.blob(c,[.30*S,.24*S,.24*S],{su:10,sv:8,dir:[1,0,0]});
@@ -64,15 +64,15 @@ BUILD.aldrovanda={leaf(o){
     for(let j=0;j<nl;j++){
       const a=rot+j/nl*TAU,U=vnorm(vadd(vscale(f.N,Math.cos(a)),f.B,Math.sin(a))),T=f.T,Wv=vcross(U,T);   // U: the spoke, T: along the stem, W: round it
       const P0=vadd(fr3(f),U,.04*S),pl=.34*sc,P1=vadd(P0,U,pl);
-      M.sheet(1,2,(u,v,z)=>{const w=lerp(.02,.075,v)*sc*(u*2-1),p=vadd(vadd(P0,U,pl*v),T,w);z.x=p[0];z.y=p[1];z.z=p[2];z.s=1-t;z.r=0});   // wedge-shaped stalk, the paddle of the wheel
-      const h=hash1(o.seed*.013+i*7.1+j*1.3),shut=(h<.16*smooth(.3,.9,g)&&tip<.3)||tip>.6||dead>.5,al=shut?1.47:lerp(.36,.62,hash1(i*3+j+o.seed%13)),Lt=.30*sc;
+      M.sheet(o.gls?2:1,2,(u,v,z)=>{const w=lerp(.02,.075,v)*sc*(u*2-1),p=vadd(vadd(P0,U,pl*v),T,w);z.x=p[0];z.y=p[1];z.z=p[2];z.s=1-t;z.r=0});   // wedge-shaped stalk, the paddle of the wheel
+      const h=hash1(o.seed*.013+i*7.1+j*1.3),shut=(h<.16*smooth(.3,.9,g)&&tip<.3)||tip>.6||dead>.5,al=shut?1.47:lerp(.36,.62,hash1(i*3+j+o.seed%13)),Lt=.30*sc;if(shut&&tip<.3&&h<.13)Bg.add(vadd(P1,U,Lt*.22),U,Lt*.56,Lt*.15,[.62,.30,.10],Lt*.24);   // a water flea inside: shows in glass plants only
       for(const s of[-1,1]){const D=vadd(vscale(Wv,s*Math.cos(al)),T,Math.sin(al)),I=vadd(vscale(Wv,-s*Math.sin(al)),T,Math.cos(al));
         M.sheet(4,3,(u,v,z)=>{const hw=Lt*.5*Math.pow(Math.sin(PI*clamp(u*.92+.04)),.6)*v,c=hw*hw/(Lt*.5)*.55,p=vadd(vadd(vadd(P1,U,Lt*u),D,hw),I,c);z.x=p[0];z.y=p[1];z.z=p[2];z.s=1-t;z.e=v;z.r=v*v*.3},{flip:s>0})}
       if(q>.5)for(let b=0;b<4;b++){const e=(b-1.5)*.32+R.n()*.08,d=vnorm(vadd(vadd(vscale(U,Math.cos(e)),Wv,Math.sin(e)),T,.12+R.n()*.1));H.add(P1,d,.52*sc*R.r(.85,1.15),.006*S,old?[.42,.42,.24]:[.62,.74,.42])}
     }
   }
   const E=F[F.length-1];
-  return{parts:okParts([['aldStem',St],['aldTrap',Tr],['aldOld',Old]]),hair:H,hairOnly:1,anch:{trap:fr3(E),up:[0,1,0],fwd:E.T,side:E.B,r:Math.max(1.5,L*.5),ready:false}};
+  return{parts:okParts([['aldStem',St],['aldTrap',Tr],['aldOld',Old]]),hair:H,hairOnly:1,bugs:Bg,anch:{trap:fr3(E),up:[0,1,0],fwd:E.T,side:E.B,r:Math.max(1.5,L*.5),ready:false}};
 }};
 SCAPE.aldrovanda=o=>{                                                  // a single small white flower held just above the water, open for a few hours
   const R=rng(o.seed),S=o.S,St=new Mesher(),Pt=new Mesher(),An=new Mesher(),H=S*2.2*smooth(0,.8,o.g)+.2,F=curve(10,H,t=>1.5-.3*t,R.r(0,TAU),0,[R.r(.5,2),0,R.r(-1,1)]),E=F[10],b=fr3(E),fl=o.fl,fd=o.fade;

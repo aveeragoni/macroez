@@ -146,7 +146,7 @@ ptNep:{o:'petal',cA:'#a9803a',cB:'#8a4a2a',cR:'#7a2a1c',cW:'#a4622e',rough:.5,tr
 anth:{o:'plain',cA:'#f2dc4a',cB:'#dcbc30',cR:'#d8b42c',rough:.7,trans:.3,bump:.6,cD:'#5a3a20'},
 pod:{o:'plain',cA:'#b4b850',cB:'#7c8f34',cR:'#6b4a2a',rough:.5,trans:.2,bump:.8,cD:'#5a4028'}
 };
-function surf(k,f){
+function surf(k,f,g){
   const v=f&&FORMS[f]&&FORMS[f].mat&&FORMS[f].mat[k],s=v?{...SURF[k],...v}:SURF[k],P=paintFor(s.o);
-  return leafMaterial({...s,tO:tex(s.o),tI:s.i?tex(s.i):null,tw:P[0],th:P[1]});
+  const m=leafMaterial({...s,tO:tex(s.o),tI:s.i?tex(s.i):null,tw:P[0],th:P[1],glass:g});m.sk=[k,f];return m;
 }

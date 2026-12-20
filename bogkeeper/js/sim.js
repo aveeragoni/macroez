@@ -115,7 +115,7 @@ function newOrgan(p,k){
 }
 function flowerStalk(p,g=.02,fl=0){const o=newOrgan(p,'scape');if(p.sp!=='utricularia')o.az=PI/2+(Math.random()-.5)*1.1;o.g=g;o.fl=fl;o.fade=0;o.pod=0;o.pol=SP(p).flower.self==='auto';o.p=1.5;o.life=1e9;o.S=clamp(p.size,.3,1.15)*SP(p).S/(p.sp==='utricularia'?.62:1)*(.9+Math.random()*.2);if(p.sp==='utricularia'){const r=potOf(p).r*.75*Math.sqrt(Math.random())*clamp(p.size*1.2),a=Math.random()*TAU;o.ox=Math.cos(a)*r;o.oz=Math.sin(a)*r}return o}
 function say(p,m,kind='note'){W.log.unshift({t:W.t,id:p?p.id:0,m,kind});if(W.log.length>160)W.log.length=160;Ev.fire('log',{p,m,kind})}
-const pname=p=>p.name||SP(p).short+(p.num?' '+p.num:'')+(p.stage==='cut'?' cutting':p.stage==='seed'?' seeds':'');
+const pname=p=>p.name||(p.glass>0?'Glass ':'')+SP(p).short+(p.num?' '+p.num:'')+(p.stage==='cut'?' cutting':p.stage==='seed'?' seeds':'');
 const EARN=.65;                                        // what everything you can earn is worth, next to the prices in the shop
 const payX=()=>EARN*(W&&W.real?REAL_PAY:1);            // Real life mode pays double
 const earn=n=>Math.max(1,Math.round(n*payX()));
@@ -383,7 +383,7 @@ function causes(p){
   add('pest','Aphids','Use pyrethrin spray, or dunk the pot in rainwater overnight.',.10);add('mould','Grey mould','Cut away dead leaves, move the air, dust with sulphur.',.12);
   return a.sort((x,y)=>y.v-x.v);
 }
-function price(p){if(p.stage!=='plant'||p.h<.3)return 0;return Math.max(1,Math.round(SP(p).price*.78*payX()*Math.pow(clamp(p.size),1.4)*p.h*(1+.35*(Math.floor(p.crowns)-1))))}
+function price(p){if(p.stage!=='plant'||p.h<.3)return 0;return Math.max(1,Math.round(SP(p).price*.78*payX()*Math.pow(clamp(p.size),1.4)*p.h*(1+.35*(Math.floor(p.crowns)-1))))+(p.glass&&!W.sandbox?Glass.B:0)}
 function buy(id,big,free){const{sp,f}=kind(id),s=SP({sp,f}),pr=free?0:big?Math.round(s.price*2.5):s.price,spot=(Homes.at&&SPOTS.find(x=>x.ar===Homes.best(Homes.at,sp,s)&&fits(sp,x)&&!plantAt(x.id)))||SPOTS.find(x=>(s.place==='hook'?x.hook:!x.hook&&fits(sp,x)&&x.z===(sp==='heliamphora'||sp==='cephalotus'||sp==='darlingtonia'?'cabinet':s.dorm==='cold'?'cold':'warm'))&&!plantAt(x.id))||SPOTS.find(x=>fits(sp,x)&&!x.hook===!(s.place==='hook')&&!plantAt(x.id))||(s.place==='hook'?SPOTS.find(x=>!x.hook&&(x.z==='warm'||x.home&&fits(sp,x))&&!plantAt(x.id)):null);
   if(!spot)return'No free spot for it. Sell or move something first.';if(W.money<pr)return'You need $'+pr+'.';if(W.real&&s.aq){const H=homeOf(id,big),m=potMiss(H.pot,H.soil);if(m)return m;potUse(H.pot);soilUse(H.soil,SOILL[H.pot],true)}W.money-=pr;
   const soil=Object.entries(s.soil).sort((a,b)=>b[1]-a[1])[0][0],p=addPlant(sp,spot.id,big?1:sp==='ventrata'?.5:.48,{f,soil,pot:GEO({f}).pot?GEO({f}).pot:s.pot?s.pot:s.place==='hook'?(spot.hook?'b20':big?'p17':'p12'):(sp==='flava'||sp==='leucophylla')?(big?'p17':'p12'):'p9',leaves:big?Math.min(s.max,12):Math.round(Math.min(s.max,9)*.7)});p.male=Math.random()<.5;p.shock=.2;p.box={from:'Bogkeeper Nursery',big:!!big};if(W.real&&!s.aq){p.bare=1;p.soil='sphag';p.wet=.6}say(p,(big?'A full-grown ':'A young ')+(f?s.short:s.n)+' arrives by post, in a box.');return p}

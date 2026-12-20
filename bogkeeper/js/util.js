@@ -71,7 +71,7 @@ class Mesher{
     this.n+=W*(nv+1);if(wrap)this.w.push([b,nu,nv]);return this;
   }
   rod(pts,rad,seg=6,{uv=null,s0=0,s1=1,a=1,r=0}={}){          // round stalk along a list of points
-    const n=pts.length,b=this.n,R=typeof rad==='function'?rad:()=>rad;
+    const n=pts.length,b=this.n,R=typeof rad==='function'?rad:()=>rad;if(Mesher.fine&&seg<18&&R(.5)>.03)seg=18;
     let ref=[0,0,1];
     for(let j=0;j<n;j++){
       const A=pts[Math.max(0,j-1)],C=pts[Math.min(n-1,j+1)],T=vnorm(vsub(C,A));

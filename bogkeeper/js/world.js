@@ -242,7 +242,7 @@ const World={
     M.rod([[0,13,0],[.2,9,0],[0,6.2,0]],.32,10);M.blob([0,4.9,0],[1.1,1.5,1.1],{su:20,sv:14});M.rod([[0,3.5,0],[0,1.5,0],[0,.3,0]],.38,10);
     const arms=[];for(const sd of[-1,1]){const P=[],L=[];for(let i=0;i<=80;i++){const t=i/80,a=sd*t*5*TAU,w=.7*smooth(0,.12,t),c=[sd*3.0*t+Math.cos(a)*w,-10.5*t,Math.sin(a)*w];P.push(c);const ps=t*26*TAU;L.push(vadd(c,[Math.cos(ps)*.31,0,Math.sin(ps)*.31]))}
       M.rod(P,.30,10);S.rod(L,.05,4);for(let i=6;i<78;i+=3){const c=P[i];Hr.rod([c,vadd(c,[(Math.random()-.5)*.3,.28,(Math.random()-.5)*.3])],.018,3)}arms.push(P)}
-    const tm=new THREE.Mesh(M.build(),wall);tm.renderOrder=2;g.add(tm);g.add(new THREE.Mesh(S.build(),new THREE.MeshStandardMaterial({color:0x3e2e18,roughness:.6})));g.add(new THREE.Mesh(Hr.build(),new THREE.MeshStandardMaterial({color:0xd8ccae,roughness:.5})));
+    const tm=new THREE.Mesh(M.build(),wall);tm.userData.gk='genTrap';tm.renderOrder=2;g.add(tm);g.add(new THREE.Mesh(S.build(),new THREE.MeshStandardMaterial({color:0x3e2e18,roughness:.6})));g.add(new THREE.Mesh(Hr.build(),new THREE.MeshStandardMaterial({color:0xd8ccae,roughness:.5})));
     const c=new Mesher();c.blob([0,0,0],[.36,.19,.19],{su:12,sv:8,dir:[1,0,0]});const cg=c.build(),cm=new THREE.MeshPhysicalMaterial({color:0xe8d8a0,roughness:.3,transparent:true,opacity:.85,emissive:0x221a08});
     this.gsw=[];for(let i=0;i<14;i++){const m=new THREE.Mesh(cg,cm);m.position.set(R.r(-9,9),R.r(-9,6),R.r(-1,2));m.renderOrder=3;g.add(m);this.gsw.push({m,t:R()*9,st:0,to:null})}
     this.garms=arms;return g;
@@ -266,7 +266,7 @@ const World={
     const lob=new Mesher();lob.sheet(10,6,(u,v,z)=>{const hw=.5*Math.pow(Math.sin(PI*clamp(u*.92+.04)),.6)*v;z.x=u;z.y=hw*hw*1.1;z.z=hw;z.e=v});const LG=lob.build(),tm=surf('aldTrap');
     const pet=new Mesher(),H=new Insts();this.atr=[];
     for(let w=0;w<5;w++){const x0=-10+w*5;for(let j=0;j<8;j++){const a=j/8*TAU+w*.4,U=[0,Math.cos(a),Math.sin(a)],T0=[1,0,0],Wv=vcross(U,T0),P0=vadd([x0,0,0],U,.15),P1=vadd(P0,U,2.4);
-      pet.sheet(1,2,(u,v,z)=>{const p=vadd(vadd(P0,U,2.4*v),T0,lerp(.1,.5,v)*(u*2-1));z.x=p[0];z.y=p[1];z.z=p[2]});
+      pet.sheet(4,2,(u,v,z)=>{const p=vadd(vadd(P0,U,2.4*v),T0,lerp(.1,.5,v)*(u*2-1));z.x=p[0];z.y=p[1];z.z=p[2]});
       for(let b=0;b<4;b++){const e=(b-1.5)*.3,d=vnorm(vadd(vadd(vscale(U,Math.cos(e)),Wv,Math.sin(e)),T0,.12));H.add(P1,d,3.6,.035,[.6,.72,.42])}
       const piv=new THREE.Group();piv.position.set(...P1);piv.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...U),new THREE.Vector3(...T0),new THREE.Vector3(...Wv)));g.add(piv);
       const Lt=1.7,A=new THREE.Mesh(LG,tm),B=new THREE.Mesh(LG,tm);A.scale.setScalar(Lt);B.scale.set(Lt,Lt,-Lt);piv.add(A,B);

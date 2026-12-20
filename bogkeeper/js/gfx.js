@@ -83,6 +83,7 @@ if(uWall>.5){vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz,w0=wp;
 #endif
 `;
 function leafMaterial(o){
+  const gs=o.glass;if(gs)o={...o,coat:0,metal:0};
   const u={tO:{value:o.tO},tI:{value:o.tI||o.tO},uTx:{value:new THREE.Vector2(1/(o.tw||512),1/(o.th||1024))},
     uS:{value:new THREE.Vector4(0,1,0,0)},uT:{value:new THREE.Vector4(0,0,0,0)},uX:{value:new THREE.Vector4(o.flush||0,o.deadDark||0,o.gloss||0,0)},
     uBump:{value:o.bump===undefined?1:o.bump},uRough:{value:o.rough||.5},uTrans:{value:o.trans===undefined?.9:o.trans},uSeed:{value:0},uM:{value:1},uTwo:{value:o.tI?1:0},uWall:{value:0},uFlo:{value:-1e5},uCut:{value:0},uBend:{value:new THREE.Vector4(0,0,0,0)},uGHa:{value:NOBOX[0]},uGHb:{value:NOBOX[1]}};
@@ -93,7 +94,7 @@ function leafMaterial(o){
   if(o.coat){m.clearcoat=o.coat;m.clearcoatRoughness=.14}
   const gl=o.glow;if(o.metal)m.metalness=o.metal;
   if(gl){const V=(a)=>new THREE.Vector4(...a);Object.assign(u,GLOW_U,{uGl:{value:new THREE.Color(gl.c)},uG2:{value:new THREE.Color(gl.c2||gl.c)},uGk:{value:V(gl.k)},uGm:{value:V([{star:1,crack:2,rain:3}[gl.m]||0,gl.s||1,gl.z||1,gl.p||0])}})}
-  m.u=u;m.shadowSide=THREE.DoubleSide;
+  m.u=u;m.shadowSide=THREE.DoubleSide;if(gs)Glass.mat(m,u);
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,u);
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aux;attribute vec3 p0;attribute vec3 n0;uniform float uM;varying vec4 vAux;varying vec3 vObj;varying vec2 vUv2;'+WALL_GLSL).replace('#include <beginnormal_vertex>','vec3 objectNormal=uM<1.?mix(n0,normal,uM):normal;').replace('#include <begin_vertex>','#include <begin_vertex>\nif(uM<1.)transformed=mix(p0,position,uM);vAux=aux;vObj=transformed;vUv2=uv;'+WALL_VS);
@@ -141,8 +142,9 @@ function leafMaterial(o){
     .replace('#include <opaque_fragment>','outgoingLight*=mix(.55,1.,vAux.z);\n#include <opaque_fragment>');
     if(gl)s.fragmentShader=s.fragmentShader.replace(LEAF_PARS,LEAF_PARS+GLOW_PARS).replace('diffuseColor.rgb=c0+uT.z*vec3(.05,.07,.02);','diffuseColor.rgb=c0+uT.z*vec3(.05,.07,.02);\n'+GLOW_FS)
       .replace('#include <metalnessmap_fragment>','float metalnessFactor=metalness*(1.-lfDead);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=glC;');
+    if(gs)Glass.shade(s);
   };
-  m.customProgramCacheKey=()=>(gl?'glow':'leaf')+(o.coat?1:0)+(o.side===undefined?2:o.side);
+  m.customProgramCacheKey=()=>(gs?'glass':'')+(gl?'glow':'leaf')+(o.coat?1:0)+(o.side===undefined?2:o.side);
   return m;
 }
 
@@ -169,9 +171,9 @@ function dewMaterial(o={}){
       gl_FragColor=vec4(c,al);}`});
   m.u=u;return m;
 }
-/* glandular hairs */
-function hairMaterial(){
-  const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.35,envMapIntensity:1});
-  m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace(/RE_Direct\( directLight,[^;]*;/g,t=>t+'reflectedLight.directDiffuse+=directLight.color*(.35+.35*saturate(-dot(geometryNormal,directLight.direction)))*diffuseColor.rgb*.8;'))};
-  m.customProgramCacheKey=()=>'hair';return m;
+/* glandular hairs. gs: the glass ones, for glass plants */
+function hairMaterial(gs){
+  const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:gs?.06:.35,envMapIntensity:1});if(gs){m.transparent=true;m.opacity=.34}
+  m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace(/RE_Direct\( directLight,[^;]*;/g,t=>t+'reflectedLight.directDiffuse+=directLight.color*(.35+.35*saturate(-dot(geometryNormal,directLight.direction)))*diffuseColor.rgb*.8;'));if(gs)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.98,1.),.72);')};
+  m.customProgramCacheKey=()=>gs?'hairG':'hair';return m;
 }
