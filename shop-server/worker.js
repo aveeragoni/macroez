@@ -74,6 +74,9 @@ async function whoIs(req) {
 // closed unless somebody decided otherwise: everybody gets in only with a live key AND SHOP_OPEN = yes
 const everybody = () => /_live_/.test(env('STRIPE_KEY')) && env('SHOP_OPEN').toLowerCase() === 'yes';
 const mayShop = (u) => !!env('STRIPE_KEY') && !!u && (everybody() || (!!u.email && u.email === env('SHOP_TESTER').toLowerCase()));
+// what still has to be typed into Cloudflare: names only, never anything about what is in them except that it has the wrong shape
+const missing = () => [['STRIPE_KEY', /^[rs]k_(live|test)_\w+$/], ['STRIPE_WEBHOOK_SECRET', /^whsec_\S+$/], ['SHOP_TESTER', /^[^\s@:]+@[^\s@]+$/]]
+  .filter(([k, ok]) => !ok.test(env(k)) && !(k === 'SHOP_TESTER' && everybody())).map(([k]) => k + (env(k) ? ' looks wrong: paste only the value' : ''));
 // what a player has: worked out from their purchases every time, so there is no separate number that could go wrong
 async function account(uid) {
   const rows = (await sql('select item, cents, currency, status, session, intent from purchases where user_id = ? and live = ? order by id', uid, live()).all()).results;
@@ -155,7 +158,7 @@ async function handle(req) {
   if (req.method === 'POST' && req.headers.get('Stripe-Signature')) return webhook(req);
   const u = await whoIs(req);
   if (req.method === 'GET') {
-    if (!u) return reply({ open: false, owned: [], coins: 0, glass: 0, on: 'cloudflare', ready: !!env('STRIPE_KEY') && !!env('STRIPE_WEBHOOK_SECRET') && (everybody() || !!env('SHOP_TESTER')) });
+    if (!u) return reply({ open: false, owned: [], coins: 0, glass: 0, on: 'cloudflare', ready: !missing().length, missing: missing() });
     const ses = new URL(req.url).searchParams.get('session');
     // back from paying: ask Stripe straight away, in case its note is late
     let note, got = false;
