@@ -1,6 +1,6 @@
 'use strict';
 /* Bogkeeper: the Specials counter. A month a second costs a fortune in game money. Full-grown plants, rare and collector plants, the whole
-   farm at once and the mansion are sold for real money only. Also the Hybrid book. */
+   farm at once and the mansion are sold for real money only, on the In-App Purchases tab. Also the Hybrid book. */
 
 /* two rare plants, sold only at the Specials counter */
 Object.assign(FORMS,{
@@ -41,7 +41,9 @@ GOALS.push(['grex','A name of its own','Make a named hybrid by crossing two plan
 /* extras bought with real money (only on macroez.com and in the Windows app: app/shop.js fills this in). They belong to the
    player's account, so they work in every greenhouse. Real life mode ignores them: there everything is earned. */
 const RARE=['goldvent','garnet','rajah','hamata','kinabaluensis','lowii'],COLLECT=['queen','miranda','piranha','regia','slack','judith'],GROWN=5,MONTHP=50000;
-const Paid={own:()=>false,has(k){return!W.real&&this.own(k)},left(){return this.has('grown')?Math.max(0,GROWN-(W.pg||0)):0},rare(k){return RARE.includes(k)&&this.has('rare')&&!(W.pr||{})[k]},col(k){return COLLECT.includes(k)&&this.has('collect')&&!(W.pr||{})[k]}};
+const Paid={own:()=>false,has(k){return!W.real&&this.own(k)},left(){return this.has('grown')?Math.max(0,GROWN-(W.pg||0)):0},rare(k){return RARE.includes(k)&&this.has('rare')&&!(W.pr||{})[k]},col(k){return COLLECT.includes(k)&&this.has('collect')&&!(W.pr||{})[k]},
+  /* glass plants bought for real: how many were ever bought (app/shop.js knows), less the ones already used in this greenhouse */
+  glassN:()=>0,glass(){return W.real||W.sandbox?0:Math.max(0,this.glassN()-(W.gl||0))}};
 const fmtN=n=>Math.round(n).toLocaleString('en-US');
 const MONTH=2592000,SPEED0=SPEEDS.slice();
 const Specials={

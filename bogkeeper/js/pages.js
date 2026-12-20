@@ -6,7 +6,7 @@ SHEETS.shop=function(){const k=nowAt('shop'),s=SP(kind(k)),sh=shelfOf(k),L=sh[2]
   const noSeed=k==='ventrata'||kind(k).f&&FORMS[k].seed<1,noPol=s.flower.self==='auto'||k==='tarnok';
   return['Shop',pickRow(SHELVES.map(x=>({a:'shelf',v:x[0],on:x===sh,img:x[2][0],n:x[1]})),'shv')+
   deck('shop',`<figure>${pic(k)}${n?`<i class="own">${ic('check')}${n}</i>`:''}</figure><div class="inf"><h3>${esc(s.short)}</h3><em>${s.sci}</em>${facts([fact('star',EZ[s.hard],'h'+s.hard,'How hard it is to grow'),fact(pi,pn,'','Where it likes to be'),W.real&&fact(potW[H.pot][1],potW[H.pot][0],'','Pot: '+POTS[H.pot].n),W.real&&fact('sack',mixW[H.soil][0],'',SOILS[H.soil].n)])}
-  <div class="acts">${btn('sprout','Plant','buy',k,{p:'$'+s.price,c:'go',i:'A young plant. '+s.look})}${free?btn('pitcher','Grown','buybig',k,{p:'Free',i:'The same plant, full grown. You have '+free+' left.'}):paidShop('grown')&&!Paid.has('grown')?btn('pitcher','Grown','paid','grown',{p:'Real $',i:'Full-grown plants cost real money. An adult has to pay.'}):''}${btn('gem','Glass','glasspage',k,{p:Glass.cost()?'$'+Glass.P:'',i:'The same plant in clear glass. You can see right inside it. Game money, not real money.'})}${noSeed?'':btn('seeds','Seeds','buyseed',k,{p:'$3',i:'A packet of 12 seeds.'})}${noPol?'':btn('pollinate','Pollen','buypollen',k,{p:'$4',i:'Pollen by post, to cross with a flower of your own.'})}</div></div>`,{n:s.short,i:s.look+' '+(s.note||'')+' From: '+s.from+'.'})+film(L,k)]};
+  <div class="acts">${btn('sprout','Plant','buy',k,{p:'$'+s.price,c:'go',i:'A young plant. '+s.look})}${free?btn('pitcher','Grown','buybig',k,{p:'Free',i:'The same plant, full grown. You have '+free+' left.'}):paidShop('grown')&&!Paid.has('grown')?btn('pitcher','Grown','paid','grown',{p:UI.paidCash('grown'),i:'Five full-grown plants of your choice, for real money or Trap Coins.'}):''}${btn('gem','Glass','glasspage',k,{p:Glass.cost()?'$'+Glass.P:'',i:'The same plant in clear glass. You can see right inside it. Game money, not real money.'})}${noSeed?'':btn('seeds','Seeds','buyseed',k,{p:'$3',i:'A packet of 12 seeds.'})}${noPol?'':btn('pollinate','Pollen','buypollen',k,{p:'$4',i:'Pollen by post, to cross with a flower of your own.'})}</div></div>`,{n:s.short,i:s.look+' '+(s.note||'')+' From: '+s.from+'.'})+film(L,k)]};
 
 /* ---------- water, potting mixes and pots ---------- */
 SHEETS.supplies=function(){const s=stock(),W0=W.sandbox;
@@ -39,21 +39,28 @@ SHEETS.homeset=function(){if(Homes.at==='mn'){const h=hourOf(),n=ar=>HOMEX.mn.sp
   return['Spare room',facts([fact('climate',deg(E.T)),fact('drop',Math.round(E.rh)+'%')])+row('led','Light','led',[[0,'Off'],[40,'40%'],[60,'60%'],[80,'80%'],[100,'100%']],'Full brightness is about 330 µmol on the shelves.')+row('clock','Hours','hrs',[8,10,12,14,16].map(v=>[v,v+' h']),'Counted from 7:00. Long days stop a flytrap from resting, so give it winter on the deck.')+
     row('climate','Heat','heat',[16,18,20,22,24].map(v=>[v,deg(v)]),'Heating by day.')+row('humid','Mist','hum',[[0,'Off'],[50,'50%'],[60,'60%'],[70,'70%']],'A heated room gets dry in winter. Nepenthes make more pitchers with this on.')]};
 
-/* ---------- specials and the hybrid book ---------- */
+/* ---------- specials, in-app purchases and the hybrid book ---------- */
 const paidShop=k=>!!(UI.paid&&UI.paid(k));
-/* one thing that only real money buys: yours already, for sale here, or only in the version on macroez.com */
-const paidTile=(k,o)=>{const own=o.own,shop=paidShop(k);return tile({...o,own:undefined,a:own?o.a:shop?'paid':null,v:own?o.v:shop?k:undefined,p:own?o.p:shop?(o.each&&UI.paidCash&&UI.paidCash(k)||'Real $'):'',lock:own||shop?'':(W.real?'Extras do not work in Real life mode.':UI.paidWhy?UI.paidWhy():'Sold for real money, in the version of the game on macroez.com.'),i:o.i+(own?'':' Costs real money; an adult has to pay.')})};
+/* one thing that costs real money: yours already, for sale here, or only in the version on macroez.com. Dollars on the tag, Trap Coins below */
+const paidTile=(k,o)=>{const own=o.own,shop=paidShop(k),co=shop&&UI.paidCoins(k);return tile({...o,own:undefined,a:own?o.a:shop?'paid':null,v:own?o.v:shop?k:undefined,s:!own&&co?fmtN(co)+' coins':o.s,p:own?o.p:shop?UI.paidCash(k):'',lock:own||shop?'':(W.real?'Extras do not work in Real life mode.':UI.paidWhy?UI.paidWhy(k):'Sold for real money, in the version of the game on macroez.com.'),i:o.i+(own?'':' Costs real money or Trap Coins.')})};
 /* six plants sold together: the price stands next to the heading */
-const setP=k=>!Paid.has(k)&&paidShop(k)&&UI.paidCash?`<small>all six for ${UI.paidCash(k)}</small>`:'';
-SHEETS.specials=function(){const mo=Specials.perk('month'),left=Paid.left(),farm=Specials.unbuilt(),rare=RARE.filter(k=>Paid.rare(k)),col=COLLECT.filter(k=>Paid.col(k));
-  return['Specials',(left?facts([fact('gift',left+' free grown '+(left===1?'plant':'plants'),'ok')]):'')+(W.real?'':tiles([tile({a:mo?null:'buyperk',v:'month',ic:'skip',n:'Month / second',ok:mo,p:mo?'':'$'+fmtN(MONTHP),i:'A faster time setting: a whole month passes every second. It costs a fortune, and only money earned in the game can buy it.'})],'big'))+
-   `<h3>${ic('card')}Real money only</h3>`+(UI.realTile?tiles([UI.realTile()].filter(Boolean)):'')+tiles([
-    paidTile('mansion',{each:1,own:Paid.has('mansion'),a:'homego',v:'mn',ic:'mansion',n:'The mansion',s:HOMEX.mn.spots.length+' spots',p:'Go',i:HOMEX.mn.about}),
-    paidTile('land',{each:1,own:Paid.has('land'),a:farm?'buyfarm':null,ic:'tunnel',n:'Whole farm',ok:Paid.has('land')&&!farm,p:farm?'Build':'',i:'Every building on the farm in one go.'}),
-    paidTile('grown',{each:1,own:Paid.has('grown'),a:left?'toshop':null,v:nowAt('shop'),ic:'pitcher',n:GROWN+' grown plants',ok:Paid.has('grown')&&!left,p:left?'Pick '+left:'',i:'Pick any '+GROWN+' plants from the shop, full grown.'})])+
-   `<h3>${ic('moon')}Magic<small>made up, sold one by one</small></h3>`+tiles(MAGIC.map(k=>paidTile(k,{each:1,own:Paid.has(k),a:Paid.magic(k)?'buybig':null,v:k,img:k,n:FORMS[k].short,s:'Full grown',ok:Paid.has(k)&&!Paid.magic(k),p:Paid.magic(k)?'Take':'',i:FORMS[k].look+' Not a real plant.'})))+
-   `<h3>${ic('star')}Rare${setP('rare')}</h3>`+tiles(RARE.map(k=>{const s=SP(kind(k));return paidTile('rare',{own:Paid.has('rare'),a:rare.includes(k)?'buybig':null,v:k,img:k,n:s.short,s:'Full grown',ok:Paid.has('rare')&&!rare.includes(k),p:rare.includes(k)?'Take':'',i:s.look})}))+
-   `<h3>${ic('flower')}Collector${setP('collect')}</h3>`+tiles(COLLECT.map(k=>{const s=SP(kind(k));return paidTile('collect',{own:Paid.has('collect'),a:col.includes(k)?'buybig':null,v:k,img:k,n:s.short,s:'Full grown',ok:Paid.has('collect')&&!col.includes(k),p:col.includes(k)?'Take':'',i:s.look})}))]};
+const setP=k=>!Paid.has(k)&&paidShop(k)?`<small>all six for ${UI.paidCash(k)}${UI.paidCoins(k)?' or '+UI.paidCoins(k)+' coins':''}</small>`:'';
+/* game money only */
+SHEETS.specials=function(){const mo=Specials.perk('month');
+  return['Specials',tiles([...(W.real?[]:[tile({a:mo?null:'buyperk',v:'month',ic:'skip',n:'Month / second',ok:mo,p:mo?'':'$'+fmtN(MONTHP),i:'A faster time setting: a whole month passes every second. It costs a fortune, and only money earned in the game can buy it.'})]),
+    tile({a:'glasspage',v:'',ic:'gem',n:'Glass plants',s:'See inside',p:Glass.cost()?'$'+Glass.P:'Free',i:'Any plant in clear glass, so you can see the bugs and the fluid inside. Game money.'})],'big')]};
+/* everything that costs real money, in one place */
+SHEETS.iap=function(){const left=Paid.left(),farm=Specials.unbuilt(),gl=Paid.glass(),six=(id,L,free)=>tiles(L.map(k=>{const s=SP(kind(k)),t=free(k);return paidTile(id,{own:Paid.has(id),a:t?'buybig':null,v:k,img:k,n:s.short,s:'Full grown',ok:Paid.has(id)&&!t,p:t?'Take':'',i:s.look})}));
+  return['In-App Purchases',(UI.iapTop?UI.iapTop():`<p class="lead">These cost <b>real money</b>. They are only sold in the version of the game on macroez.com.</p>`)+
+   `<h3>${ic('gift')}Sets</h3>`+tiles([
+    paidTile('mansion',{own:Paid.has('mansion'),a:'homego',v:'mn',ic:'mansion',n:'The mansion',s:HOMEX.mn.spots.length+' spots',p:'Go',i:HOMEX.mn.about}),
+    paidTile('land',{own:Paid.has('land'),a:farm?'buyfarm':null,ic:'tunnel',n:'All buildings',ok:Paid.has('land')&&!farm,p:farm?'Build farm':'',i:'Every greenhouse size, every house and every farm building.'}),
+    paidTile('grown',{own:Paid.has('grown'),a:left?'toshop':null,v:nowAt('shop'),ic:'pitcher',n:GROWN+' grown plants',ok:Paid.has('grown')&&!left,p:left?'Pick '+left:'',i:'Pick any '+GROWN+' plants from the shop, full grown.'}),
+    paidTile('glass',{own:gl>0,a:'glasspage',v:'',ic:'gem',n:'Glass plant',s:gl?'Yours':'',p:gl?'Use '+gl:'',i:'Turns one plant of your choice to clear glass. You can also pay for glass with $'+Glass.P+' of game money.'}),
+    ...(UI.paid?[paidTile('all',{own:Paid.has('all'),a:null,ic:'star',n:'Everything',ok:Paid.has('all'),i:'All the plants, all the buildings and the mansion. Glass plants and Trap Coins are separate.'})]:[])],'big')+
+   `<h3>${ic('moon')}Magic<small>made up, sold one by one</small></h3>`+tiles(MAGIC.map(k=>paidTile(k,{own:Paid.has(k),a:Paid.magic(k)?'buybig':null,v:k,img:k,n:FORMS[k].short,s:'Full grown',ok:Paid.has(k)&&!Paid.magic(k),p:Paid.magic(k)?'Take':'',i:FORMS[k].look+' Not a real plant.'})))+
+   `<h3>${ic('star')}Rare${setP('rare')}</h3>`+six('rare',RARE,k=>Paid.rare(k))+
+   `<h3>${ic('flower')}Collector${setP('collect')}</h3>`+six('collect',COLLECT,k=>Paid.col(k))+(UI.iapFoot?UI.iapFoot():'')]};
 const parentK=t=>t==='nalata'?'alata':t;
 SHEETS.grex=function(){const got=W.grex||{},L=Object.entries(GREX);
   return['Hybrids',facts([fact('flower',Object.keys(got).length+' / '+L.length+' made'),fact('pollinate','Only by crossing','','These are never sold. Pollinate one parent with the other.')])+tiles(L.map(([k,g])=>{const[a,b]=k.split('+').map(parentK),miss=[a,b].find(x=>!W.plants.some(p=>p.h>0&&tspOf(kindOf(p))===tspOf(x)));

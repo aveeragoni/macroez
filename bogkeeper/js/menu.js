@@ -27,7 +27,9 @@ user:'<circle cx="12" cy="8" r="4"/><path d="M4.500 20c0-4.500 3.500-7 7.500-7s7
 chat:'<path d="M4 5h16v11H11l-5 4v-4H4z"/>',find:'<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500"/>',out:'<path d="M14 4H5v16h9M10 12h11M17.500 8.500 21 12l-3.500 3.500"/>',door:'<path d="M6 21V3h12v18M3.500 21h17M14.500 12h.1"/>',card:'<path d="M3 6h18v12H3zM3 10h18M6.500 14.500h4"/>',
 brush:'<path d="M14 4l6 6-8.500 5.500-3-3zM8.500 12.500c-3 0-3.500 2-3.500 4S3.500 20 3 20.500c4 .5 8.500 0 8.500-5"/>',split:'<path d="M12 21v-7M12 14 5 7M12 14l7-7M5 11V7h4M19 11V7h-4"/>',size:'<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',trap:'<path d="M3 13c2-7 7-8 9-2 2-6 7-5 9 2M3 13c3 5 15 5 18 0M6 12l1.500-3M9 13l.5-3.500M15 13l-.5-3.500M18 12l-1.500-3M12 17v4"/>',
 vol:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',shield:'<path d="M12 3l8 3c0 7-2.500 12-8 15-5.500-3-8-8-8-15z"/>',coin:'<circle cx="12" cy="12" r="8.500"/><path d="M14.500 9c-1-1.500-5-1.500-5 .8 0 2.600 5.200 1.600 5.200 4.200 0 2.400-4.200 2.400-5.400.7M12 6.500v11"/>',
-box:'<path d="M4 7.500 12 3l8 4.500v9L12 21l-8-4.500zM4 7.500l8 4.500 8-4.500M12 12v9"/>'});
+box:'<path d="M4 7.500 12 3l8 4.500v9L12 21l-8-4.500zM4 7.500l8 4.500 8-4.500M12 12v9"/>',
+/* a Trap Coin: a coin with a flytrap on it */
+trapcoin:'<circle cx="12" cy="12" r="9"/><path d="M6.800 13.500c.8-4.700 4-5.300 5.200-1.200 1.200-4.100 4.400-3.500 5.200 1.200M6.800 13.500c2 3.300 8.400 3.300 10.400 0M8.600 10.200 7.600 8.600M10.400 9.600l-.2-2M13.600 9.600l.2-2M15.400 10.200l1-1.600"/>'});
 
 /* ---------- building blocks ---------- */
 const at2=s=>esc(String(s).replace(/<[^>]+>/g,''));
@@ -56,15 +58,15 @@ const ownN=k=>W.plants.filter(p=>kindOf(p)===k&&p.h>0).length;
 const cash$=n=>'$'+(n%1?n.toFixed(2):n);
 
 /* ---------- moving about in a menu ---------- */
-const ROOM={shop:['Shop',()=>[['shop','sprout','Plants'],...(W.real?[['needs','log','Guide']]:[]),['supplies','jug','Supplies'],['gear','led','Gear'],['farm','glass','Build'],['specials','star','Specials'],['grex','flower','Hybrids'],['design','brush','Design']]],
+const ROOM={shop:['Shop',()=>[['shop','sprout','Plants'],...(W.real?[['needs','log','Guide']]:[]),['supplies','jug','Supplies'],['gear','led','Gear'],['farm','glass','Build'],['specials','star','Specials'],['iap','trapcoin','In-App Purchases'],['grex','flower','Hybrids'],['design','brush','Design']]],
   trip:['Travel',()=>[['trip','trip','Trips'],['homes','house','Homes']]],
   mail:['Letters',()=>[['mail','mail','Letters'],['show','ribbon','Show']]],
   goals:['Book',()=>[['goals','goals','Goals'],['how','bulb','Guide'],...(W.real?[['needs','log','Care']]:[]),['coll','sprout','Plants'],['hyb','flower','Mine'],['notes','cam','Photos'],['log','log','Diary']]],
   set:['Settings',()=>[['set','set','Options'],['climate','climate','Climate'],['keys','keys','Controls'],['save','disk','Save']]]};
 const Menu={root:null,key1:'',
   /* which row of tabs a page belongs to */
-  room(k){if(k==='homeset')k='climate';if(k==='glass'){if(UI.gl)return null;k='shop'}const has=r=>ROOM[r]&&ROOM[r][1]().some(t=>t[0]===k);if(this.root&&has(this.root))return this.root;return Object.keys(ROOM).find(has)||null},
-  tabs(k){const r=this.root=this.room(k);if(!r)return'';const c=k==='homeset'?'climate':k==='glass'?'shop':k;return`<nav class="tabs auto" aria-label="${ROOM[r][0]}">${ROOM[r][1]().map(([v,i,n])=>`<button data-a="tab2" data-v="${v}" aria-pressed="${v===c}">${ic(i)}<span>${n}</span></button>`).join('')}</nav>`},
+  room(k){if(k==='homeset')k='climate';if(k==='realbuy')k='iap';if(k==='glass'){if(UI.gl)return null;k='shop'}const has=r=>ROOM[r]&&ROOM[r][1]().some(t=>t[0]===k);if(this.root&&has(this.root))return this.root;return Object.keys(ROOM).find(has)||null},
+  tabs(k){const r=this.root=this.room(k);if(!r)return'';const c=k==='homeset'?'climate':k==='glass'?'shop':k==='realbuy'?'iap':k;return`<nav class="tabs auto" aria-label="${ROOM[r][0]}">${ROOM[r][1]().map(([v,i,n])=>`<button data-a="tab2" data-v="${v}" aria-pressed="${v===c}">${ic(i)}<span>${n}</span></button>`).join('')}</nav>`},
   turn(s){const L=[...$('sheet').querySelectorAll('.tabs button')],i=L.findIndex(b=>b.getAttribute('aria-pressed')==='true');if(L.length)L[(i+s+L.length)%L.length].click()},
   list(){return[...$('sheet').querySelectorAll('button,input,textarea,a[href],[data-deck]')].filter(e=>!e.disabled&&e.tabIndex>=0&&e.getClientRects().length)},
   /* remember what was picked, so it stays picked when the page is drawn again */
@@ -98,7 +100,7 @@ const Menu={root:null,key1:'',
     if(pr(4))this.turn(-1);else if(pr(5))this.turn(1);else if(pr(0)){const e=document.activeElement;if(e&&e.dataset.deck){const b=e.querySelector('.ac:not(:disabled)');if(b)this.to(b)}else if(e&&$('sheet').contains(e))e.click();else this.move('d')}},
   /* draw a page */
   draw(k,t,h){const e=$('sheet'),same=e.dataset.k===k,y=same&&e.querySelector('.bd')?e.querySelector('.bd').scrollTop:0,m=this.mark(),tabs=this.tabs(k),r=this.root&&tabs?this.root:null,typed=same?[...e.querySelectorAll('input:not([type=range]):not([type=checkbox]),textarea')].filter(x=>x.id&&x.value).map(x=>[x.id,x.value]):[];e.dataset.k=k;e.className='s-'+k+(tabs?' tb':'');
-    e.innerHTML=`<header><h2>${r?ROOM[r][0]:t}</h2>${tabs}${/^(shop|trip)$/.test(r||'')?`<b class="mny">${$('cash').textContent}</b>`:''}<button class="x" data-a="close" aria-label="Close" tabindex="-1">${ic('close')}</button></header><div class="bd">${h}</div><footer class="cap"><button data-a="minfo" tabindex="-1" aria-label="More about this">${ic('info')}</button><p aria-live="polite"></p><span class="kh" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> pick</span></footer>`;
+    e.innerHTML=`<header><h2>${r?ROOM[r][0]:t}</h2>${tabs}${/^(shop|trip)$/.test(r||'')?`<b class="mny">${/^(iap|realbuy)$/.test(k)?UI.coinTxt?UI.coinTxt():'':$('cash').textContent}</b>`:''}<button class="x" data-a="close" aria-label="Close" tabindex="-1">${ic('close')}</button></header><div class="bd">${h}</div><footer class="cap"><button data-a="minfo" tabindex="-1" aria-label="More about this">${ic('info')}</button><p aria-live="polite"></p><span class="kh" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> pick</span></footer>`;
     e.querySelector('.bd').scrollTop=y;for(const[id,v]of typed){const x=$(id);if(x&&!x.value)x.value=v}for(const f of e.querySelectorAll('.film')){const c=f.querySelector('[aria-current]');if(c)f.scrollLeft=c.offsetLeft-f.clientWidth/2+c.clientWidth/2}
     for(const f of e.querySelectorAll('.auto')){const c=f.querySelector('[aria-pressed=true]');if(c&&f.scrollWidth>f.clientWidth)f.scrollLeft=c.offsetLeft-f.clientWidth/2+c.clientWidth/2}
     if(same&&this.dir){const c=e.querySelector('.deck .dk');if(c)c.classList.add(this.dir>0?'inR':'inL')}this.dir=0;Photo.fill(e);this.back(m,same)}};

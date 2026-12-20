@@ -96,22 +96,31 @@ const Glass={
   buy(k){const no=this.ok();if(no)return UI.say(no);const p=buy(k,false,true);if(typeof p==='string')return UI.say(p);W.money-=this.cost();p.glass=1;this.done(p,'Your '+pname(p)+' is here. It grows like any other, but you can see right into it.')},
   turn(p){if(!p||p.glass)return;const no=p.h<=0?'It is dead. Glass will not save it.':this.ok();if(no)return UI.say(no);W.money-=this.cost();p.glass=1;say(p,pname(p)+' turned to clear glass.');this.done(p,'Clear glass, from root to tip. It is still alive: water it and feed it as before.')},
   done(p,t){Snd.good();UI.sheet(null);UI.cash();Views.sync(0,Play.T);UI.tool('look');Cam.focus(p);UI.plant();UI.say(t);Save.write()},
+  /* one that was paid for with real money or Trap Coins. g: {k} a new plant of that kind, or {id} one you have. It sells for no more than
+     the plain plant, so real money never turns into game money. Gives back whether it worked */
+  use(g){
+    if(!Paid.glass())return false;let p;
+    if(g.k){p=buy(g.k,false,true);if(typeof p==='string'){UI.say(p+' Your glass plant is still waiting for you.','warn');return false}}
+    else{p=W.plants.find(x=>x.id===g.id);if(!p||p.glass||p.h<=0||p.stage!=='plant')return false;say(p,pname(p)+' turned to clear glass.')}
+    W.gl=(W.gl||0)+1;p.glass=1;p.paidGl=1;this.done(p,g.k?'Your '+pname(p)+' is here. It grows like any other, but you can see right into it.':'Clear glass, from root to tip. It is still alive: water it and feed it as before.');return true},
   flip(p){if(!p||!p.glass)return;p.glass=-p.glass;Snd.ui();UI.plant();G.shadowDirty=2;UI.say(isGlass(p)?'Glass again.':'Back to its real colours. Switch it to glass again whenever you like, for free.')}
 };
 
 /* the glass page: flip through the plants as they look in glass, or see what the one in front of you would look like */
 SHEETS.glass=function(){
-  const q=UI.gl||0,p=q&&W.plants.find(x=>x.id===q),k=p?kindOf(p):nowAt('glass'),s=SP(kind(k)),L=p?[]:shelfOf(k)[2].flatMap(x=>CATALOG[x]),c=Glass.cost(),
+  const q=UI.gl||0,p=q&&W.plants.find(x=>x.id===q),k=p?kindOf(p):nowAt('glass'),s=SP(kind(k)),L=p?[]:shelfOf(k)[2].flatMap(x=>CATALOG[x]),c=Glass.cost(),have=Paid.glass(),real=!have&&UI.paidWhy&&c&&!W.real,
     in1={pit:['pitcher','Bugs + fluid','You can see the fluid standing in each pitcher, and the bugs that fell in.'],snap:['trap','Bug inside','You can see the bug inside a closed trap.'],sticky:['drop','Dew + hairs','You can see every drop of glue and the hairs that carry it.'],suction:['trap','Tiny prey','You can see the tiny animals inside its traps. Look under the water or the soil too.']}[s.trap];
   const body=`<figure class="gls"><img data-k="${k}~g" alt="" width="480" height="360"></figure><div class="inf"><h3>${p?esc(pname(p)):'Glass '+esc(s.short)}</h3><em>${s.sci}</em>${facts([fact('gem','Clear','','See-through glass with a bright outline'),fact(in1[0],in1[1],'',in1[2]),fact('sprout',p?'Yours':'Young','',p?'This very plant, with everything it has grown and caught':'A young plant. It grows like any other')])}
-  <div class="acts">${btn('gem',p?'Turn to glass':'Buy','glassbuy',p?'':k,{c:'go',p:c?'$'+c:'',i:(p?'Turns this plant to clear glass. After that you can switch between glass and its real colours for free.':'A young plant made of clear glass.')+' Game money, not real money. Cuttings and seed from it are ordinary plants.'})}${btn('prev',p?'Back':'Shop',p?'close':'toshop',p?'':k)}</div></div>`;
-  return['Glass',(p?`<div class="deck one"><div class="dk">${body}</div></div>`:deck('glass',body,{n:'Glass '+s.short,i:in1[2]+' It costs game money, and you can sell it again for $'+Glass.B+' more than the plain plant.'})+film(L,k))]};
+  <div class="acts">${btn('gem',real?'Game':p?'Turn to glass':'Buy','glassbuy',p?'':k,{c:'go',p:c?'$'+c:'',i:(p?'Turns this plant to clear glass. After that you can switch between glass and its real colours for free.':'A young plant made of clear glass.')+' Game money, not real money. Cuttings and seed from it are ordinary plants.'})}${have?btn('gift','Use yours','glassuse',p?'':k,{p:have+' left',i:'You paid for '+(have===1?'this one':'these')+' with real money or Trap Coins. '+(p?'Turns this plant to glass.':'A young plant of this kind, in glass.')}):real?btn('card','Real','glassreal',p?'':k,{p:UI.paidCash('glass')||'$0.99',i:'The same glass plant for real money or Trap Coins, instead of game money. An adult has to pay.'}):''}${btn('prev',p?'Back':'Shop',p?'close':'toshop',p?'':k)}</div></div>`;
+  return['Glass',(p?`<div class="deck one"><div class="dk">${body}</div></div>`:deck('glass',body,{n:'Glass '+s.short,i:in1[2]+' Bought with game money, it sells for $'+Glass.B+' more than the plain plant.'})+film(L,k))]};
 FLIP.glass=()=>FLIP.shop();
 Object.assign(UI.A,{
   glasspage(v){UI.gl=0;if(v)UI.m.glass=v;UI.sheet('glass')},
   glassthis(){const p=Play.plant();if(!p)return;UI.gl=p.id;UI.sheet('glass')},
   glassbuy(v){v?Glass.buy(v):Glass.turn(W.plants.find(x=>x.id===UI.gl))},
-  glassflip(){Glass.flip(Play.plant())}
+  glassflip(){Glass.flip(Play.plant())},
+  glassuse(v){Glass.use(v?{k:v}:{id:UI.gl})},
+  glassreal(v){UI.paidGlass(v?{k:v}:{id:UI.gl})}
 });
 {const su=setUnder;setUnder=function(on){su(on);Glass.under(Play.under&&isGlass(Play.plant()))};
  const ac=UI.acts;UI.acts=function(p){const h=ac.call(this,p);if(p.box||p.wild||p.stage!=='plant'||p.h<=0&&!p.glass)return h;

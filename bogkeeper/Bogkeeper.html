@@ -215,7 +215,7 @@ body.fp #joy{bottom:calc(var(--ph,0px) + 86px);left:14px}#fpb{bottom:calc(var(--
 .res2{display:grid;gap:6px}.res2>div{display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:11px;padding:6px 14px 6px 10px}.res2 img{width:56px;height:42px;object-fit:cover;border-radius:7px}.res2 b{flex:1}.res2 em{font:700 20px/1 Alegreya,serif;color:var(--ink)}.res2 .me{background:#dcebd2}
 .deck:has(.step) .dk{grid-template-columns:1fr}.step{display:flex;gap:26px;align-items:center;min-height:230px;padding:10px 12px}.step>i{flex:none;width:92px;height:92px;border-radius:50%;background:var(--green);color:#fff;font:700 50px/92px Alegreya,serif;text-align:center}.step>div{display:grid;gap:10px;max-width:470px}.step h3{font-size:30px}.step p{font-size:19px;line-height:1.35}
 .none{display:grid;justify-items:center;align-content:center;gap:12px;padding:44px 20px;text-align:center;color:var(--dim)}.none>svg{width:84px;height:84px;stroke-width:1.1;color:var(--green)}.none .ac svg{width:21px;height:21px}
-.gd{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:22px;align-items:center}.lead{font-size:19px;line-height:1.35}.big1 svg{width:72px;height:72px;color:var(--green);stroke-width:1.3}.bigp img{display:block;width:min(100%,400px);height:auto;border-radius:14px}
+.gd{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:22px;align-items:center}.lead{font-size:19px;line-height:1.35}.mny:empty{display:none}#sheet .mny svg{width:22px;height:22px;vertical-align:-4px;margin-right:5px;color:#9a6a12}.buy1{grid-template-columns:minmax(0,260px) minmax(0,1fr)}.buy1 .big1{display:grid;place-items:center;aspect-ratio:4/3;background:var(--soft);border-radius:14px}.buy1 .big1 svg{width:104px;height:104px}.big1.gold svg{color:#9a6a12}.buy1 .acts .ac:only-child{max-width:360px}.big1 svg{width:72px;height:72px;color:var(--green);stroke-width:1.3}.bigp img{display:block;width:min(100%,400px);height:auto;border-radius:14px}
 .kcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:8px 18px}.kc{display:flex;align-items:center;gap:10px}.kc span{display:flex;gap:3px;align-items:center}.kc b{font-weight:500}#sheet kbd{display:inline-block;min-width:28px;text-align:center;background:#fff;border:1px solid #c6cbb8;border-bottom-width:3px;border-radius:7px;padding:3px 7px 2px;font:700 14px/1.3 "Alegreya Sans",sans-serif}
 /* the plant designer */
 .dz2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 24px;align-items:start}.pars{grid-column:1/3;display:flex;align-items:center;justify-content:center;gap:14px}.pars>i{font:700 32px/1 Alegreya,serif}.deck.mini{grid-template-columns:42px 200px 42px;gap:8px}.mini .ar{width:42px;height:42px}.mini figure{margin:0;position:relative;border-radius:12px;overflow:hidden}.mini img{width:100%;height:120px;object-fit:cover;display:block}.mini figcaption{position:absolute;inset:auto 0 0;padding:14px 11px 7px;color:#fff;background:linear-gradient(transparent,rgba(12,20,8,.82));line-height:1.15}.mini figcaption small,.mini figcaption b{display:block}
@@ -226,7 +226,7 @@ body.fp #joy{bottom:calc(var(--ph,0px) + 86px);left:14px}#fpb{bottom:calc(var(--
 body.kb #sheet :focus{outline:3px solid var(--red);outline-offset:2px}body.kb #sheet .deck:focus{outline-offset:0}body:not(.kb) #sheet .deck:focus-visible{outline:0}body.kb #sheet [aria-pressed=true]:focus{outline-color:var(--green)}
 @media(max-width:759px){
 #sheet,#sheet.tb{height:auto;max-height:calc(100% - 16px)}#sheet.tb{height:calc(100% - 16px)}#sheet>header{padding:8px 6px 6px 14px;gap:4px 10px}#sheet>header h2,#sheet.tb>header h2{font-size:23px;margin-right:auto}.tabs{order:9;flex:1 1 100%}.tabs button{min-width:58px;padding:5px 8px 4px;font-size:13px}#sheet .bd{padding:12px 14px 14px;scrollbar-gutter:auto}
-.dk,.gd{grid-template-columns:1fr;gap:12px}.trp .inf{grid-template-columns:1fr}.trp .inf>*{grid-column:1;grid-row:auto}.trp.deck>.ar{margin-bottom:0}.deck{grid-template-columns:minmax(0,1fr);position:relative}.deck>.ar{position:absolute;z-index:2;top:26vw;width:44px;height:44px;background:rgba(247,248,243,.92);box-shadow:0 2px 10px rgba(0,0,0,.25)}.deck>.ar.p{left:8px}.deck>.ar.n{right:8px}.trp>.ar{top:29vw}.inf h3{font-size:26px}
+.dk,.gd{grid-template-columns:1fr;gap:12px}.buy1 .big1{aspect-ratio:auto;padding:14px}.trp .inf{grid-template-columns:1fr}.trp .inf>*{grid-column:1;grid-row:auto}.trp.deck>.ar{margin-bottom:0}.deck{grid-template-columns:minmax(0,1fr);position:relative}.deck>.ar{position:absolute;z-index:2;top:26vw;width:44px;height:44px;background:rgba(247,248,243,.92);box-shadow:0 2px 10px rgba(0,0,0,.25)}.deck>.ar.p{left:8px}.deck>.ar.n{right:8px}.trp>.ar{top:29vw}.inf h3{font-size:26px}
 .deck:has(.step)>.ar{top:auto;bottom:6px}.step{flex-direction:column;text-align:center;gap:12px;padding:6px 0 62px}.step>i{width:64px;height:64px;font-size:34px;line-height:64px}.step .acts{justify-content:center}
 .tls{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}.tls.sm{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.cds.four{grid-template-columns:1fr 1fr}.cds{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}
 .clm,.dz2{grid-template-columns:minmax(0,1fr)}.clm section:last-child,.pars{grid-row:auto;grid-column:auto}.pars{flex-wrap:wrap}.deck.mini{grid-template-columns:minmax(0,1fr);width:100%;max-width:300px}.tls.big,.tls.wid{grid-template-columns:1fr 1fr}.mini>.ar{top:38px}.sl2{grid-template-columns:24px 82px minmax(0,1fr) 62px}.kh{display:none}.cap{padding:4px 12px 5px 8px}}
@@ -2669,7 +2669,7 @@ function causes(p){
   add('pest','Aphids','Use pyrethrin spray, or dunk the pot in rainwater overnight.',.10);add('mould','Grey mould','Cut away dead leaves, move the air, dust with sulphur.',.12);
   return a.sort((x,y)=>y.v-x.v);
 }
-function price(p){if(p.stage!=='plant'||p.h<.3)return 0;return Math.max(1,Math.round(SP(p).price*.78*payX()*Math.pow(clamp(p.size),1.4)*p.h*(1+.35*(Math.floor(p.crowns)-1))))+(p.glass&&!W.sandbox?Glass.B:0)}
+function price(p){if(p.stage!=='plant'||p.h<.3)return 0;return Math.max(1,Math.round(SP(p).price*.78*payX()*Math.pow(clamp(p.size),1.4)*p.h*(1+.35*(Math.floor(p.crowns)-1))))+(p.glass&&!p.paidGl&&!W.sandbox?Glass.B:0)}
 function buy(id,big,free){const{sp,f}=kind(id),s=SP({sp,f}),pr=free?0:big?Math.round(s.price*2.5):s.price,spot=(Homes.at&&SPOTS.find(x=>x.ar===Homes.best(Homes.at,sp,s)&&fits(sp,x)&&!plantAt(x.id)))||SPOTS.find(x=>(s.place==='hook'?x.hook:!x.hook&&fits(sp,x)&&x.z===(sp==='heliamphora'||sp==='cephalotus'||sp==='darlingtonia'?'cabinet':s.dorm==='cold'?'cold':'warm'))&&!plantAt(x.id))||SPOTS.find(x=>fits(sp,x)&&!x.hook===!(s.place==='hook')&&!plantAt(x.id))||(s.place==='hook'?SPOTS.find(x=>!x.hook&&(x.z==='warm'||x.home&&fits(sp,x))&&!plantAt(x.id)):null);
   if(!spot)return'No free spot for it. Sell or move something first.';if(W.money<pr)return'You need $'+pr+'.';if(W.real&&s.aq){const H=homeOf(id,big),m=potMiss(H.pot,H.soil);if(m)return m;potUse(H.pot);soilUse(H.soil,SOILL[H.pot],true)}W.money-=pr;
   const soil=Object.entries(s.soil).sort((a,b)=>b[1]-a[1])[0][0],p=addPlant(sp,spot.id,big?1:sp==='ventrata'?.5:.48,{f,soil,pot:GEO({f}).pot?GEO({f}).pot:s.pot?s.pot:s.place==='hook'?(spot.hook?'b20':big?'p17':'p12'):(sp==='flava'||sp==='leucophylla')?(big?'p17':'p12'):'p9',leaves:big?Math.min(s.max,12):Math.round(Math.min(s.max,9)*.7)});p.male=Math.random()<.5;p.shock=.2;p.box={from:'Bogkeeper Nursery',big:!!big};if(W.real&&!s.aq){p.bare=1;p.soil='sphag';p.wet=.6}say(p,(big?'A full-grown ':'A young ')+(f?s.short:s.n)+' arrives by post, in a box.');return p}
@@ -5264,7 +5264,7 @@ Object.assign(UI.A,{supplies(v){Supplies.from=v||null;UI.sheet('supplies')},buyw
 </script>
 <script>'use strict';
 /* Bogkeeper: the Specials counter. A month a second costs a fortune in game money. Full-grown plants, rare and collector plants, the whole
-   farm at once and the mansion are sold for real money only. Also the Hybrid book. */
+   farm at once and the mansion are sold for real money only, on the In-App Purchases tab. Also the Hybrid book. */
 
 /* two rare plants, sold only at the Specials counter */
 Object.assign(FORMS,{
@@ -5305,7 +5305,9 @@ GOALS.push(['grex','A name of its own','Make a named hybrid by crossing two plan
 /* extras bought with real money (only on macroez.com and in the Windows app: app/shop.js fills this in). They belong to the
    player's account, so they work in every greenhouse. Real life mode ignores them: there everything is earned. */
 const RARE=['goldvent','garnet','rajah','hamata','kinabaluensis','lowii'],COLLECT=['queen','miranda','piranha','regia','slack','judith'],GROWN=5,MONTHP=50000;
-const Paid={own:()=>false,has(k){return!W.real&&this.own(k)},left(){return this.has('grown')?Math.max(0,GROWN-(W.pg||0)):0},rare(k){return RARE.includes(k)&&this.has('rare')&&!(W.pr||{})[k]},col(k){return COLLECT.includes(k)&&this.has('collect')&&!(W.pr||{})[k]}};
+const Paid={own:()=>false,has(k){return!W.real&&this.own(k)},left(){return this.has('grown')?Math.max(0,GROWN-(W.pg||0)):0},rare(k){return RARE.includes(k)&&this.has('rare')&&!(W.pr||{})[k]},col(k){return COLLECT.includes(k)&&this.has('collect')&&!(W.pr||{})[k]},
+  /* glass plants bought for real: how many were ever bought (app/shop.js knows), less the ones already used in this greenhouse */
+  glassN:()=>0,glass(){return W.real||W.sandbox?0:Math.max(0,this.glassN()-(W.gl||0))}};
 const fmtN=n=>Math.round(n).toLocaleString('en-US');
 const MONTH=2592000,SPEED0=SPEEDS.slice();
 const Specials={
@@ -6047,7 +6049,9 @@ user:'<circle cx="12" cy="8" r="4"/><path d="M4.500 20c0-4.500 3.500-7 7.500-7s7
 chat:'<path d="M4 5h16v11H11l-5 4v-4H4z"/>',find:'<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500"/>',out:'<path d="M14 4H5v16h9M10 12h11M17.500 8.500 21 12l-3.500 3.500"/>',door:'<path d="M6 21V3h12v18M3.500 21h17M14.500 12h.1"/>',card:'<path d="M3 6h18v12H3zM3 10h18M6.500 14.500h4"/>',
 brush:'<path d="M14 4l6 6-8.500 5.500-3-3zM8.500 12.500c-3 0-3.500 2-3.500 4S3.500 20 3 20.500c4 .5 8.500 0 8.500-5"/>',split:'<path d="M12 21v-7M12 14 5 7M12 14l7-7M5 11V7h4M19 11V7h-4"/>',size:'<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',trap:'<path d="M3 13c2-7 7-8 9-2 2-6 7-5 9 2M3 13c3 5 15 5 18 0M6 12l1.500-3M9 13l.5-3.500M15 13l-.5-3.500M18 12l-1.500-3M12 17v4"/>',
 vol:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',shield:'<path d="M12 3l8 3c0 7-2.500 12-8 15-5.500-3-8-8-8-15z"/>',coin:'<circle cx="12" cy="12" r="8.500"/><path d="M14.500 9c-1-1.500-5-1.500-5 .8 0 2.600 5.200 1.600 5.200 4.200 0 2.400-4.200 2.400-5.400.7M12 6.500v11"/>',
-box:'<path d="M4 7.500 12 3l8 4.500v9L12 21l-8-4.500zM4 7.500l8 4.500 8-4.500M12 12v9"/>'});
+box:'<path d="M4 7.500 12 3l8 4.500v9L12 21l-8-4.500zM4 7.500l8 4.500 8-4.500M12 12v9"/>',
+/* a Trap Coin: a coin with a flytrap on it */
+trapcoin:'<circle cx="12" cy="12" r="9"/><path d="M6.800 13.500c.8-4.700 4-5.300 5.200-1.200 1.200-4.100 4.400-3.500 5.200 1.200M6.800 13.500c2 3.300 8.400 3.300 10.400 0M8.600 10.200 7.600 8.600M10.400 9.600l-.2-2M13.600 9.600l.2-2M15.400 10.200l1-1.600"/>'});
 
 /* ---------- building blocks ---------- */
 const at2=s=>esc(String(s).replace(/<[^>]+>/g,''));
@@ -6076,15 +6080,15 @@ const ownN=k=>W.plants.filter(p=>kindOf(p)===k&&p.h>0).length;
 const cash$=n=>'$'+(n%1?n.toFixed(2):n);
 
 /* ---------- moving about in a menu ---------- */
-const ROOM={shop:['Shop',()=>[['shop','sprout','Plants'],...(W.real?[['needs','log','Guide']]:[]),['supplies','jug','Supplies'],['gear','led','Gear'],['farm','glass','Build'],['specials','star','Specials'],['grex','flower','Hybrids'],['design','brush','Design']]],
+const ROOM={shop:['Shop',()=>[['shop','sprout','Plants'],...(W.real?[['needs','log','Guide']]:[]),['supplies','jug','Supplies'],['gear','led','Gear'],['farm','glass','Build'],['specials','star','Specials'],['iap','trapcoin','In-App Purchases'],['grex','flower','Hybrids'],['design','brush','Design']]],
   trip:['Travel',()=>[['trip','trip','Trips'],['homes','house','Homes']]],
   mail:['Letters',()=>[['mail','mail','Letters'],['show','ribbon','Show']]],
   goals:['Book',()=>[['goals','goals','Goals'],['how','bulb','Guide'],...(W.real?[['needs','log','Care']]:[]),['coll','sprout','Plants'],['hyb','flower','Mine'],['notes','cam','Photos'],['log','log','Diary']]],
   set:['Settings',()=>[['set','set','Options'],['climate','climate','Climate'],['keys','keys','Controls'],['save','disk','Save']]]};
 const Menu={root:null,key1:'',
   /* which row of tabs a page belongs to */
-  room(k){if(k==='homeset')k='climate';if(k==='glass'){if(UI.gl)return null;k='shop'}const has=r=>ROOM[r]&&ROOM[r][1]().some(t=>t[0]===k);if(this.root&&has(this.root))return this.root;return Object.keys(ROOM).find(has)||null},
-  tabs(k){const r=this.root=this.room(k);if(!r)return'';const c=k==='homeset'?'climate':k==='glass'?'shop':k;return`<nav class="tabs auto" aria-label="${ROOM[r][0]}">${ROOM[r][1]().map(([v,i,n])=>`<button data-a="tab2" data-v="${v}" aria-pressed="${v===c}">${ic(i)}<span>${n}</span></button>`).join('')}</nav>`},
+  room(k){if(k==='homeset')k='climate';if(k==='realbuy')k='iap';if(k==='glass'){if(UI.gl)return null;k='shop'}const has=r=>ROOM[r]&&ROOM[r][1]().some(t=>t[0]===k);if(this.root&&has(this.root))return this.root;return Object.keys(ROOM).find(has)||null},
+  tabs(k){const r=this.root=this.room(k);if(!r)return'';const c=k==='homeset'?'climate':k==='glass'?'shop':k==='realbuy'?'iap':k;return`<nav class="tabs auto" aria-label="${ROOM[r][0]}">${ROOM[r][1]().map(([v,i,n])=>`<button data-a="tab2" data-v="${v}" aria-pressed="${v===c}">${ic(i)}<span>${n}</span></button>`).join('')}</nav>`},
   turn(s){const L=[...$('sheet').querySelectorAll('.tabs button')],i=L.findIndex(b=>b.getAttribute('aria-pressed')==='true');if(L.length)L[(i+s+L.length)%L.length].click()},
   list(){return[...$('sheet').querySelectorAll('button,input,textarea,a[href],[data-deck]')].filter(e=>!e.disabled&&e.tabIndex>=0&&e.getClientRects().length)},
   /* remember what was picked, so it stays picked when the page is drawn again */
@@ -6118,7 +6122,7 @@ const Menu={root:null,key1:'',
     if(pr(4))this.turn(-1);else if(pr(5))this.turn(1);else if(pr(0)){const e=document.activeElement;if(e&&e.dataset.deck){const b=e.querySelector('.ac:not(:disabled)');if(b)this.to(b)}else if(e&&$('sheet').contains(e))e.click();else this.move('d')}},
   /* draw a page */
   draw(k,t,h){const e=$('sheet'),same=e.dataset.k===k,y=same&&e.querySelector('.bd')?e.querySelector('.bd').scrollTop:0,m=this.mark(),tabs=this.tabs(k),r=this.root&&tabs?this.root:null,typed=same?[...e.querySelectorAll('input:not([type=range]):not([type=checkbox]),textarea')].filter(x=>x.id&&x.value).map(x=>[x.id,x.value]):[];e.dataset.k=k;e.className='s-'+k+(tabs?' tb':'');
-    e.innerHTML=`<header><h2>${r?ROOM[r][0]:t}</h2>${tabs}${/^(shop|trip)$/.test(r||'')?`<b class="mny">${$('cash').textContent}</b>`:''}<button class="x" data-a="close" aria-label="Close" tabindex="-1">${ic('close')}</button></header><div class="bd">${h}</div><footer class="cap"><button data-a="minfo" tabindex="-1" aria-label="More about this">${ic('info')}</button><p aria-live="polite"></p><span class="kh" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> pick</span></footer>`;
+    e.innerHTML=`<header><h2>${r?ROOM[r][0]:t}</h2>${tabs}${/^(shop|trip)$/.test(r||'')?`<b class="mny">${/^(iap|realbuy)$/.test(k)?UI.coinTxt?UI.coinTxt():'':$('cash').textContent}</b>`:''}<button class="x" data-a="close" aria-label="Close" tabindex="-1">${ic('close')}</button></header><div class="bd">${h}</div><footer class="cap"><button data-a="minfo" tabindex="-1" aria-label="More about this">${ic('info')}</button><p aria-live="polite"></p><span class="kh" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> pick</span></footer>`;
     e.querySelector('.bd').scrollTop=y;for(const[id,v]of typed){const x=$(id);if(x&&!x.value)x.value=v}for(const f of e.querySelectorAll('.film')){const c=f.querySelector('[aria-current]');if(c)f.scrollLeft=c.offsetLeft-f.clientWidth/2+c.clientWidth/2}
     for(const f of e.querySelectorAll('.auto')){const c=f.querySelector('[aria-pressed=true]');if(c&&f.scrollWidth>f.clientWidth)f.scrollLeft=c.offsetLeft-f.clientWidth/2+c.clientWidth/2}
     if(same&&this.dir){const c=e.querySelector('.deck .dk');if(c)c.classList.add(this.dir>0?'inR':'inL')}this.dir=0;Photo.fill(e);this.back(m,same)}};
@@ -6149,7 +6153,7 @@ SHEETS.shop=function(){const k=nowAt('shop'),s=SP(kind(k)),sh=shelfOf(k),L=sh[2]
   const noSeed=k==='ventrata'||kind(k).f&&FORMS[k].seed<1,noPol=s.flower.self==='auto'||k==='tarnok';
   return['Shop',pickRow(SHELVES.map(x=>({a:'shelf',v:x[0],on:x===sh,img:x[2][0],n:x[1]})),'shv')+
   deck('shop',`<figure>${pic(k)}${n?`<i class="own">${ic('check')}${n}</i>`:''}</figure><div class="inf"><h3>${esc(s.short)}</h3><em>${s.sci}</em>${facts([fact('star',EZ[s.hard],'h'+s.hard,'How hard it is to grow'),fact(pi,pn,'','Where it likes to be'),W.real&&fact(potW[H.pot][1],potW[H.pot][0],'','Pot: '+POTS[H.pot].n),W.real&&fact('sack',mixW[H.soil][0],'',SOILS[H.soil].n)])}
-  <div class="acts">${btn('sprout','Plant','buy',k,{p:'$'+s.price,c:'go',i:'A young plant. '+s.look})}${free?btn('pitcher','Grown','buybig',k,{p:'Free',i:'The same plant, full grown. You have '+free+' left.'}):paidShop('grown')&&!Paid.has('grown')?btn('pitcher','Grown','paid','grown',{p:'Real $',i:'Full-grown plants cost real money. An adult has to pay.'}):''}${btn('gem','Glass','glasspage',k,{p:Glass.cost()?'$'+Glass.P:'',i:'The same plant in clear glass. You can see right inside it. Game money, not real money.'})}${noSeed?'':btn('seeds','Seeds','buyseed',k,{p:'$3',i:'A packet of 12 seeds.'})}${noPol?'':btn('pollinate','Pollen','buypollen',k,{p:'$4',i:'Pollen by post, to cross with a flower of your own.'})}</div></div>`,{n:s.short,i:s.look+' '+(s.note||'')+' From: '+s.from+'.'})+film(L,k)]};
+  <div class="acts">${btn('sprout','Plant','buy',k,{p:'$'+s.price,c:'go',i:'A young plant. '+s.look})}${free?btn('pitcher','Grown','buybig',k,{p:'Free',i:'The same plant, full grown. You have '+free+' left.'}):paidShop('grown')&&!Paid.has('grown')?btn('pitcher','Grown','paid','grown',{p:UI.paidCash('grown'),i:'Five full-grown plants of your choice, for real money or Trap Coins.'}):''}${btn('gem','Glass','glasspage',k,{p:Glass.cost()?'$'+Glass.P:'',i:'The same plant in clear glass. You can see right inside it. Game money, not real money.'})}${noSeed?'':btn('seeds','Seeds','buyseed',k,{p:'$3',i:'A packet of 12 seeds.'})}${noPol?'':btn('pollinate','Pollen','buypollen',k,{p:'$4',i:'Pollen by post, to cross with a flower of your own.'})}</div></div>`,{n:s.short,i:s.look+' '+(s.note||'')+' From: '+s.from+'.'})+film(L,k)]};
 
 /* ---------- water, potting mixes and pots ---------- */
 SHEETS.supplies=function(){const s=stock(),W0=W.sandbox;
@@ -6182,21 +6186,28 @@ SHEETS.homeset=function(){if(Homes.at==='mn'){const h=hourOf(),n=ar=>HOMEX.mn.sp
   return['Spare room',facts([fact('climate',deg(E.T)),fact('drop',Math.round(E.rh)+'%')])+row('led','Light','led',[[0,'Off'],[40,'40%'],[60,'60%'],[80,'80%'],[100,'100%']],'Full brightness is about 330 µmol on the shelves.')+row('clock','Hours','hrs',[8,10,12,14,16].map(v=>[v,v+' h']),'Counted from 7:00. Long days stop a flytrap from resting, so give it winter on the deck.')+
     row('climate','Heat','heat',[16,18,20,22,24].map(v=>[v,deg(v)]),'Heating by day.')+row('humid','Mist','hum',[[0,'Off'],[50,'50%'],[60,'60%'],[70,'70%']],'A heated room gets dry in winter. Nepenthes make more pitchers with this on.')]};
 
-/* ---------- specials and the hybrid book ---------- */
+/* ---------- specials, in-app purchases and the hybrid book ---------- */
 const paidShop=k=>!!(UI.paid&&UI.paid(k));
-/* one thing that only real money buys: yours already, for sale here, or only in the version on macroez.com */
-const paidTile=(k,o)=>{const own=o.own,shop=paidShop(k);return tile({...o,own:undefined,a:own?o.a:shop?'paid':null,v:own?o.v:shop?k:undefined,p:own?o.p:shop?(o.each&&UI.paidCash&&UI.paidCash(k)||'Real $'):'',lock:own||shop?'':(W.real?'Extras do not work in Real life mode.':UI.paidWhy?UI.paidWhy():'Sold for real money, in the version of the game on macroez.com.'),i:o.i+(own?'':' Costs real money; an adult has to pay.')})};
+/* one thing that costs real money: yours already, for sale here, or only in the version on macroez.com. Dollars on the tag, Trap Coins below */
+const paidTile=(k,o)=>{const own=o.own,shop=paidShop(k),co=shop&&UI.paidCoins(k);return tile({...o,own:undefined,a:own?o.a:shop?'paid':null,v:own?o.v:shop?k:undefined,s:!own&&co?fmtN(co)+' coins':o.s,p:own?o.p:shop?UI.paidCash(k):'',lock:own||shop?'':(W.real?'Extras do not work in Real life mode.':UI.paidWhy?UI.paidWhy(k):'Sold for real money, in the version of the game on macroez.com.'),i:o.i+(own?'':' Costs real money or Trap Coins.')})};
 /* six plants sold together: the price stands next to the heading */
-const setP=k=>!Paid.has(k)&&paidShop(k)&&UI.paidCash?`<small>all six for ${UI.paidCash(k)}</small>`:'';
-SHEETS.specials=function(){const mo=Specials.perk('month'),left=Paid.left(),farm=Specials.unbuilt(),rare=RARE.filter(k=>Paid.rare(k)),col=COLLECT.filter(k=>Paid.col(k));
-  return['Specials',(left?facts([fact('gift',left+' free grown '+(left===1?'plant':'plants'),'ok')]):'')+(W.real?'':tiles([tile({a:mo?null:'buyperk',v:'month',ic:'skip',n:'Month / second',ok:mo,p:mo?'':'$'+fmtN(MONTHP),i:'A faster time setting: a whole month passes every second. It costs a fortune, and only money earned in the game can buy it.'})],'big'))+
-   `<h3>${ic('card')}Real money only</h3>`+(UI.realTile?tiles([UI.realTile()].filter(Boolean)):'')+tiles([
-    paidTile('mansion',{each:1,own:Paid.has('mansion'),a:'homego',v:'mn',ic:'mansion',n:'The mansion',s:HOMEX.mn.spots.length+' spots',p:'Go',i:HOMEX.mn.about}),
-    paidTile('land',{each:1,own:Paid.has('land'),a:farm?'buyfarm':null,ic:'tunnel',n:'Whole farm',ok:Paid.has('land')&&!farm,p:farm?'Build':'',i:'Every building on the farm in one go.'}),
-    paidTile('grown',{each:1,own:Paid.has('grown'),a:left?'toshop':null,v:nowAt('shop'),ic:'pitcher',n:GROWN+' grown plants',ok:Paid.has('grown')&&!left,p:left?'Pick '+left:'',i:'Pick any '+GROWN+' plants from the shop, full grown.'})])+
-   `<h3>${ic('moon')}Magic<small>made up, sold one by one</small></h3>`+tiles(MAGIC.map(k=>paidTile(k,{each:1,own:Paid.has(k),a:Paid.magic(k)?'buybig':null,v:k,img:k,n:FORMS[k].short,s:'Full grown',ok:Paid.has(k)&&!Paid.magic(k),p:Paid.magic(k)?'Take':'',i:FORMS[k].look+' Not a real plant.'})))+
-   `<h3>${ic('star')}Rare${setP('rare')}</h3>`+tiles(RARE.map(k=>{const s=SP(kind(k));return paidTile('rare',{own:Paid.has('rare'),a:rare.includes(k)?'buybig':null,v:k,img:k,n:s.short,s:'Full grown',ok:Paid.has('rare')&&!rare.includes(k),p:rare.includes(k)?'Take':'',i:s.look})}))+
-   `<h3>${ic('flower')}Collector${setP('collect')}</h3>`+tiles(COLLECT.map(k=>{const s=SP(kind(k));return paidTile('collect',{own:Paid.has('collect'),a:col.includes(k)?'buybig':null,v:k,img:k,n:s.short,s:'Full grown',ok:Paid.has('collect')&&!col.includes(k),p:col.includes(k)?'Take':'',i:s.look})}))]};
+const setP=k=>!Paid.has(k)&&paidShop(k)?`<small>all six for ${UI.paidCash(k)}${UI.paidCoins(k)?' or '+UI.paidCoins(k)+' coins':''}</small>`:'';
+/* game money only */
+SHEETS.specials=function(){const mo=Specials.perk('month');
+  return['Specials',tiles([...(W.real?[]:[tile({a:mo?null:'buyperk',v:'month',ic:'skip',n:'Month / second',ok:mo,p:mo?'':'$'+fmtN(MONTHP),i:'A faster time setting: a whole month passes every second. It costs a fortune, and only money earned in the game can buy it.'})]),
+    tile({a:'glasspage',v:'',ic:'gem',n:'Glass plants',s:'See inside',p:Glass.cost()?'$'+Glass.P:'Free',i:'Any plant in clear glass, so you can see the bugs and the fluid inside. Game money.'})],'big')]};
+/* everything that costs real money, in one place */
+SHEETS.iap=function(){const left=Paid.left(),farm=Specials.unbuilt(),gl=Paid.glass(),six=(id,L,free)=>tiles(L.map(k=>{const s=SP(kind(k)),t=free(k);return paidTile(id,{own:Paid.has(id),a:t?'buybig':null,v:k,img:k,n:s.short,s:'Full grown',ok:Paid.has(id)&&!t,p:t?'Take':'',i:s.look})}));
+  return['In-App Purchases',(UI.iapTop?UI.iapTop():`<p class="lead">These cost <b>real money</b>. They are only sold in the version of the game on macroez.com.</p>`)+
+   `<h3>${ic('gift')}Sets</h3>`+tiles([
+    paidTile('mansion',{own:Paid.has('mansion'),a:'homego',v:'mn',ic:'mansion',n:'The mansion',s:HOMEX.mn.spots.length+' spots',p:'Go',i:HOMEX.mn.about}),
+    paidTile('land',{own:Paid.has('land'),a:farm?'buyfarm':null,ic:'tunnel',n:'All buildings',ok:Paid.has('land')&&!farm,p:farm?'Build farm':'',i:'Every greenhouse size, every house and every farm building.'}),
+    paidTile('grown',{own:Paid.has('grown'),a:left?'toshop':null,v:nowAt('shop'),ic:'pitcher',n:GROWN+' grown plants',ok:Paid.has('grown')&&!left,p:left?'Pick '+left:'',i:'Pick any '+GROWN+' plants from the shop, full grown.'}),
+    paidTile('glass',{own:gl>0,a:'glasspage',v:'',ic:'gem',n:'Glass plant',s:gl?'Yours':'',p:gl?'Use '+gl:'',i:'Turns one plant of your choice to clear glass. You can also pay for glass with $'+Glass.P+' of game money.'}),
+    ...(UI.paid?[paidTile('all',{own:Paid.has('all'),a:null,ic:'star',n:'Everything',ok:Paid.has('all'),i:'All the plants, all the buildings and the mansion. Glass plants and Trap Coins are separate.'})]:[])],'big')+
+   `<h3>${ic('moon')}Magic<small>made up, sold one by one</small></h3>`+tiles(MAGIC.map(k=>paidTile(k,{own:Paid.has(k),a:Paid.magic(k)?'buybig':null,v:k,img:k,n:FORMS[k].short,s:'Full grown',ok:Paid.has(k)&&!Paid.magic(k),p:Paid.magic(k)?'Take':'',i:FORMS[k].look+' Not a real plant.'})))+
+   `<h3>${ic('star')}Rare${setP('rare')}</h3>`+six('rare',RARE,k=>Paid.rare(k))+
+   `<h3>${ic('flower')}Collector${setP('collect')}</h3>`+six('collect',COLLECT,k=>Paid.col(k))+(UI.iapFoot?UI.iapFoot():'')]};
 const parentK=t=>t==='nalata'?'alata':t;
 SHEETS.grex=function(){const got=W.grex||{},L=Object.entries(GREX);
   return['Hybrids',facts([fact('flower',Object.keys(got).length+' / '+L.length+' made'),fact('pollinate','Only by crossing','','These are never sold. Pollinate one parent with the other.')])+tiles(L.map(([k,g])=>{const[a,b]=k.split('+').map(parentK),miss=[a,b].find(x=>!W.plants.some(p=>p.h>0&&tspOf(kindOf(p))===tspOf(x)));
@@ -6432,22 +6443,31 @@ const Glass={
   buy(k){const no=this.ok();if(no)return UI.say(no);const p=buy(k,false,true);if(typeof p==='string')return UI.say(p);W.money-=this.cost();p.glass=1;this.done(p,'Your '+pname(p)+' is here. It grows like any other, but you can see right into it.')},
   turn(p){if(!p||p.glass)return;const no=p.h<=0?'It is dead. Glass will not save it.':this.ok();if(no)return UI.say(no);W.money-=this.cost();p.glass=1;say(p,pname(p)+' turned to clear glass.');this.done(p,'Clear glass, from root to tip. It is still alive: water it and feed it as before.')},
   done(p,t){Snd.good();UI.sheet(null);UI.cash();Views.sync(0,Play.T);UI.tool('look');Cam.focus(p);UI.plant();UI.say(t);Save.write()},
+  /* one that was paid for with real money or Trap Coins. g: {k} a new plant of that kind, or {id} one you have. It sells for no more than
+     the plain plant, so real money never turns into game money. Gives back whether it worked */
+  use(g){
+    if(!Paid.glass())return false;let p;
+    if(g.k){p=buy(g.k,false,true);if(typeof p==='string'){UI.say(p+' Your glass plant is still waiting for you.','warn');return false}}
+    else{p=W.plants.find(x=>x.id===g.id);if(!p||p.glass||p.h<=0||p.stage!=='plant')return false;say(p,pname(p)+' turned to clear glass.')}
+    W.gl=(W.gl||0)+1;p.glass=1;p.paidGl=1;this.done(p,g.k?'Your '+pname(p)+' is here. It grows like any other, but you can see right into it.':'Clear glass, from root to tip. It is still alive: water it and feed it as before.');return true},
   flip(p){if(!p||!p.glass)return;p.glass=-p.glass;Snd.ui();UI.plant();G.shadowDirty=2;UI.say(isGlass(p)?'Glass again.':'Back to its real colours. Switch it to glass again whenever you like, for free.')}
 };
 
 /* the glass page: flip through the plants as they look in glass, or see what the one in front of you would look like */
 SHEETS.glass=function(){
-  const q=UI.gl||0,p=q&&W.plants.find(x=>x.id===q),k=p?kindOf(p):nowAt('glass'),s=SP(kind(k)),L=p?[]:shelfOf(k)[2].flatMap(x=>CATALOG[x]),c=Glass.cost(),
+  const q=UI.gl||0,p=q&&W.plants.find(x=>x.id===q),k=p?kindOf(p):nowAt('glass'),s=SP(kind(k)),L=p?[]:shelfOf(k)[2].flatMap(x=>CATALOG[x]),c=Glass.cost(),have=Paid.glass(),real=!have&&UI.paidWhy&&c&&!W.real,
     in1={pit:['pitcher','Bugs + fluid','You can see the fluid standing in each pitcher, and the bugs that fell in.'],snap:['trap','Bug inside','You can see the bug inside a closed trap.'],sticky:['drop','Dew + hairs','You can see every drop of glue and the hairs that carry it.'],suction:['trap','Tiny prey','You can see the tiny animals inside its traps. Look under the water or the soil too.']}[s.trap];
   const body=`<figure class="gls"><img data-k="${k}~g" alt="" width="480" height="360"></figure><div class="inf"><h3>${p?esc(pname(p)):'Glass '+esc(s.short)}</h3><em>${s.sci}</em>${facts([fact('gem','Clear','','See-through glass with a bright outline'),fact(in1[0],in1[1],'',in1[2]),fact('sprout',p?'Yours':'Young','',p?'This very plant, with everything it has grown and caught':'A young plant. It grows like any other')])}
-  <div class="acts">${btn('gem',p?'Turn to glass':'Buy','glassbuy',p?'':k,{c:'go',p:c?'$'+c:'',i:(p?'Turns this plant to clear glass. After that you can switch between glass and its real colours for free.':'A young plant made of clear glass.')+' Game money, not real money. Cuttings and seed from it are ordinary plants.'})}${btn('prev',p?'Back':'Shop',p?'close':'toshop',p?'':k)}</div></div>`;
-  return['Glass',(p?`<div class="deck one"><div class="dk">${body}</div></div>`:deck('glass',body,{n:'Glass '+s.short,i:in1[2]+' It costs game money, and you can sell it again for $'+Glass.B+' more than the plain plant.'})+film(L,k))]};
+  <div class="acts">${btn('gem',real?'Game':p?'Turn to glass':'Buy','glassbuy',p?'':k,{c:'go',p:c?'$'+c:'',i:(p?'Turns this plant to clear glass. After that you can switch between glass and its real colours for free.':'A young plant made of clear glass.')+' Game money, not real money. Cuttings and seed from it are ordinary plants.'})}${have?btn('gift','Use yours','glassuse',p?'':k,{p:have+' left',i:'You paid for '+(have===1?'this one':'these')+' with real money or Trap Coins. '+(p?'Turns this plant to glass.':'A young plant of this kind, in glass.')}):real?btn('card','Real','glassreal',p?'':k,{p:UI.paidCash('glass')||'$0.99',i:'The same glass plant for real money or Trap Coins, instead of game money. An adult has to pay.'}):''}${btn('prev',p?'Back':'Shop',p?'close':'toshop',p?'':k)}</div></div>`;
+  return['Glass',(p?`<div class="deck one"><div class="dk">${body}</div></div>`:deck('glass',body,{n:'Glass '+s.short,i:in1[2]+' Bought with game money, it sells for $'+Glass.B+' more than the plain plant.'})+film(L,k))]};
 FLIP.glass=()=>FLIP.shop();
 Object.assign(UI.A,{
   glasspage(v){UI.gl=0;if(v)UI.m.glass=v;UI.sheet('glass')},
   glassthis(){const p=Play.plant();if(!p)return;UI.gl=p.id;UI.sheet('glass')},
   glassbuy(v){v?Glass.buy(v):Glass.turn(W.plants.find(x=>x.id===UI.gl))},
-  glassflip(){Glass.flip(Play.plant())}
+  glassflip(){Glass.flip(Play.plant())},
+  glassuse(v){Glass.use(v?{k:v}:{id:UI.gl})},
+  glassreal(v){UI.paidGlass(v?{k:v}:{id:UI.gl})}
 });
 {const su=setUnder;setUnder=function(on){su(on);Glass.under(Play.under&&isGlass(Play.plant()))};
  const ac=UI.acts;UI.acts=function(p){const h=ac.call(this,p);if(p.box||p.wild||p.stage!=='plant'||p.h<=0&&!p.glass)return h;
@@ -6803,7 +6823,7 @@ const tool0=UI.tool.bind(UI);UI.tool=function(k){if(O.visiting&&k!=='look'){UI.s
 const pack0=Save.pack.bind(Save);Save.pack=function(){return O.visiting&&O.home?O.home:pack0()};
 const write0=Save.write.bind(Save);Save.write=function(){write0();if(!O.visiting){O.dirty=true;if(Date.now()-O.lastUp>6e4)O.up()}};
 const acts0=UI.acts.bind(UI);UI.acts=function(p){const h=acts0(p);return O.can()&&p&&p.stage==='plant'?h.replace(/<\/div>$/,'<button data-a="ongive">Give to a player</button></div>'):h};
-const sheet0=UI.sheet.bind(UI);UI.sheet=function(k){if(O.visiting&&/^(shop|seeds|trip|mail|show|climate|gear|supplies|specials|repot|start|farm|homes|homeset|design|grex|needs|save|moveto|deco|pick)$/.test(k||'')){UI.say('Go home to do that.');return}return sheet0(k)};
+const sheet0=UI.sheet.bind(UI);UI.sheet=function(k){if(O.visiting&&/^(shop|seeds|trip|mail|show|climate|gear|supplies|specials|iap|glass|repot|start|farm|homes|homeset|design|grex|needs|save|moveto|deco|pick)$/.test(k||'')){UI.say('Go home to do that.');return}return sheet0(k)};
 addEventListener('pagehide',()=>O.beacon());
 /* the Online page and the visiting bar */
 const st=document.createElement('style');st.textContent=`
@@ -6991,34 +7011,48 @@ const IS={grown:`Pick any ${GROWN} plants from the shop, full grown, for free. Y
   land:'Every greenhouse size, every house and every farm building, free to put up in every greenhouse you start.',
   mansion:'A glass-roofed mansion with its own room for every kind of carnivorous plant, '+HOMEX.mn.spots.length+' places in all. Each room keeps the weather its plants like.',
   ...Object.fromEntries(MAGIC.map(k=>[k,FORMS[k].look+' A made-up plant, full grown, one in every greenhouse you start.'])),
-  all:'Everything on this page, for less: all the plants, all the buildings and the mansion.'};
-const cash=c=>'$'+(c/100).toFixed(2),names=L=>L.map(k=>(Shop.items.find(i=>i.id===k)||{}).name||k);
-const Shop=window.Shop={open:false,test:false,items:[],owned:[],wait:null,pick:null,err:'',
-  own(k){return this.owned.includes(k)||(this.owned.includes('all')&&k in IS)},
+  glass:'Turns one plant of your choice to clear glass, so you can see the bugs and the fluid inside. Each one you buy gives you one in every greenhouse you start.',
+  all:'All the plants, all the buildings and the mansion, for less. Glass plants and Trap Coins are separate.'};
+const cash=c=>'$'+(c/100).toFixed(2),nm=n=>fmtN(n)+' Trap Coins';
+/* things that can be bought again and again: coins, and glass for one plant at a time */
+const pack=k=>/^coins\d+$/.test(k),many=k=>k==='glass'||pack(k);
+const Shop=window.Shop={open:false,test:false,items:[],packs:[],owned:[],coins:0,glass:0,wait:null,pick:null,err:'',cerr:'',
+  own(k){return!many(k)&&(this.owned.includes(k)||(this.owned.includes('all')&&k in IS))},
+  item(k){return this.items.find(i=>i.id===k)||this.packs.find(i=>i.id===k)},
   /* what this player owned last time, so it works offline too. The server's answer replaces it */
-  recall(){try{const k=JSON.parse(localStorage.getItem(KEEP)||'null');if(k&&O.user&&k.uid===O.user.id)this.owned=k.owned}catch(e){}},
+  recall(){try{const k=JSON.parse(localStorage.getItem(KEEP)||'null');if(k&&O.user&&k.uid===O.user.id)this.take(k)}catch(e){}},
+  /* what the server says this player has */
+  take(j){this.owned=Array.isArray(j.owned)?j.owned.filter(k=>IS[k]):[];this.coins=Math.max(0,+j.coins||0);this.glass=Math.max(0,+j.glass||0);try{localStorage.setItem(KEEP,JSON.stringify({uid:O.user.id,owned:this.owned,coins:this.coins,glass:this.glass}))}catch(e){}},
   async call(q,body){const{data}=await O.sb.auth.getSession(),tok=data&&data.session&&data.session.access_token;if(!tok)throw new Error('Sign in first.');
     const r=await fetch(URL0+(q||''),{method:body?'POST':'GET',cache:'no-store',headers:{apikey:O.key,Authorization:'Bearer '+tok,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
-    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||j.message||'The shop didn’t answer ('+r.status+').');return j},
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||j.message||'The shop didn’t answer ('+r.status+').'),{status:r.status});return j},
   /* payment pages that were opened and not heard from yet. They are kept on this computer, so closing or reloading the game loses nothing */
   paying(L){try{const all=JSON.parse(localStorage.getItem(PAYING)||'[]').filter(x=>Date.now()-x.t<2592e5),me=x=>O.user&&x.uid===O.user.id;if(L){localStorage.setItem(PAYING,JSON.stringify([...all.filter(x=>!me(x)),...L].slice(-12)));return L}return all.filter(me)}catch(e){return L||[]}},
   /* ask the shop about each of them again */
   async check(item){if(this.checking||!O.user)return;this.checking=true;this.seen=Date.now();try{for(const x of this.paying())if((!item||x.item===item)&&!this.own(x.item))await this.load(x.id)}finally{this.checking=false}},
   async load(ses){if(!O.user||!O.prof)return;const uid=O.user.id;let j;try{j=await this.call(ses?'?session='+encodeURIComponent(ses):'')}catch(e){if(ses){this.warn='The payment could not be checked just now. The game keeps trying.'+(this.test?' ('+e.message+')':'');this.show()}return false}if(!O.user||O.user.id!==uid)return;this.warn='';
-    const had=this.owned.slice();this.open=!!j.open;this.test=!!j.test;this.items=(j.items||[]).filter(i=>IS[i.id]);this.owned=Array.isArray(j.owned)?j.owned.filter(k=>IS[k]):[];
-    try{localStorage.setItem(KEEP,JSON.stringify({uid,owned:this.owned}))}catch(e){}if(j.note)this.warn=j.note;
-    const got=this.owned.filter(k=>!had.includes(k)),P=this.paying(),mine=got.filter(k=>P.some(x=>x.item===k));if(P.some(x=>this.own(x.item)))this.paying(P.filter(x=>!this.own(x.item)));
-    if(mine.length){if(this.wait&&this.own(this.wait.item)){this.wait=null;this.pick=null}this.err='';Snd.good();UI.say('Thank you! '+names(mine).join(' and ')+(mine.length>1?' are':' is')+' yours.','good');if(!O.visiting&&!Trip.on){UI.sheet('real');return true}}
-    this.show();return true},
-  show(){if(/^(specials|real|realbuy)$/.test(UI.open||''))UI.sheet(UI.open)},
-  clear(){this.open=false;this.items=[];this.owned=[];this.wait=null;this.pick=null;this.err=this.warn=''},
+    const had=this.owned.slice();this.open=!!j.open;this.test=!!j.test;this.items=(j.items||[]).filter(i=>IS[i.id]);this.packs=(j.packs||[]).filter(i=>pack(i.id));this.take(j);if(j.note)this.warn=j.note;
+    const P=this.paying(),hit=ses&&j.got&&P.find(x=>x.id===ses),mine=this.owned.filter(k=>!had.includes(k)&&P.some(x=>x.item===k)),done=x=>this.own(x.item)||x===hit;if(hit&&many(hit.item))mine.push(hit.item);
+    if(P.some(done))this.paying(P.filter(x=>!done(x)));if(mine.length){this.arrived(mine);return true}this.show();return true},
+  /* something was paid for, by card or with coins: say so, and go to where it can be used */
+  arrived(L){const w=this.wait,at=UI.open,N=L.map(k=>(this.item(k)||{}).name||k);if(w&&L.includes(w.item)){this.wait=null;this.pick=null}this.err=this.cerr='';Snd.good();UI.say('Thank you! '+N.join(' and ')+(N.length>1||/s$/.test(N[0])?' are':' is')+' yours.','good');if(O.visiting||Trip.on)return;
+    const g=L.includes('glass')&&this.tgt;if(g){this.tgt=null;if(at==='realbuy'&&Glass.use(g))return}
+    const k=this.want,i=L.some(pack)&&this.item(k);if(i&&this.coins>=i.coins&&!this.own(k)){this.want=null;this.start(k);return}UI.sheet('iap')},
+  show(){if(/^(specials|iap|realbuy)$/.test(UI.open||''))UI.sheet(UI.open)},
+  clear(){this.open=false;this.items=[];this.packs=[];this.owned=[];this.coins=this.glass=0;this.wait=this.pick=this.tgt=this.want=this.once=null;this.err=this.warn=this.cerr=''},
   /* the payment page opens in its own tab. Keep asking until the purchase shows up */
-  async start(k){const it=this.items.find(i=>i.id===k);if(!it)return;this.pick=k;this.err='';this.wait=null;this.busy=true;UI.sheet('realbuy');
-    try{if(this.paying().some(x=>x.item===k)){await this.check(k);if(this.own(k)){this.busy=false;return}}const j=await this.call('',{item:k});this.wait={item:k,id:j.id,url:j.url,t0:Date.now(),went:false}}catch(e){this.err=e.message}this.busy=false;if(UI.open==='realbuy')UI.sheet('realbuy')},
+  async start(k){if(!this.item(k))return;this.pick=k;this.err=this.cerr='';this.wait=null;UI.sheet('realbuy');const here=()=>UI.open==='realbuy'&&this.pick===k;
+    try{if(this.paying().some(x=>x.item===k)){await this.check(k);if(this.own(k)||!here())return}const j=await this.call('',{item:k});if(this.pick===k)this.wait={item:k,id:j.id,url:j.url,t0:Date.now(),went:false}}catch(e){if(this.pick===k)this.err=e.message}if(here())UI.sheet('realbuy')},
+  /* pay with Trap Coins. Every press has its own number, kept until the shop gives a clear answer, so trying again after a lost answer never pays twice */
+  async spend(k){const i=this.item(k);if(!i||!i.coins||pack(k)||this.busy)return;if(this.coins<i.coins)return UI.say('You need '+nm(i.coins-this.coins).replace(' Trap',' more Trap')+'.');
+    this.busy=true;this.cerr='';if(!this.once||this.once.k!==k)this.once={k,id:(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10))};const uid=O.user.id;UI.sheet('realbuy');
+    try{const j=await this.call('',{item:k,pay:'coins',once:this.once.id});this.once=null;if(!O.user||O.user.id!==uid)return;this.take(j);this.busy=false;this.wait=null;this.pick=null;this.arrived([k])}
+    catch(e){if(e.status&&e.status<500){this.once=null;this.load()}this.cerr=e.status?e.message:'The shop didn’t answer. Try again: you will not pay twice.'}finally{this.busy=false}if(UI.open==='realbuy')UI.sheet('realbuy')},
   async poll(){const w=this.wait;if(!w||!w.went){if(!document.hidden&&O.user&&O.prof&&this.paying().length){const t=Math.max(...this.paying().map(x=>x.t));if(Date.now()-(this.seen||0)>(Date.now()-t<36e5?3e4:9e5))this.check()}return}if(this.asking||Date.now()-w.t0>36e5)return;if(document.hidden||Date.now()-(this.last||0)<(Date.now()-w.t0<6e5?5000:30000))return;this.last=Date.now();this.asking=true;try{await this.load(w.id)}finally{this.asking=false}}};
 Paid.own=k=>!O.visiting&&Shop.own(k);
+Paid.glassN=()=>O.visiting?0:Shop.glass;
 
-const SICO={grown:['pitcher','5 grown plants'],rare:['star','Rare plants'],collect:['flower','Collector plants'],land:['glass','All buildings'],mansion:['mansion','The mansion'],all:['gift','Everything'],...Object.fromEntries(MAGIC.map(k=>[k,['moon',FORMS[k].short]]))},ORD=Object.keys(SICO);
+const SICO={grown:['pitcher','5 grown plants'],rare:['star','Rare plants'],collect:['flower','Collector plants'],land:['glass','All buildings'],mansion:['mansion','The mansion'],glass:['gem','Glass plants'],all:['gift','Everything'],...Object.fromEntries(MAGIC.map(k=>[k,['moon',FORMS[k].short]]))};
 /* handing over what was bought. n: how much is still waiting in this greenhouse, w: the word on the tile */
 const unbuilt=()=>FARM.filter(f=>!(W.exp||{})[f.id]).length+WINGS.length-(W.ext||0)+HOMESOLD.filter(k=>!Homes.own(k)).length;
 /* unpack every plant of one collection */
@@ -7027,35 +7061,42 @@ const GIVE={grown:{n:()=>Paid.left(),w:n=>'Pick '+n,go(){UI.sheet('shop');UI.say
   rare:unpack(RARE,k=>Paid.rare(k),'rare'),collect:unpack(COLLECT,k=>Paid.col(k),'collector'),
   land:{n:()=>Paid.has('land')?unbuilt():0,w:()=>'Build',go(){W.exp=W.exp||{};for(const f of FARM)if(!W.exp[f.id]){W.exp[f.id]=W.t||1e-6;goal('farm'+FARM.indexOf(f))}while((W.ext||0)<WINGS.length){W.ext=(W.ext||0)+1;goal('wing'+W.ext)}
     for(const k of HOMESOLD)if(!Homes.own(k)){(W.homes=W.homes||{})[k]={t:W.t||1e-6};Homes.set(k);goal('home_'+k)}Farm.sync();Snd.good();G.shadowDirty=3;UI.cash();Save.write();UI.sheet(null);UI.say('Everything is built: three wings, the whole farm and both houses. The farm is through the east door; the houses are under Travel.','good')}},
+  glass:{n:()=>Paid.glass(),w:n=>'Use '+n,go(){UI.A.glasspage('')}},
   mansion:{n:()=>Paid.has('mansion')&&Homes.at!=='mn'?1:0,w:()=>'Go',go(){UI.sheet(null);Homes.go('mn')}},
   ...Object.fromEntries(MAGIC.map(k=>[k,unpack([k],k=>Paid.magic(k),'magic')]))};
 /* magic plants show their picture, everything else an icon */
 const face=k=>MAGIC.includes(k)?{img:k}:{ic:SICO[k][0]};
-const getTile=k=>{const n=GIVE[k].n();return n?tile({a:'realget',v:k,...face(k),n:SICO[k][1],ok:1,p:MAGIC.includes(k)?'Get':GIVE[k].w(n),i:IS[k]}):''},waiting=()=>Object.keys(GIVE).map(getTile).filter(Boolean);
-/* big tiles for the sets, then small picture tiles for the single plants */
-const two=(L,id,f,head)=>{const a=L.filter(x=>!MAGIC.includes(id(x))),b=L.filter(x=>MAGIC.includes(id(x)));return(a.length?tiles(a.map(f),'big'):'')+(b.length?(head||'')+tiles(b.map(f)):'')};
-SHEETS.real=function(){if(!Shop.open&&!Shop.owned.length)return['Real-money shop','<p>The real-money shop is closed right now.</p>'];
-  const buy1=i=>tile({a:'realask',v:i.id,...face(i.id),n:SICO[i.id][1],p:cash(i.cents),i:IS[i.id]+' It works in all your greenhouses, except in Real life mode.'}),mine=Object.keys(GIVE).filter(k=>Shop.own(k)),L=Shop.items.filter(i=>!Shop.own(i.id)).sort((a,b)=>ORD.indexOf(a.id)-ORD.indexOf(b.id)),P=Shop.paying();
-  return['Real-money shop',(Shop.warn?`<p class="onerr">${esc(Shop.warn)}</p>`:'')+(mine.length?`<h3>${ic('gift')}Yours</h3>${W.real?'<p class="warn">'+ic('info')+'Extras do not work in a Real life mode greenhouse.</p>':''}`+two(mine,k=>k,k=>getTile(k)||tile({...face(k),n:SICO[k][1],ok:1,p:W.real?'Off here':'Done',i:IS[k]})):'')+
-   (L.length?(mine.length?`<h3>${ic('card')}More</h3>`:'')+`<p class="lead"><b>Real money</b>, paid once. The whole game works without it.</p>${Shop.test?'<p class="onerr">Test shop: only you see it, and no real money moves. Card 4242 4242 4242 4242, any future date, any three digits.</p>':''}`+two(L,i=>i.id,buy1,`<h3>${ic('moon')}Magic plants<small>made up, sold one by one</small></h3>`):'')+
-   (P.length?`<div class="acts">${btn('redo','I paid: check again','recheck','',{i:'Asks the shop again about a payment that has not arrived yet.'})}</div>`:'')+
-   `<p class="fine">An adult has to do the paying. <a href="${INFO}" target="_blank" rel="noopener">Refunds and contact</a></p>`]};
-SHEETS.realbuy=function(){const i=Shop.items.find(x=>x.id===Shop.pick);if(!i)return SHEETS.real();const w=Shop.wait;
-  return[i.name,(MAGIC.includes(i.id)?`<div class="bigp">${pic(i.id)}</div>`:`<div class="big1">${ic(SICO[i.id][0])}</div>`)+`<p>${IS[i.id]}</p><p><b>${cash(i.cents)} in real money</b>, paid once. ${Shop.test?'This is the test shop, so nothing is really paid.':'If you are under 18, ask a parent or guardian to do this part with their own card.'}</p>`+
-   (Shop.err?`<p class="onerr">${esc(Shop.err)}</p><div class="acts">${btn('redo','Try again','realask',i.id,{c:'go'})}</div>`:
+const getTile=k=>{const n=GIVE[k].n();return n?tile({a:'realget',v:k,...face(k),n:SICO[k][1],ok:1,p:MAGIC.includes(k)?'Get':GIVE[k].w(n),i:IS[k]}):''},waiting=()=>W.real?[]:Object.keys(GIVE).filter(k=>k!=='mansion').map(getTile).filter(Boolean);
+const refunds=`<a href="${INFO}" target="_blank" rel="noopener">Refunds and contact</a>`;
+/* the top of the In-App Purchases tab (the rest of it is in js/pages.js): what is waiting for you, and Trap Coins */
+UI.iapTop=function(){const Y=waiting(),warn=Shop.warn?`<p class="onerr">${esc(Shop.warn)}</p>`:'';
+  if(W.real)return`<p class="warn">${ic('info')}Extras do not work in a Real life mode greenhouse. There, everything is earned. Start a Relaxed one to use them.</p>`;
+  return warn+(Y.length?`<h3>${ic('gift')}Ready for you</h3>`+tiles(Y):'')+
+   (Shop.open?`<p class="lead">Everything below costs <b>real money</b>: pay by card, or with Trap Coins. The whole game works without it.</p>${Shop.test?'<p class="onerr">Test shop: only you see it, and no real money moves. Card 4242 4242 4242 4242, any future date, any three digits.</p>':''}`+
+     (Shop.packs.length?`<h3 id="tcoins">${ic('trapcoin')}Trap Coins<small>You have ${fmtN(Shop.coins)}. 100 coins are $1.</small></h3>`+tiles(Shop.packs.map(p=>tile({a:'realask',v:p.id,ic:'trapcoin',tint:'#9a6a12',n:fmtN(p.coins),s:'coins',p:cash(p.cents),i:nm(p.coins)+' to spend on anything below. They never expire. An adult has to pay.'})),'sm'):''):
+   !O.user?`<p class="lead">These cost <b>real money</b>. Sign in first, so they stay yours.</p><div class="acts">${btn('user','Sign in','sheet','online',{c:'go'})}</div>`:'<p class="lead">The shop for real money is closed right now.</p>')};
+UI.iapFoot=()=>(Shop.paying().length?`<div class="acts">${btn('redo','I paid: check again','recheck','',{i:'Asks the shop again about a payment that has not arrived yet.'})}</div>`:'')+`<p class="fine">An adult has to do the paying. ${refunds}</p>`;
+UI.coinTxt=()=>Shop.open&&Shop.packs.length?ic('trapcoin')+fmtN(Shop.coins):'';
+/* one thing to buy: with coins, or by card */
+SHEETS.realbuy=function(){const i=Shop.item(Shop.pick);if(!i)return SHEETS.iap();const w=Shop.wait,pk=pack(i.id),co=pk?0:i.coins||0,enough=Shop.coins>=co,err=t=>t?`<p class="onerr">${esc(t)}</p>`:'';
+  return[i.name,`<div class="gd buy1">${MAGIC.includes(i.id)?`<figure>${pic(i.id)}</figure>`:`<div class="big1${pk?' gold':''}">${ic(pk?'trapcoin':SICO[i.id][0])}</div>`}<div class="inf"><h3>${esc(i.name)}</h3><p>${pk?'To spend on anything in this tab. They never expire. They only work in Bogkeeper, and they cannot be turned back into money or given to other players.':IS[i.id]}</p>`+
+   (co?err(Shop.cerr)+`<div class="acts">${enough?btn('trapcoin',Shop.busy?'Paying…':'Use coins','coinpay',i.id,{c:'go',p:fmtN(co),off:Shop.busy,i:'Takes '+nm(co)+' straight away. You have '+fmtN(Shop.coins)+'.'}):btn('trapcoin','Get coins','coinget',i.id,{p:fmtN(co),i:'This costs '+nm(co)+'. You have '+fmtN(Shop.coins)+', so you need '+fmtN(co-Shop.coins)+' more.'})}</div>`:'')+
+   (Shop.err?err(Shop.err)+`<div class="acts">${btn('redo','Try again','realask',i.id)}</div>`:
     !w?'<p>Getting the payment page ready…</p>':
-    `<div class="acts"><a class="ac go paylink" href="${esc(w.url)}" target="_blank" rel="noopener" data-a="realgo">${ic('card')}<span>${w.went?'Open the payment page again':'Go to the payment page'}</span></a>${btn('close','Not now','sheet','real')}</div>${w.went?'<p>Waiting for the payment. Come back here when it is done: it unlocks by itself within a few seconds.</p>':''}`)+(Shop.warn?`<p class="onerr">${esc(Shop.warn)}</p>`:'')+
-   `<p class="fine">The payment page belongs to Stripe. The game never sees the card. You can ask for the money back within 21 days: <a href="${INFO}" target="_blank" rel="noopener">refunds and contact</a>.</p>`]};
-Object.assign(UI.A,{realask(v){Shop.start(v)},realget(v){if(GIVE[v]&&GIVE[v].n())GIVE[v].go()},recheck(){UI.say('Checking…');Shop.check().then(()=>{if(Shop.paying().length)UI.say(Shop.warn||'No finished payment found yet. If you paid, try again in a minute.')})},realgo(){if(Shop.wait){const w=Shop.wait;Shop.paying([...Shop.paying().filter(x=>x.id!==w.id),{uid:O.user.id,id:w.id,item:w.item,t:Date.now()}]);Shop.wait.went=true;Shop.wait.t0=Date.now();setTimeout(()=>{if(UI.open==='realbuy')UI.sheet('realbuy')},300)}}});
-/* what the Specials counter may offer for real money here, and why not */
+    `<div class="acts"><a class="ac${co&&enough?'':' go'} paylink" href="${esc(w.url)}" target="_blank" rel="noopener" data-a="realgo">${ic('card')}<span>${w.went?'Open the payment page again':'Pay by card'}</span><b>${cash(i.cents)}</b></a></div>${w.went?'<p>Waiting for the payment. Come back here when it is done: it unlocks by itself within a few seconds.</p>':''}`)+err(Shop.warn)+
+   `<div class="acts">${btn('prev','Back','sheet','iap')}</div></div></div>`+
+   `<p class="fine">${Shop.test?'This is the test shop, so nothing is really paid. ':''}Paying by card is <b>real money</b>, paid once. If you are under 18, a parent or guardian has to do it with their own card. The payment page belongs to Stripe, and the game never sees the card. You can ask for the money back within 21 days. ${refunds}</p>`]};
+Object.assign(UI.A,{realask(v){if(v!=='glass'&&!pack(v))Shop.tgt=null;Shop.start(v)},coinpay(v){Shop.spend(v)},coinget(v){Shop.want=v;UI.sheet('iap');const h=$('tcoins'),b=h&&h.nextElementSibling;if(b&&b.firstElementChild)Menu.to(b.firstElementChild)},
+  realget(v){if(GIVE[v]&&GIVE[v].n())GIVE[v].go()},recheck(){UI.say('Checking…');Shop.check().then(()=>{if(Shop.paying().length)UI.say(Shop.warn||'No finished payment found yet. If you paid, try again in a minute.')})},realgo(){if(Shop.wait){const w=Shop.wait;Shop.paying([...Shop.paying().filter(x=>x.id!==w.id),{uid:O.user.id,id:w.id,item:w.item,t:Date.now()}]);Shop.wait.went=true;Shop.wait.t0=Date.now();setTimeout(()=>{if(UI.open==='realbuy')UI.sheet('realbuy')},300)}}});
+/* what the menus may offer for real money here, and why not */
 UI.paid=k=>Shop.open&&!O.visiting&&!W.real&&(!k||Shop.items.some(i=>i.id===k));
-UI.paidCash=k=>{const i=Shop.items.find(i=>i.id===k);return i?cash(i.cents):''};
-UI.paidWhy=()=>O.visiting?'Go home to buy this.':!O.user?'Sign in under Online first. This costs real money.':'The real-money shop is closed right now.';
-UI.A.paid=v=>{if(UI.paid(v))Shop.start(v);else UI.say(W.real?'Extras do not work in Real life mode.':UI.paidWhy())};
-/* a way in from the Specials counter */
-{UI.realTile=()=>O.visiting?'':W.real?(Shop.owned.length?tile({ic:'card',n:'Your extras',s:'Off here',i:'What you bought does not work in a Real life mode greenhouse. Start a Relaxed one to use it.'}):''):(Shop.open?tile({a:'sheet',v:'real',ic:'card',n:'Real money',s:Shop.test?'Test shop':'',p:'Open',i:'Extras that cost real money. An adult has to pay.'}):'');
- const h0=SHEETS.hello;SHEETS.hello=function(){const r=h0.apply(this,arguments);if(waiting().length)r[1]=r[1].replace(/<\/div>$/,btn('gift','Your extras','sheet','real')+'</div>');return r};
- const sh0=UI.sheet.bind(UI);UI.sheet=function(k){if(O.visiting&&/^real/.test(k||''))return UI.say('Go home to do that.');return sh0(k)}}
+UI.paidCash=k=>{const i=Shop.item(k);return i?cash(i.cents):''};UI.paidCoins=k=>{const i=Shop.item(k);return i&&i.coins||0};
+UI.paidWhy=()=>O.visiting?'Go home to buy this.':!O.user?'Sign in under Online first. This costs real money.':Shop.open?'This is not for sale yet.':'The shop for real money is closed right now.';
+UI.A.paid=v=>{Shop.tgt=Shop.want=null;if(UI.paid(v))Shop.start(v);else UI.say(W.real?'Extras do not work in Real life mode.':UI.paidWhy())};
+/* glass for one plant: g is a kind to buy, or one that is already growing here. It turns to glass as soon as it is paid */
+UI.paidGlass=g=>{UI.A.paid('glass');if(UI.paid('glass'))Shop.tgt=g};
+{const h0=SHEETS.hello;SHEETS.hello=function(){const r=h0.apply(this,arguments);if(waiting().length)r[1]=r[1].replace(/<\/div>$/,btn('gift','Your extras','sheet','iap')+'</div>');return r};
+ const sh0=UI.sheet.bind(UI);UI.sheet=function(k){if(O.visiting&&/^(iap|real)/.test(k||''))return UI.say('Go home to do that.');return sh0(k)}}
 /* signing in loads what you own; signing out forgets it */
 {const c0=O.connect,o0=O.out;O.connect=async function(){Shop.recall();const r=await c0.apply(this,arguments);Shop.load().then(()=>Shop.check());return r};O.out=function(){Shop.clear();return o0.apply(this,arguments)}}
 setInterval(()=>Shop.poll(),1000);

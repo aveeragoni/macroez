@@ -194,7 +194,7 @@ const tool0=UI.tool.bind(UI);UI.tool=function(k){if(O.visiting&&k!=='look'){UI.s
 const pack0=Save.pack.bind(Save);Save.pack=function(){return O.visiting&&O.home?O.home:pack0()};
 const write0=Save.write.bind(Save);Save.write=function(){write0();if(!O.visiting){O.dirty=true;if(Date.now()-O.lastUp>6e4)O.up()}};
 const acts0=UI.acts.bind(UI);UI.acts=function(p){const h=acts0(p);return O.can()&&p&&p.stage==='plant'?h.replace(/<\/div>$/,'<button data-a="ongive">Give to a player</button></div>'):h};
-const sheet0=UI.sheet.bind(UI);UI.sheet=function(k){if(O.visiting&&/^(shop|seeds|trip|mail|show|climate|gear|supplies|specials|repot|start|farm|homes|homeset|design|grex|needs|save|moveto|deco|pick)$/.test(k||'')){UI.say('Go home to do that.');return}return sheet0(k)};
+const sheet0=UI.sheet.bind(UI);UI.sheet=function(k){if(O.visiting&&/^(shop|seeds|trip|mail|show|climate|gear|supplies|specials|iap|glass|repot|start|farm|homes|homeset|design|grex|needs|save|moveto|deco|pick)$/.test(k||'')){UI.say('Go home to do that.');return}return sheet0(k)};
 addEventListener('pagehide',()=>O.beacon());
 /* the Online page and the visiting bar */
 const st=document.createElement('style');st.textContent=`
