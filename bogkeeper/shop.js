@@ -3,8 +3,8 @@
    Nothing shows here until the server says the shop is open for this player. */
 (function(){'use strict';
 const O=window.Online;if(!O)return;
-/* Supabase shows this function as "shop", but its address kept the name it was made with */
-const URL0=O.url+'/functions/v1/smart-service',INFO='https://macroez.com/bogkeeper/shop.html',KEEP='bogkeeper-owned',PAYING='bogkeeper-paying';
+/* the shop has its own server program on Cloudflare: app/shop/worker. Accounts stay on Supabase */
+const URL0='https://shop.macroez.com/',INFO='https://macroez.com/bogkeeper/shop.html',KEEP='bogkeeper-owned',PAYING='bogkeeper-paying';
 const IS={grown:`Pick any ${GROWN} plants from the shop, full grown, for free. You get ${GROWN} in every greenhouse you start.`,
   rare:'One of each, full grown: '+RARE.map(k=>SP(kind(k)).short).join(', ')+'. You get them in every greenhouse you start.',
   collect:'Six famous plants that are only sold here, one of each, full grown: '+COLLECT.map(k=>SP(kind(k)).short).join(', ')+'.',
@@ -24,14 +24,14 @@ const Shop=window.Shop={open:false,test:false,items:[],packs:[],owned:[],coins:0
   /* what the server says this player has */
   take(j){this.owned=Array.isArray(j.owned)?j.owned.filter(k=>IS[k]):[];this.coins=Math.max(0,+j.coins||0);this.glass=Math.max(0,+j.glass||0);try{localStorage.setItem(KEEP,JSON.stringify({uid:O.user.id,owned:this.owned,coins:this.coins,glass:this.glass}))}catch(e){}},
   async call(q,body){const{data}=await O.sb.auth.getSession(),tok=data&&data.session&&data.session.access_token;if(!tok)throw new Error('Sign in first.');
-    const r=await fetch(URL0+(q||''),{method:body?'POST':'GET',cache:'no-store',headers:{apikey:O.key,Authorization:'Bearer '+tok,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+    const r=await fetch(URL0+(q||''),{method:body?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+tok,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
     const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||j.message||'The shop didn’t answer ('+r.status+').'),{status:r.status});return j},
   /* payment pages that were opened and not heard from yet. They are kept on this computer, so closing or reloading the game loses nothing */
   paying(L){try{const all=JSON.parse(localStorage.getItem(PAYING)||'[]').filter(x=>Date.now()-x.t<2592e5),me=x=>O.user&&x.uid===O.user.id;if(L){localStorage.setItem(PAYING,JSON.stringify([...all.filter(x=>!me(x)),...L].slice(-12)));return L}return all.filter(me)}catch(e){return L||[]}},
   /* ask the shop about each of them again */
   async check(item){if(this.checking||!O.user)return;this.checking=true;this.seen=Date.now();try{for(const x of this.paying())if((!item||x.item===item)&&!this.own(x.item))await this.load(x.id)}finally{this.checking=false}},
   async load(ses){if(!O.user||!O.prof)return;const uid=O.user.id;let j;try{j=await this.call(ses?'?session='+encodeURIComponent(ses):'')}catch(e){if(ses){this.warn='The payment could not be checked just now. The game keeps trying.'+(this.test?' ('+e.message+')':'');this.show()}return false}if(!O.user||O.user.id!==uid)return;this.warn='';
-    const had=this.owned.slice();this.open=!!j.open;this.test=!!j.test;this.items=(j.items||[]).filter(i=>IS[i.id]);this.packs=(j.packs||[]).filter(i=>pack(i.id));this.take(j);if(j.note)this.warn=j.note;
+    const had=this.owned.slice();this.open=!!j.open;this.test=!!j.test;this.only=!!j.only;this.items=(j.items||[]).filter(i=>IS[i.id]);this.packs=(j.packs||[]).filter(i=>pack(i.id));this.take(j);if(j.note)this.warn=j.note;
     const P=this.paying(),hit=ses&&j.got&&P.find(x=>x.id===ses),mine=this.owned.filter(k=>!had.includes(k)&&P.some(x=>x.item===k)),done=x=>this.own(x.item)||x===hit;if(hit&&many(hit.item))mine.push(hit.item);
     if(P.some(done))this.paying(P.filter(x=>!done(x)));if(mine.length){this.arrived(mine);return true}this.show();return true},
   /* something was paid for, by card or with coins: say so, and go to where it can be used */
@@ -72,7 +72,7 @@ const refunds=`<a href="${INFO}" target="_blank" rel="noopener">Refunds and cont
 UI.iapTop=function(){const Y=waiting(),warn=Shop.warn?`<p class="onerr">${esc(Shop.warn)}</p>`:'';
   if(W.real)return`<p class="warn">${ic('info')}Extras do not work in a Real life mode greenhouse. There, everything is earned. Start a Relaxed one to use them.</p>`;
   return warn+(Y.length?`<h3>${ic('gift')}Ready for you</h3>`+tiles(Y):'')+
-   (Shop.open?`<p class="lead">Everything below costs <b>real money</b>: pay by card, or with Trap Coins. The whole game works without it.</p>${Shop.test?'<p class="onerr">Test shop: only you see it, and no real money moves. Card 4242 4242 4242 4242, any future date, any three digits.</p>':''}`+
+   (Shop.open?`<p class="lead">Everything below costs <b>real money</b>: pay by card, or with Trap Coins. The whole game works without it.</p>${Shop.test?'<p class="onerr">Test shop: only you see it, and no real money moves. Card 4242 4242 4242 4242, any future date, any three digits.</p>':Shop.only?'<p class="onerr">Only you can see this shop for now, but the money is real.</p>':''}`+
      (Shop.packs.length?`<h3 id="tcoins">${ic('trapcoin')}Trap Coins<small>You have ${fmtN(Shop.coins)}. 100 coins are $1.</small></h3>`+tiles(Shop.packs.map(p=>tile({a:'realask',v:p.id,ic:'trapcoin',tint:'#9a6a12',n:fmtN(p.coins),s:'coins',p:cash(p.cents),i:nm(p.coins)+' to spend on anything below. They never expire. An adult has to pay.'})),'sm'):''):
    !O.user?`<p class="lead">These cost <b>real money</b>. Sign in first, so they stay yours.</p><div class="acts">${btn('user','Sign in','sheet','online',{c:'go'})}</div>`:'<p class="lead">The shop for real money is closed right now.</p>')};
 UI.iapFoot=()=>(Shop.paying().length?`<div class="acts">${btn('redo','I paid: check again','recheck','',{i:'Asks the shop again about a payment that has not arrived yet.'})}</div>`:'')+`<p class="fine">An adult has to do the paying. ${refunds}</p>`;
