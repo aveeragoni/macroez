@@ -193,8 +193,9 @@ async function handle(req) {
 return async (req) => {
   try { return await handle(req); } catch (e) {
     console.error(e);
-    // while testing, say what went wrong; with real money, keep it short
-    return reply({ error: isLive() ? 'Something went wrong. Nothing was charged by this step. Try again in a minute.' : String(e.message || e) }, 500);
+    // while only the tester can shop, say what went wrong; once everybody can, keep it short. Never a key, not even part of one
+    const why = String(e.message || e).replace(/\b(sk|rk|pk|whsec)_[\w*]+/g, '$1_...');
+    return reply({ error: 'Something went wrong. Nothing was charged by this step. ' + (everybody() ? 'Try again in a minute.' : 'The reason: ' + why) }, 500);
   }
 };
 }
