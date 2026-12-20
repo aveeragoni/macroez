@@ -133,14 +133,54 @@ function traits(r,A,B){
 /* turn a saved record into something the game can grow */
 function hydrate(id,r){
   const f=FORMS[id]={...r,id,seed:0,x:1,g:{...r.g}};if(f.g.c){f.g.c={...f.g.c};const T=f.g.c.tab;if(T){const[a,b]=[untab(T.p0),untab(T.p1)];Object.assign(f.g.c,{r:untab(T.r),hood:untab(T.hood),cross:untab(T.cross),pitch:q=>t=>a(t)+q*b(t)});for(const k of['mt','ml'])f.g.c[k]=SAR[f.sp][k]}}
+  /* a mutant is drawn with the same curves as the plant it was */
+  if(r.mut){const o=FORMS[r.mut];if(o&&o.sp===f.sp){for(const k in o.g)if(typeof o.g[k]==='function'&&!(k in f.g))f.g[k]=o.g[k];if(o.g.c&&f.g.c)for(const k in o.g.c)if(typeof o.g.c[k]==='function'&&!(k in f.g.c))f.g.c[k]=o.g.c[k]}}
   const nm=k=>FORMS[k]?FORMS[k].spec?FORMS[k].spec.short:FORMS[k].short:SPECIES[k]?SPECIES[k].short:'unknown';
-  f.spec=Object.assign(Object.create(SPECIES[f.sp]),{sci:r.sci,from:'Raised in your own greenhouse. Mother: '+nm(r.ma)+'. Father: '+nm(r.pa),price:r.price,hard:r.hard,look:r.look,note:'Nobody else has this plant. Cuttings and divisions are exact copies. Its seedlings won’t be.'},r.o);
+  f.spec=Object.assign(Object.create(SPECIES[f.sp]),{sci:r.sci,from:r.mut?'A mutation that turned up in a greenhouse':'Raised in your own greenhouse. Mother: '+nm(r.ma)+'. Father: '+nm(r.pa),price:r.price,hard:r.hard,look:r.look,note:'Nobody else has this plant. Cuttings and divisions are exact copies. Its seedlings won’t be.'},r.o);
   Object.defineProperty(f.spec,'short',{get:()=>W.hyb[id]?W.hyb[id].short:r.short,enumerable:true});Object.defineProperty(f.spec,'n',{get:()=>f.spec.short});return f;
 }
 function addHyb(r){const id='x'+W.id++;W.hyb[id]=r;hydrate(id,r);return id}
 function dropHyb(id){delete W.hyb[id];delete FORMS[id]}
 function loadHyb(){for(const k in FORMS)if(FORMS[k].x)delete FORMS[k];for(const k in W.hyb)hydrate(k,likeGrex(W.hyb[k],W.hyb[k].grex))}
 const kindOf=p=>p.f||p.sp;
+/* ---------- mutations: now and then a growing plant changes by itself. Growers call it a sport. Nobody is told: the plant keeps its
+   name, and you find out by looking. It becomes a kind of its own, so cuttings, seed and saves carry the change on ---------- */
+const rootOf=k=>FORMS[k]&&FORMS[k].mut||k,trueF=p=>{const k=p.f&&rootOf(p.f);return k&&FORMS[k]&&FORMS[k].sp===p.sp?k:undefined};
+const Mut={
+  body(r,f){for(const k in r.mat)if(!/^(pt|sep|umb)/.test(k))f(r.mat[k],k)},
+  to(r,a,ka,b,kb,c,kc,fl){this.body(r,m=>{m.cA=mixc(m.cA,a,ka);m.cB=mixc(m.cB,b,kb);if(m.iA)m.iA=mixc(m.iA,a,ka);if(m.iB)m.iB=mixc(m.iB,b,kb);if(c){m.cR=mixc(m.cR,c,kc);if(m.iR)m.iR=mixc(m.iR,c,kc)}if(fl!==undefined)m.flush=clamp((m.flush||0)+fl,0,.7)})},
+  /* how often, what changed, and how. The last one is the kind of plant it can happen to, if not all */
+  L:[
+   [3,'much darker than it was',(r,M)=>M.body(r,m=>{m.cA=tweak(m.cA,0,.02,-.10);m.cB=tweak(m.cB,0,.02,-.10);m.cR=tweak(m.cR,0,.05,-.10);m.flush=Math.min(.65,(m.flush||0)+.30)}),r=>r.af!==2],
+   [3,'colours much stronger than before',(r,M)=>M.body(r,m=>{m.cA=tweak(m.cA,0,.22,0);m.cB=tweak(m.cB,0,.16,0);m.cR=tweak(m.cR,0,.28,.03)})],
+   [2,'pale and soft in colour',(r,M)=>M.body(r,m=>{m.cA=tweak(m.cA,0,-.08,.16);m.cB=tweak(m.cB,0,-.07,.16);m.cR=tweak(m.cR,.01,-.06,.15);m.flush=(m.flush||0)*.4})],
+   [2,'turned golden',(r,M)=>M.to(r,'#f4cf3c',.66,'#cf9a1c',.62,'#e08a22',.72,-.12)],
+   [2,'flushed pink',(r,M)=>M.to(r,'#f2a0ac',.42,'#d4708a',.36,'#d82462',.5,.14),r=>r.af!==2],
+   [1,'nearly black',(r,M)=>M.to(r,'#3a1820',.66,'#241016',.66,'#1c0a10',.6,.2),r=>r.af!==2],
+   [1,'almost white, very little green left',(r,M)=>M.to(r,'#f6f3de',.66,'#dfe3c0',.6)],
+   [2,'no red pigment at all',(r,M)=>{r.af=2;M.body(r,m=>{m.cR=mixc(m.cB,m.cA,.45);if(m.iA)m.iR=mixc(m.iB||m.iA,m.iA,.5);m.flush=0})},r=>r.af!==2],
+   [3,'new leaves come out much bigger',r=>{r.o.S*=1.32;r.g.view=(r.g.view||1)*1.2}],
+   [2,'a dwarf, every new leaf stays small',r=>{r.o.S*=.68}],
+   [3,'a rim far wider than normal',r=>{r.g.per*=1.55},r=>r.sp==='ventrata'&&r.g.per<1.4],
+   [2,'short, round pitchers',r=>{r.g.h*=.78;r.g.rb*=1.22;r.g.waist=Math.min(.9,r.g.waist*1.18)},r=>r.sp==='ventrata'],
+   [2,'long, thin pitchers',r=>{r.g.h*=1.3;r.g.rb*=.84},r=>r.sp==='ventrata'],
+   [3,'hardly any teeth',r=>{r.g={...TEETH,...r.g,tl:.07,tw:.034}},r=>r.sp==='dionaea'],
+   [2,'teeth packed close together',r=>{r.g={...TEETH,...r.g,tn:32}},r=>r.sp==='dionaea'],
+   [3,'huge traps',r=>{r.g.trap*=1.34},r=>r.sp==='dionaea'],
+   [3,'an oversized nectar spoon',r=>{r.g.spoon*=2.6},r=>r.sp==='heliamphora'],
+   [3,'very broad leaves',r=>{r.g.lw*=1.7},r=>r.g.lw>0&&r.sp!=='ventrata']],
+  /* an exact copy of a kind, as a record that can be changed, saved and crossed */
+  copy(k){const P=phen(k),s=P.s,r=cross(k,k,{shape:.5,big:.5,body:.5,red:.5,mark:.5}),own={};
+    if(P.f){for(const q of Object.keys(s))if(!/^(short|n|sci|from|price|hard|look|note)$/.test(q)&&typeof s[q]!=='function')own[q]=s[q];for(const q in P.f.g)if(q!=='c'&&q!=='fw'&&!(q in r.g)&&typeof P.f.g[q]!=='function')r.g[q]=P.f.g[q];if(P.f.mat)for(const q in P.f.mat)if(!r.mat[q])r.mat[q]={...P.f.mat[q]}}
+    for(const role in SFC[P.sp]){let q=SFC[P.sp][role];if(P.fw&&role==='petal')q=P.fw.pm;if(P.fw&&role==='sepal')q=P.fw.sm;const a=P.sf[role],m=r.mat[q]={};for(const c of['cA','cB','iA','iB','cW','iW','cR','iR','flush','rough','coat','o','i'])if(a[c]!==undefined)m[c]=a[c]}
+    r.o=JSON.parse(JSON.stringify({...r.o,...own,years:s.years,S:P.S}));r.g=JSON.parse(JSON.stringify(r.g));r.af=P.af;r.sci=s.sci;r.short=s.short;r.hard=s.hard;r.price=s.price;r.tsp=tspOf(k);r.mut=rootOf(k);if(P.f&&P.f.grex)r.grex=P.f.grex;r.lk=1;delete r.plan;delete r.star;r.was=(P.f&&P.f.was)||[];return r},
+  can(p){return p.stage==='plant'&&p.h>.5&&p.size>.25&&!p.pick&&!p.glass&&!p.box&&p.id!==Cam.plant&&!(p.f&&(!FORMS[p.f]||FORMS[p.f].magic||RARE.includes(rootOf(p.f))||COLLECT.includes(rootOf(p.f))))},
+  turn(p,i){const r=this.copy(kindOf(p)),L=this.L.filter(x=>(!x[3]||x[3](r))&&!r.was.includes(x[1]));if(!L.length)return null;
+    let z=i===undefined?null:this.L[i];if(!z){let n=Math.random()*L.reduce((a,x)=>a+x[0],0);z=L.find(x=>(n-=x[0])<0)||L[0]}z[2](r,this);r.was=[...r.was,z[1]].slice(-3);r.look='It has mutated: '+r.was.join(', ')+'.';r.price=Math.round(r.price*1.4+10);r.named=1;
+    p.f=addHyb(r);W.known[p.f]=1;const v=Views.map.get(p.id);if(v){v.dispose();Views.map.delete(p.id)}return z[1]},
+  /* once a game day: with ten plants about one change in a year and a half, and never two within a season. Days are long in Real life mode, so the odds are better there */
+  day(){if(W.t<(W.mutT||0)||typeof FP!=='undefined'&&FP.carry||typeof Online!=='undefined'&&Online.visiting)return;const L=W.plants.filter(p=>this.can(p));if(!L.length||Math.random()>1-Math.pow(1-(W.real?1/250:1/5000),L.length))return;W.mutT=W.t+(W.real?10:90);this.turn(pick(L))}
+};
 const NAME1=['Copper','Midnight','Velvet','Thunder','Honey','Ember','Glass','Crimson','Savanna','Moss','Lantern','Paper','Storm','Coral','Plum','Tiger','Foxfire','Marsh','Rust','Opal','Cinder','Wild','Sunday','Quiet'],
 NAME2={pit:['Kettle','Goblet','Trumpet','Flask','Lantern','Chalice','Jug','Bell','Vase','Well'],snap:['Jaw','Grin','Bite','Clam','Fang','Lash','Snare','Wink'],sticky:['Dew','Spark','Glaze','Comb','Lure','Star','Ribbon'],suction:['Rabbit','Moth','Cloud','Veil']};
 const suggest=sp=>pick(NAME1)+' '+pick(NAME2[SPECIES[sp].trap]);

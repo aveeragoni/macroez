@@ -237,7 +237,12 @@ body.kb #sheet :focus{outline:3px solid var(--red);outline-offset:2px}body.kb #s
 .deck:has(.step)>.ar{top:auto;bottom:6px}.step{flex-direction:column;text-align:center;gap:12px;padding:6px 0 62px}.step>i{width:64px;height:64px;font-size:34px;line-height:64px}.step .acts{justify-content:center}
 .tls{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}.tls.sm{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.cds.four{grid-template-columns:1fr 1fr}.cds{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}
 .clm,.dz2{grid-template-columns:minmax(0,1fr)}.clm section:last-child,.pars{grid-row:auto;grid-column:auto}.pars{flex-wrap:wrap}.deck.mini{grid-template-columns:minmax(0,1fr);width:100%;max-width:300px}.tls.big,.tls.wid{grid-template-columns:1fr 1fr}.mini>.ar{top:38px}.sl2{grid-template-columns:24px 82px minmax(0,1fr) 62px}.kh{display:none}.cap{padding:4px 12px 5px 8px}}
-@media(prefers-reduced-motion:reduce){.inR,.inL{animation:none}}
+#plant nav,.tabs{position:relative}#plant nav button,.tabs button{position:relative;z-index:1}.pill{position:absolute;z-index:0;background:var(--red);border-radius:8px;pointer-events:none}
+.mv [aria-pressed=true]{background:none;animation:tabT .2s ease-out}@keyframes tabT{from{color:var(--ink)}}
+.tabR{animation:tabR .28s cubic-bezier(.2,.8,.25,1)}.tabL{animation:tabL .28s cubic-bezier(.2,.8,.25,1)}.tabF{animation:tabF .22s ease-out}#sheet.opn{animation:opn .2s cubic-bezier(.2,.8,.3,1)}
+@keyframes tabR{from{transform:translateX(var(--sl));opacity:0}}@keyframes tabL{from{transform:translateX(calc(-1*var(--sl)));opacity:0}}@keyframes tabF{from{transform:translateY(8px);opacity:0}}@keyframes opn{from{opacity:0;translate:0 12px;scale:.98}}
+.cd .ac[data-a=sellseed]{gap:5px;padding:9px 7px;justify-content:center}.bit{position:absolute;top:100%;font:700 18px/1 Alegreya,Georgia,serif;color:#fff;background:var(--green);padding:5px 9px;border-radius:14px;pointer-events:none;animation:bit 1.6s ease-out both}@keyframes bit{from{opacity:0;transform:translateY(-14px)}18%{opacity:1;transform:translateY(5px)}70%{opacity:1;transform:translateY(5px)}to{opacity:0;transform:translateY(-6px)}}
+body{--sl:56px}body.mo1{--sl:18px}body.mo0 :is(.inR,.inL,.tabR,.tabL,.tabF,#sheet.opn,.bit){animation:none}body.mo0 #sheet.opn{animation:none}
 #cutl{position:fixed;z-index:30;pointer-events:none;background:rgba(20,26,18,.82);color:#fff;border-radius:6px;padding:3px 9px;font-size:15px;line-height:1.3;white-space:nowrap}
 </style>
 </head>

@@ -141,7 +141,7 @@ const Photo={Q:[],C:{},
 const mid=w=>w.replace(/^(A|The) /,m=>m.toLowerCase());
 const Mail={
   why(p,n){                                  // what still stands between this plant and the request
-    const s=SP(p),a=[];if(n.f&&p.f!==n.f||n.trap&&s.trap!==n.trap||n.sp&&!n.sp.includes(p.sp))return null;if(n.hyb&&!(p.f&&FORMS[p.f].x))return null;if(n.mix){const f=FORMS[p.f];if(!f||!f.x||new Set([kind(f.ma).sp,kind(f.pa).sp]).size<2)return null}if(n.plain&&p.f)return null;
+    const s=SP(p),a=[];const pf=trueF(p);if(n.f&&pf!==n.f||n.trap&&s.trap!==n.trap||n.sp&&!n.sp.includes(p.sp))return null;if(n.hyb&&!(pf&&FORMS[pf].x))return null;if(n.mix){const f=FORMS[pf];if(!f||!f.x||new Set([kind(f.ma).sp,kind(f.pa).sp]).size<2)return null}if(n.plain&&pf)return null;
     if(!alive(p))return p.stage==='plant'?null:['it has to root or sprout first'];if(p.pick)return['choose a seedling first'];
     if(n.size&&p.size<n.size-.005)a.push('it’s '+pct(p.size)+' grown and needs '+pct(n.size));if(p.h<(n.h||.6))a.push('it doesn’t look healthy enough');if(p.pest>.1)a.push('it has aphids');
     if(n.open){const k=open(p).length;if(k<n.open)a.push('it has '+k+' open '+(s.trap==='sticky'?'sticky leaves':TRAPWORD[s.trap]+(k===1?'':'s'))+' and needs '+n.open)}
@@ -187,7 +187,7 @@ const Show={
     add('Size',15*clamp(p.size),15,p.size<.6?'Still young for a show bench.':'A good size.');
     const need=p.sp==='utricularia'?8:Math.max(3,s.max*.5),n=p.sp==='utricularia'?p.organs.filter(o=>o.fl>.6).length:L.length;add(p.sp==='utricularia'?'Flowers':'Traps',15*n/need,15,n<need?'More open '+(p.sp==='utricularia'?'flowers':'traps')+' would help.':'Full and generous.');
     const c=p.sp==='utricularia'||af?p.h:s.trap==='sticky'?L.reduce((a,o)=>a+o.dew*.6+o.red*.4,0)/Math.max(1,L.length):L.reduce((a,o)=>a+(p.sp==='ventrata'?(.3+.7*o.pr)*o.red:o.red),0)/Math.max(1,L.length);add(s.trap==='sticky'?'Dew and colour':'Colour',12*c*1.1,12,c<.6?'More sun would bring out the colour.':'Lovely colour.');
-    const fl=p.organs.some(o=>o.k==='scape'&&o.fl>.6&&o.fade<.5),x=p.f&&FORMS[p.f].x;add('Interest',(fl?3:0)+(x?5:p.f?2:0)+(s.hard-1)*1.6,8,x?'A hybrid the judge has never seen.':fl?'In flower, too.':s.hard>2?'A hard plant, grown well.':'A familiar face.');return r;
+    const fl=p.organs.some(o=>o.k==='scape'&&o.fl>.6&&o.fade<.5),x=p.f&&FORMS[p.f].x;add('Interest',(fl?3:0)+(x?5:p.f?2:0)+(s.hard-1)*1.6,8,x?FORMS[p.f].mut?'The judge has never seen one like it.':'A hybrid the judge has never seen.':fl?'In flower, too.':s.hard>2?'A hard plant, grown well.':'A familiar face.');return r;
   },
   day(){const s=W.show;if(!s.told&&W.t>s.t-6&&W.t<s.t){s.told=1;say(null,'The '+this.name().toLowerCase()+' is in six days. Trim, feed and colour up your best plant.')}
     if(!s.open&&W.t>=s.t&&!s.done){s.open=1;say(null,'It’s the day of the '+this.name().toLowerCase()+'.');Ev.fire('show');UI.badge();if(!UI.open&&Play.T>20&&!(Lapse.on&&!Lapse.on.skip))UI.sheet('show')}
@@ -243,16 +243,23 @@ Object.assign(UI.A,{
   pickdone(){const p=W.plants.find(q=>q.id===UI.pk);if(p&&p.pick){for(const k of p.pick)dropHyb(k);delete p.pick;delete p.kept}UI.sheet(null);if(p)Cam.focus(p);UI.say('Press “Watch it grow up” on its tag to see it through.')},
   choose(){UI.sheet('pick')},pol(v){Play.opt.pol=+v;UI.opts()},clean(){Play.opt.pol=0;UI.opts()},
   buypollen(v){if(W.money<4)return UI.say('You need $4.');W.money-=4;const q=addPollen(v);Play.opt.pol=q.id;Snd.coin();UI.cash();UI.say('Pollen from '+kname(v)+' is in your tin. Use it with the Pollinate tool.')},
-  slowmo(){Play.slowmo=Play.slowmo===false;UI.sheet('set')},noguide(){W.noGuide=!W.noGuide;UI.sheet('set')}
+  slowmo(){Play.slowmo=Play.slowmo===false;UI.sheet('set')},motion(){Play.motion=Menu.motion()!==2;UI.sheet('set');if(Play.motion)$('sheet').querySelector('.bd').classList.add('tabR')},noguide(){W.noGuide=!W.noGuide;UI.sheet('set')}
 });
 UI.badge=function(){const b=$('mailb');if(b){const n=W.mail.length+(W.show.open?1:0);b.textContent=n;b.hidden=!n}};
 
 /* ---------- joining in with the rest ---------- */
+/* the tip jar by the door: a dollar or two at a time, when there is something to see. Never more than one every few real seconds, so fast time does not pour money in */
+const Tips={last:-1e9,
+  drop(chance,n=1){const now=performance.now();if(W.sandbox||now-this.last<5000||Math.random()>chance||typeof Online!=='undefined'&&Online.visiting)return false;this.last=now;W.money+=n;W.stats.tips=(W.stats.tips||0)+n;UI.bit(n);
+    if(!W.tut.tips){W.tut.tips=1;say(null,'A visitor put $'+n+' in your tip jar. They do that when a plant catches something, flowers or just looks good.','good')}return true},
+  day(){const n=W.plants.filter(p=>p.stage==='plant'&&p.h>.6&&p.size>.4).length;if(n)this.drop(Math.min(.9,.2+.07*n),1+(n>=12&&Math.random()<.4?1:0)+(n>=35&&Math.random()<.4?1:0))}};
+UI.bit=n=>{const c=$('cash');if(!c||document.hidden)return;const i=document.createElement('i');i.className='bit';i.textContent='+$'+n;i.style.left=c.offsetLeft+'px';c.parentNode.append(i);setTimeout(()=>i.remove(),1600)};
+UI.A.sellseed=(v,b)=>{const q=W.seeds.find(x=>x.id==v),m=q?seedPay(q):0;if(!m)return;if(!b.dataset.sure){b.dataset.sure=1;const s=b.querySelector('span');(s||b).textContent='Sure?';return}W.seeds=W.seeds.filter(x=>x!==q);W.money+=m;Snd.coin();UI.say('Sold '+q.n+' '+seedName(q)+' seeds for $'+m+'.');UI.sheet('seeds')};
 const Life={
-  day(){Mail.day();Show.day();for(const p of W.plants)if(p.pick&&p.size>.3){const h=W.hyb[p.f];h.short=suggest(p.sp);h.named=1;for(const k of p.pick)if(k!==p.f)dropHyb(k);delete p.pick;delete p.kept}for(const p of W.plants)if(p.stage==='plant'&&p.h>0&&p.size>.3)W.known[kindOf(p)]=1;const n=Object.keys(CATALOG).length&&Object.values(CATALOG).flat().filter(k=>W.known[k]).length;if(n>=10)goal('ten');if(n>=25)goal('more');if(n>=45)goal('every')},
+  day(){Mail.day();Show.day();Mut.day();Tips.day();for(const p of W.plants)if(p.pick&&p.size>.3){const h=W.hyb[p.f];h.short=suggest(p.sp);h.named=1;for(const k of p.pick)if(k!==p.f)dropHyb(k);delete p.pick;delete p.kept}for(const p of W.plants)if(p.stage==='plant'&&p.h>0&&p.size>.3)W.known[kindOf(p)]=1;const n=Object.keys(CATALOG).length&&Object.values(CATALOG).flat().filter(k=>W.known[k]).length;if(n>=10)goal('ten');if(n>=25)goal('more');if(n>=45)goal('every')},
   step(dt,T){Cine.step(dt);stepFalls(dt);Lapse.step(dt);Net.step(dt,T);Guide.step(dt)}
 };
 Ev.daily=()=>Life.day();Ev.fix=fixWorld;
-Ev.on((k,d)=>{Lapse.event(k,d);
+Ev.on((k,d)=>{if(k==='caught')Tips.drop(.4);else if(k==='open')Tips.drop(.6);else if(k==='flower')Tips.drop(1,2);Lapse.event(k,d);
   if(k==='pick'){UI.pn='';const f=()=>{if(W.plants.includes(d)&&d.pick){UI.pk=d.id;Cam.focus(d);UI.sheet('pick')}};if(!UI.open&&!Lapse.on)setTimeout(f,60)}
   if(k==='died')UI.badge()});

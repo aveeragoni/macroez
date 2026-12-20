@@ -33,7 +33,7 @@ const UI={
   cash(){const t='$'+(W.money>=100?Math.floor(W.money):(+W.money.toFixed(2))),e=$('cash');if(e.textContent===t)return;e.textContent=t;const m=document.querySelector('#sheet .mny');if(m)m.textContent=t},
   A:{
     sheet:v=>UI.sheet(UI.open===v?null:v),close:()=>UI.sheet(null),cyc(d){const n=SPEEDS.length,i=Math.max(0,SPEEDS.findIndex(s=>s[0]===W.speed));W.speed=SPEEDS[d?clamp(i+d,0,n-1):(i+1)%n][0];Play.paused=false;Play.hold=0;UI.clock(true)},closer(){FP.on?FP.closeAim():FP.walk()},more(){UI.more=!UI.more;UI.live(true)},crouch(){FP.crouch=!FP.crouch},pause(){Play.paused=!Play.paused;UI.clock(true)},speed(v){W.speed=+v;Play.paused=false;Play.hold=0;UI.clock(true)},
-    zone(v){setUnder(false);if(Play.tool!=='move')UI.tool('look');Cam.zoneView(v);UI.layout()},tool:v=>UI.tool(v),tab(v){UI.tab=v;UI.plant()},out(){setUnder(false);Cam.zoneView(Cam.zone)},prev(){nextPlant(-1)},next(){nextPlant(1)},fold(){$('plant').classList.toggle('fold');UI.layout();const p=Play.plant();if(p&&!Play.under&&!FP.on)Cam.focus(p)},
+    zone(v){setUnder(false);if(Play.tool!=='move')UI.tool('look');Cam.zoneView(v);UI.layout()},tool:v=>UI.tool(v),tab(v){const o=Menu.at($('plant').querySelector('nav'));UI.tab=v;UI.plant();const n=$('plant').querySelector('nav');if(n)Menu.slide(n,o,$('pin'))},out(){setUnder(false);Cam.zoneView(Cam.zone)},prev(){nextPlant(-1)},next(){nextPlant(1)},fold(){$('plant').classList.toggle('fold');UI.layout();const p=Play.plant();if(p&&!Play.under&&!FP.on)Cam.focus(p)},
     opt(v){const[k,x]=v.split(':');Play.opt[k]=x;UI.opts()},release(){const p=Play.plant();if(p)release(p)},drain(){const p=Play.plant();if(p){emptyTray(p);Snd.plop();UI.say('Saucer emptied.')}},
     repot:()=>UI.sheet('repot'),under(){const p=Play.plant();if(!p)return;if(FP.on&&!Play.under)FP.close(p);FP.fly=null;setUnder(!Play.under)},cut(){const p=Play.plant();if(!p)return;const r=takeCutting(p);if(r==='ok'){Snd.snip();UI.sheet(null);UI.say((CUTTABLE[p.sp][0])+' taken and potted. Find it on the bench.')}else UI.say(r)},
     fert(){},rename(){const p=Play.plant(),h=$('pn');if(!p)return;h.innerHTML=`<input id="nm" maxlength="22" value="${esc(pname(p))}" aria-label="Plant name">`;const i=$('nm');i.focus();i.select();const ok=()=>{const v=i.value.trim().slice(0,22);if(v!==pname(p))p.name=v;UI.plant()};i.onblur=ok;i.onkeydown=e=>{if(e.key==='Enter')i.blur();e.stopPropagation()}},
@@ -126,6 +126,6 @@ const UI={
   setTxt(k){const[z,n]=k.split('.'),v=W.set[z][n];return n==='min'||n==='day'||n==='night'?v+' °C':n==='rh'||n==='shade'?(n==='shade'?Math.round(v*100):v)+'%':n==='hours'?v+' h a day':n==='ppfd'?v+' µmol':''},
   sheet(k){
     if(k)FP.free();if(k&&FP.carry)FP.drop(false);const e=$('sheet'),r=k&&SHEETS[k]?SHEETS[k].call(SHEETS):null;if(!r)k=null;this.open=k;e.hidden=!k;for(const b of $('menu').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===k);
-    if(!k){if(e.contains(document.activeElement))document.activeElement.blur();return}if(k==='mail')tut('mail');Menu.draw(k,r[0],r[1])
+    if(!k){Menu.vis=false;if(e.contains(document.activeElement))document.activeElement.blur();return}if(k==='mail')tut('mail');Menu.draw(k,r[0],r[1])
   }
 };

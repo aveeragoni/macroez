@@ -98,12 +98,21 @@ const Menu={root:null,key1:'',
   pad(pr,x,y){for(const[i,d]of[[12,'u'],[13,'d'],[14,'l'],[15,'r']])if(pr(i)){document.body.classList.add('kb');this.move(d);return}
     const now=performance.now(),d=Math.abs(x)>.5?(x>0?'r':'l'):Math.abs(y)>.5?(y>0?'d':'u'):'';if(!d)this.pd='';else if(d!==this.pd||now-this.pt>260){this.pt=now+(d!==this.pd?200:0);this.pd=d;document.body.classList.add('kb');this.move(d);return}
     if(pr(4))this.turn(-1);else if(pr(5))this.turn(1);else if(pr(0)){const e=document.activeElement;if(e&&e.dataset.deck){const b=e.querySelector('.ac:not(:disabled)');if(b)this.to(b)}else if(e&&$('sheet').contains(e))e.click();else this.move('d')}},
+  /* how much the menus move: 2 all of it, 1 softly (when the computer asks for less motion and nothing else was picked), 0 not at all. Options, Animations */
+  motion(){const m=Play.motion===undefined?matchMedia('(prefers-reduced-motion:reduce)').matches?1:2:Play.motion?2:0,c=document.body.classList;c.toggle('mo1',m===1);c.toggle('mo0',m===0);return m},
+  /* the coloured marker glides from the old tab to the new one, and the page slides in from that side */
+  at(nav){const b=nav&&nav.querySelector('[aria-pressed=true]');return b?{i:[...nav.children].indexOf(b),left:b.offsetLeft,top:b.offsetTop,width:b.offsetWidth,height:b.offsetHeight,sc:nav.scrollLeft}:null},
+  slide(nav,o,body){const n=this.at(nav);if(!o||!n||!this.motion())return;const d=Math.sign(n.i-o.i);body.classList.add(d>0?'tabR':d<0?'tabL':'tabF');if(!d)return;
+    const px=q=>({left:q.left+'px',top:q.top+'px',width:q.width+'px',height:q.height+'px'}),i=document.createElement('i');i.className='pill';i.setAttribute('aria-hidden','true');nav.append(i);nav.classList.add('mv');
+    i.animate([px(o),px(n)],{duration:280,easing:'cubic-bezier(.25,.9,.3,1)',fill:'both'}).onfinish=()=>{i.remove();nav.classList.remove('mv')};
+    if(nav.scrollWidth>nav.clientWidth){const to=nav.scrollLeft;nav.scrollLeft=o.sc;nav.scrollTo({left:to,behavior:'smooth'})}},
   /* draw a page */
-  draw(k,t,h){const e=$('sheet'),same=e.dataset.k===k,y=same&&e.querySelector('.bd')?e.querySelector('.bd').scrollTop:0,m=this.mark(),tabs=this.tabs(k),r=this.root&&tabs?this.root:null,typed=same?[...e.querySelectorAll('input:not([type=range]):not([type=checkbox]),textarea')].filter(x=>x.id&&x.value).map(x=>[x.id,x.value]):[];e.dataset.k=k;e.className='s-'+k+(tabs?' tb':'');
+  draw(k,t,h){this.motion();const e=$('sheet'),same=e.dataset.k===k,was=this.vis,rm=this.root,old=was&&!same?this.at(e.querySelector('.tabs')):null,y=same&&e.querySelector('.bd')?e.querySelector('.bd').scrollTop:0,m=this.mark(),tabs=this.tabs(k),r=this.root&&tabs?this.root:null,typed=same?[...e.querySelectorAll('input:not([type=range]):not([type=checkbox]),textarea')].filter(x=>x.id&&x.value).map(x=>[x.id,x.value]):[];e.dataset.k=k;e.className='s-'+k+(tabs?' tb':'');
     e.innerHTML=`<header><h2>${r?ROOM[r][0]:t}</h2>${tabs}${/^(shop|trip)$/.test(r||'')?`<b class="mny">${/^(iap|realbuy)$/.test(k)?UI.coinTxt?UI.coinTxt():'':$('cash').textContent}</b>`:''}<button class="x" data-a="close" aria-label="Close" tabindex="-1">${ic('close')}</button></header><div class="bd">${h}</div><footer class="cap"><button data-a="minfo" tabindex="-1" aria-label="More about this">${ic('info')}</button><p aria-live="polite"></p><span class="kh" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> pick</span></footer>`;
     e.querySelector('.bd').scrollTop=y;for(const[id,v]of typed){const x=$(id);if(x&&!x.value)x.value=v}for(const f of e.querySelectorAll('.film')){const c=f.querySelector('[aria-current]');if(c)f.scrollLeft=c.offsetLeft-f.clientWidth/2+c.clientWidth/2}
     for(const f of e.querySelectorAll('.auto')){const c=f.querySelector('[aria-pressed=true]');if(c&&f.scrollWidth>f.clientWidth)f.scrollLeft=c.offsetLeft-f.clientWidth/2+c.clientWidth/2}
-    if(same&&this.dir){const c=e.querySelector('.deck .dk');if(c)c.classList.add(this.dir>0?'inR':'inL')}this.dir=0;Photo.fill(e);this.back(m,same)}};
+    if(same&&this.dir){const c=e.querySelector('.deck .dk');if(c)c.classList.add(this.dir>0?'inR':'inL')}this.dir=0;Photo.fill(e);this.back(m,same);this.vis=true;
+    if(!was)e.classList.add('opn');else if(!same){const b=e.querySelector('.bd'),nav=e.querySelector('.tabs');if(old&&nav&&this.root===rm)this.slide(nav,old,b);else b.classList.add('tabF')}}};
 addEventListener('keydown',e=>Menu.key(e),true);
 addEventListener('pointerdown',()=>document.body.classList.remove('kb'),true);
 document.addEventListener('pointerover',e=>{if(UI.open&&e.pointerType!=='touch'&&e.target.closest){const q=e.target.closest('#sheet [data-i]');if(q)Menu.cap(q)}});

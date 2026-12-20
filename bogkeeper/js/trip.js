@@ -248,7 +248,8 @@ const HOW={
     ['Or plan one','In the shop, <b>Design</b> plans a cross with sliders.','design']]],
   sell:['Sell what you grow',[
     ['Choose a plant','The <b>Sell</b> button on its tag shows the price. Click twice.',''],
-    ['What sets the price','Big, healthy and rare plants sell for more. Your own hybrids sell for the most.',''],
+    ['What sets the price','A plant sells for $1 to $10. Big, healthy and rare ones bring the most.',''],
+    ['Small change','Visitors drop a dollar or two in your tip jar when a plant catches something, flowers or looks good. Spare seeds sell too, from your <b>Bag</b>.',''],
     ['Keep a copy first','Take a cutting, or split a clump when you repot.',''],
     ['Letters pay better','People who write to you pay more than the shop does.','mail'],
     ['Win a ribbon','The plant show pays a prize, and a ribbon makes the plant worth more.','show']]],
@@ -263,7 +264,7 @@ Object.assign(UI.A,{how(v){if(v!==UI.how)UI.m.how=0;UI.how=v;UI.sheet('how')},ho
 {const at=STEPS.findIndex(s=>s.k==='lapse')+1,old=new Set(['mail','sent','form','cross','ribbon','hybrid']),keep=STEPS.filter(s=>old.has(s.k)),by=k=>keep.find(s=>s.k===k);
   STEPS.splice(at,STEPS.length-at,
   {k:'guide2',t:'Tutorial done',d:'Next, the grower’s guide: make hybrids, sell what you grow, and travel to collect wild seed.',b:'Open the guide',go(){tut('guide2');UI.how='cross';UI.sheet('how')}},
-  {k:'sell',t:'Sell a plant',d:'Open a plant’s card, press More about it, then Sell. Your own hybrids fetch the most.',b:'How selling works',ok:()=>W.stats.sold>0,go(){UI.how='sell';UI.sheet('how')}},
+  {k:'sell',t:'Sell a plant',d:'Open a plant’s card, press More about it, then Sell. It brings $1 to $10: big, healthy plants get the most.',b:'How selling works',ok:()=>W.stats.sold>0,go(){UI.how='sell';UI.sheet('how')}},
   {k:'trip',t:'Take a trip',d:'Click the map by the house door. A friend waters while you are away. Photograph what you find.',b:'Choose a trip',ok:()=>!!W.trips,go(){UI.sheet('trip')}},
   {k:'wild',t:'Bring home wild seed',d:'Where a permit allows it, press 2 and click a wild plant. Luzon has both Ventrata parents.',b:'Choose a trip',ok:()=>!!W.goals.wild,go(){UI.sheet('trip')}},
   {...by('cross'),d:'Pick up pollen with the brush (7), then dust a flower on another plant. The guide shows each step.',b:'How it works',go(){UI.how='cross';UI.sheet('how')}},

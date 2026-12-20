@@ -230,7 +230,12 @@ body.kb #sheet :focus{outline:3px solid var(--red);outline-offset:2px}body.kb #s
 .deck:has(.step)>.ar{top:auto;bottom:6px}.step{flex-direction:column;text-align:center;gap:12px;padding:6px 0 62px}.step>i{width:64px;height:64px;font-size:34px;line-height:64px}.step .acts{justify-content:center}
 .tls{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}.tls.sm{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.cds.four{grid-template-columns:1fr 1fr}.cds{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}
 .clm,.dz2{grid-template-columns:minmax(0,1fr)}.clm section:last-child,.pars{grid-row:auto;grid-column:auto}.pars{flex-wrap:wrap}.deck.mini{grid-template-columns:minmax(0,1fr);width:100%;max-width:300px}.tls.big,.tls.wid{grid-template-columns:1fr 1fr}.mini>.ar{top:38px}.sl2{grid-template-columns:24px 82px minmax(0,1fr) 62px}.kh{display:none}.cap{padding:4px 12px 5px 8px}}
-@media(prefers-reduced-motion:reduce){.inR,.inL{animation:none}}
+#plant nav,.tabs{position:relative}#plant nav button,.tabs button{position:relative;z-index:1}.pill{position:absolute;z-index:0;background:var(--red);border-radius:8px;pointer-events:none}
+.mv [aria-pressed=true]{background:none;animation:tabT .2s ease-out}@keyframes tabT{from{color:var(--ink)}}
+.tabR{animation:tabR .28s cubic-bezier(.2,.8,.25,1)}.tabL{animation:tabL .28s cubic-bezier(.2,.8,.25,1)}.tabF{animation:tabF .22s ease-out}#sheet.opn{animation:opn .2s cubic-bezier(.2,.8,.3,1)}
+@keyframes tabR{from{transform:translateX(var(--sl));opacity:0}}@keyframes tabL{from{transform:translateX(calc(-1*var(--sl)));opacity:0}}@keyframes tabF{from{transform:translateY(8px);opacity:0}}@keyframes opn{from{opacity:0;translate:0 12px;scale:.98}}
+.cd .ac[data-a=sellseed]{gap:5px;padding:9px 7px;justify-content:center}.bit{position:absolute;top:100%;font:700 18px/1 Alegreya,Georgia,serif;color:#fff;background:var(--green);padding:5px 9px;border-radius:14px;pointer-events:none;animation:bit 1.6s ease-out both}@keyframes bit{from{opacity:0;transform:translateY(-14px)}18%{opacity:1;transform:translateY(5px)}70%{opacity:1;transform:translateY(5px)}to{opacity:0;transform:translateY(-6px)}}
+body{--sl:56px}body.mo1{--sl:18px}body.mo0 :is(.inR,.inL,.tabR,.tabL,.tabF,#sheet.opn,.bit){animation:none}body.mo0 #sheet.opn{animation:none}
 #cutl{position:fixed;z-index:30;pointer-events:none;background:rgba(20,26,18,.82);color:#fff;border-radius:6px;padding:3px 9px;font-size:15px;line-height:1.3;white-space:nowrap}
 </style>
 </head>
@@ -2272,14 +2277,54 @@ function traits(r,A,B){
 /* turn a saved record into something the game can grow */
 function hydrate(id,r){
   const f=FORMS[id]={...r,id,seed:0,x:1,g:{...r.g}};if(f.g.c){f.g.c={...f.g.c};const T=f.g.c.tab;if(T){const[a,b]=[untab(T.p0),untab(T.p1)];Object.assign(f.g.c,{r:untab(T.r),hood:untab(T.hood),cross:untab(T.cross),pitch:q=>t=>a(t)+q*b(t)});for(const k of['mt','ml'])f.g.c[k]=SAR[f.sp][k]}}
+  /* a mutant is drawn with the same curves as the plant it was */
+  if(r.mut){const o=FORMS[r.mut];if(o&&o.sp===f.sp){for(const k in o.g)if(typeof o.g[k]==='function'&&!(k in f.g))f.g[k]=o.g[k];if(o.g.c&&f.g.c)for(const k in o.g.c)if(typeof o.g.c[k]==='function'&&!(k in f.g.c))f.g.c[k]=o.g.c[k]}}
   const nm=k=>FORMS[k]?FORMS[k].spec?FORMS[k].spec.short:FORMS[k].short:SPECIES[k]?SPECIES[k].short:'unknown';
-  f.spec=Object.assign(Object.create(SPECIES[f.sp]),{sci:r.sci,from:'Raised in your own greenhouse. Mother: '+nm(r.ma)+'. Father: '+nm(r.pa),price:r.price,hard:r.hard,look:r.look,note:'Nobody else has this plant. Cuttings and divisions are exact copies. Its seedlings won’t be.'},r.o);
+  f.spec=Object.assign(Object.create(SPECIES[f.sp]),{sci:r.sci,from:r.mut?'A mutation that turned up in a greenhouse':'Raised in your own greenhouse. Mother: '+nm(r.ma)+'. Father: '+nm(r.pa),price:r.price,hard:r.hard,look:r.look,note:'Nobody else has this plant. Cuttings and divisions are exact copies. Its seedlings won’t be.'},r.o);
   Object.defineProperty(f.spec,'short',{get:()=>W.hyb[id]?W.hyb[id].short:r.short,enumerable:true});Object.defineProperty(f.spec,'n',{get:()=>f.spec.short});return f;
 }
 function addHyb(r){const id='x'+W.id++;W.hyb[id]=r;hydrate(id,r);return id}
 function dropHyb(id){delete W.hyb[id];delete FORMS[id]}
 function loadHyb(){for(const k in FORMS)if(FORMS[k].x)delete FORMS[k];for(const k in W.hyb)hydrate(k,likeGrex(W.hyb[k],W.hyb[k].grex))}
 const kindOf=p=>p.f||p.sp;
+/* ---------- mutations: now and then a growing plant changes by itself. Growers call it a sport. Nobody is told: the plant keeps its
+   name, and you find out by looking. It becomes a kind of its own, so cuttings, seed and saves carry the change on ---------- */
+const rootOf=k=>FORMS[k]&&FORMS[k].mut||k,trueF=p=>{const k=p.f&&rootOf(p.f);return k&&FORMS[k]&&FORMS[k].sp===p.sp?k:undefined};
+const Mut={
+  body(r,f){for(const k in r.mat)if(!/^(pt|sep|umb)/.test(k))f(r.mat[k],k)},
+  to(r,a,ka,b,kb,c,kc,fl){this.body(r,m=>{m.cA=mixc(m.cA,a,ka);m.cB=mixc(m.cB,b,kb);if(m.iA)m.iA=mixc(m.iA,a,ka);if(m.iB)m.iB=mixc(m.iB,b,kb);if(c){m.cR=mixc(m.cR,c,kc);if(m.iR)m.iR=mixc(m.iR,c,kc)}if(fl!==undefined)m.flush=clamp((m.flush||0)+fl,0,.7)})},
+  /* how often, what changed, and how. The last one is the kind of plant it can happen to, if not all */
+  L:[
+   [3,'much darker than it was',(r,M)=>M.body(r,m=>{m.cA=tweak(m.cA,0,.02,-.10);m.cB=tweak(m.cB,0,.02,-.10);m.cR=tweak(m.cR,0,.05,-.10);m.flush=Math.min(.65,(m.flush||0)+.30)}),r=>r.af!==2],
+   [3,'colours much stronger than before',(r,M)=>M.body(r,m=>{m.cA=tweak(m.cA,0,.22,0);m.cB=tweak(m.cB,0,.16,0);m.cR=tweak(m.cR,0,.28,.03)})],
+   [2,'pale and soft in colour',(r,M)=>M.body(r,m=>{m.cA=tweak(m.cA,0,-.08,.16);m.cB=tweak(m.cB,0,-.07,.16);m.cR=tweak(m.cR,.01,-.06,.15);m.flush=(m.flush||0)*.4})],
+   [2,'turned golden',(r,M)=>M.to(r,'#f4cf3c',.66,'#cf9a1c',.62,'#e08a22',.72,-.12)],
+   [2,'flushed pink',(r,M)=>M.to(r,'#f2a0ac',.42,'#d4708a',.36,'#d82462',.5,.14),r=>r.af!==2],
+   [1,'nearly black',(r,M)=>M.to(r,'#3a1820',.66,'#241016',.66,'#1c0a10',.6,.2),r=>r.af!==2],
+   [1,'almost white, very little green left',(r,M)=>M.to(r,'#f6f3de',.66,'#dfe3c0',.6)],
+   [2,'no red pigment at all',(r,M)=>{r.af=2;M.body(r,m=>{m.cR=mixc(m.cB,m.cA,.45);if(m.iA)m.iR=mixc(m.iB||m.iA,m.iA,.5);m.flush=0})},r=>r.af!==2],
+   [3,'new leaves come out much bigger',r=>{r.o.S*=1.32;r.g.view=(r.g.view||1)*1.2}],
+   [2,'a dwarf, every new leaf stays small',r=>{r.o.S*=.68}],
+   [3,'a rim far wider than normal',r=>{r.g.per*=1.55},r=>r.sp==='ventrata'&&r.g.per<1.4],
+   [2,'short, round pitchers',r=>{r.g.h*=.78;r.g.rb*=1.22;r.g.waist=Math.min(.9,r.g.waist*1.18)},r=>r.sp==='ventrata'],
+   [2,'long, thin pitchers',r=>{r.g.h*=1.3;r.g.rb*=.84},r=>r.sp==='ventrata'],
+   [3,'hardly any teeth',r=>{r.g={...TEETH,...r.g,tl:.07,tw:.034}},r=>r.sp==='dionaea'],
+   [2,'teeth packed close together',r=>{r.g={...TEETH,...r.g,tn:32}},r=>r.sp==='dionaea'],
+   [3,'huge traps',r=>{r.g.trap*=1.34},r=>r.sp==='dionaea'],
+   [3,'an oversized nectar spoon',r=>{r.g.spoon*=2.6},r=>r.sp==='heliamphora'],
+   [3,'very broad leaves',r=>{r.g.lw*=1.7},r=>r.g.lw>0&&r.sp!=='ventrata']],
+  /* an exact copy of a kind, as a record that can be changed, saved and crossed */
+  copy(k){const P=phen(k),s=P.s,r=cross(k,k,{shape:.5,big:.5,body:.5,red:.5,mark:.5}),own={};
+    if(P.f){for(const q of Object.keys(s))if(!/^(short|n|sci|from|price|hard|look|note)$/.test(q)&&typeof s[q]!=='function')own[q]=s[q];for(const q in P.f.g)if(q!=='c'&&q!=='fw'&&!(q in r.g)&&typeof P.f.g[q]!=='function')r.g[q]=P.f.g[q];if(P.f.mat)for(const q in P.f.mat)if(!r.mat[q])r.mat[q]={...P.f.mat[q]}}
+    for(const role in SFC[P.sp]){let q=SFC[P.sp][role];if(P.fw&&role==='petal')q=P.fw.pm;if(P.fw&&role==='sepal')q=P.fw.sm;const a=P.sf[role],m=r.mat[q]={};for(const c of['cA','cB','iA','iB','cW','iW','cR','iR','flush','rough','coat','o','i'])if(a[c]!==undefined)m[c]=a[c]}
+    r.o=JSON.parse(JSON.stringify({...r.o,...own,years:s.years,S:P.S}));r.g=JSON.parse(JSON.stringify(r.g));r.af=P.af;r.sci=s.sci;r.short=s.short;r.hard=s.hard;r.price=s.price;r.tsp=tspOf(k);r.mut=rootOf(k);if(P.f&&P.f.grex)r.grex=P.f.grex;r.lk=1;delete r.plan;delete r.star;r.was=(P.f&&P.f.was)||[];return r},
+  can(p){return p.stage==='plant'&&p.h>.5&&p.size>.25&&!p.pick&&!p.glass&&!p.box&&p.id!==Cam.plant&&!(p.f&&(!FORMS[p.f]||FORMS[p.f].magic||RARE.includes(rootOf(p.f))||COLLECT.includes(rootOf(p.f))))},
+  turn(p,i){const r=this.copy(kindOf(p)),L=this.L.filter(x=>(!x[3]||x[3](r))&&!r.was.includes(x[1]));if(!L.length)return null;
+    let z=i===undefined?null:this.L[i];if(!z){let n=Math.random()*L.reduce((a,x)=>a+x[0],0);z=L.find(x=>(n-=x[0])<0)||L[0]}z[2](r,this);r.was=[...r.was,z[1]].slice(-3);r.look='It has mutated: '+r.was.join(', ')+'.';r.price=Math.round(r.price*1.4+10);r.named=1;
+    p.f=addHyb(r);W.known[p.f]=1;const v=Views.map.get(p.id);if(v){v.dispose();Views.map.delete(p.id)}return z[1]},
+  /* once a game day: with ten plants about one change in a year and a half, and never two within a season. Days are long in Real life mode, so the odds are better there */
+  day(){if(W.t<(W.mutT||0)||typeof FP!=='undefined'&&FP.carry||typeof Online!=='undefined'&&Online.visiting)return;const L=W.plants.filter(p=>this.can(p));if(!L.length||Math.random()>1-Math.pow(1-(W.real?1/250:1/5000),L.length))return;W.mutT=W.t+(W.real?10:90);this.turn(pick(L))}
+};
 const NAME1=['Copper','Midnight','Velvet','Thunder','Honey','Ember','Glass','Crimson','Savanna','Moss','Lantern','Paper','Storm','Coral','Plum','Tiger','Foxfire','Marsh','Rust','Opal','Cinder','Wild','Sunday','Quiet'],
 NAME2={pit:['Kettle','Goblet','Trumpet','Flask','Lantern','Chalice','Jug','Bell','Vase','Well'],snap:['Jaw','Grin','Bite','Clam','Fang','Lash','Snare','Wink'],sticky:['Dew','Spark','Glaze','Comb','Lure','Star','Ribbon'],suction:['Rabbit','Moth','Cloud','Veil']};
 const suggest=sp=>pick(NAME1)+' '+pick(NAME2[SPECIES[sp].trap]);
@@ -2425,7 +2470,7 @@ function daily(){
   for(const p of W.plants){
     if(p.h<=0)continue;
     if(SP(p).bugs&&!p.bugs&&p.stage==='plant'&&Math.random()<.04&&W.plants.some(q=>q!==p&&q.bugs&&SPOT[q.spot]&&SPOT[p.spot]&&SPOT[q.spot].z===SPOT[p.spot].z)){p.bugs=1;say(p,'Assassin bugs have walked over to '+pname(p)+' from a neighbour. Now it can feed again.','good')}
-    if(p.sp==='darlingtonia'&&dateOf().m===7&&p.h>.6&&W.t>40)goal('cobra');if(p.sp==='ventrata'&&!p.f&&p.stemH>30)goal('vine');
+    if(p.sp==='darlingtonia'&&dateOf().m===7&&p.h>.6&&W.t>40)goal('cobra');if(p.sp==='ventrata'&&!trueF(p)&&p.stemH>30)goal('vine');
     p.hist.push([+W.t.toFixed(1),+p.h.toFixed(2),+p.wet.toFixed(2),Math.round(ppm(p))]);if(p.hist.length>120)p.hist.shift();
     // pests arrive on the wind, mostly in spring
     if(p.stage==='plant'&&p.pest<=0&&Math.random()<.0016*(doy()>80&&doy()<200?2.2:.7)*(SPOT[p.spot].z==='cabinet'?.3:1)&&p.sp!=='utricularia'){p.pest=.04}
@@ -2519,7 +2564,7 @@ function stepPitcher(p,o,dt,s,gr){
   if(o.k!=='leaf'||o.nop)return;const Z=p.st;
   if(o.g>=.97&&o.pg<1&&!o.dying){
     const need=(Z.air||0)<.42&&p.dli>s.light[0]*1.1&&p.size>.10;
-    if(need){const b=o.pg;o.pg=Math.min(1,o.pg+dt*Math.max(.02,gr)*1.12/s.pit);if(o.pg>=.66&&o.pg<POPEN)o.fill=Math.max(o.fill||0,.5*smooth(.66,POPEN,o.pg));if(b<POPEN&&o.pg>=POPEN){say(p,'The lid of a new '+pname(p)+' pitcher has popped open. It will grow a little more and colour up over the next few weeks.','good');W.stats.pitchers++;if(!p.f)goal('pitcher');o.fill=.5;o.pr=0;o.page=0}}
+    if(need){const b=o.pg;o.pg=Math.min(1,o.pg+dt*Math.max(.02,gr)*1.12/s.pit);if(o.pg>=.66&&o.pg<POPEN)o.fill=Math.max(o.fill||0,.5*smooth(.66,POPEN,o.pg));if(b<POPEN&&o.pg>=POPEN){say(p,'The lid of a new '+pname(p)+' pitcher has popped open. It will grow a little more and colour up over the next few weeks.','good');W.stats.pitchers++;if(!trueF(p))goal('pitcher');Ev.fire('open',p);o.fill=.5;o.pr=0;o.page=0}}
     else{o.abort=(o.abort||0)+dt;if(o.abort>24){o.nop=o.pg<.35;if(!o.nop&&o.abort>40)o.pdead=Math.min(1,o.pdead+.2);if(o.nop)say(p,'A pitcher bud on '+pname(p)+' dried up. The air is too dry or the light too weak.','warn')}}
   }
   if(o.pg>=POPEN){o.page+=dt;o.pr=clamp(o.pr+dt/26*(.25+.75*o.red));if(o.pr>=.98&&o.red>.7&&!p.f)goal('red');
@@ -2578,7 +2623,7 @@ function stepFlower(p,s,dt,gr,E){
   for(const o of p.organs)if(o.k==='scape'&&!o.gone){
     if(o.dead>0||o.cut){o.dead=Math.min(1,o.dead+dt/12);if(o.dead>=.9)o.crk=Math.min(1,(o.crk||0)+dt/12);continue}
     o.g=Math.min(1,o.g+dt*Math.max(.12,gr)*1.3/(F.days*.5));p.e=Math.max(0,p.e-dt*.006);
-    if(o.g>=.9){const b=o.fl;o.fl=Math.min(1,o.fl+dt/(p.sp==='capensis'||p.sp==='spatulata'?F.days*.6:6));if(b<.6&&o.fl>=.6){goal('flower');say(p,pname(p)+' is in flower.','good')}if(o.fl>=1){o.hold=(o.hold||0)+dt;if(o.hold>F.days*.4){o.fade=Math.min(1,o.fade+dt/6);if(o.pol)o.pod=Math.min(1,o.pod+dt/(F.days*.8));else if(o.fade>=1)o.dead=Math.min(1,o.dead+dt/10)}}
+    if(o.g>=.9){const b=o.fl;o.fl=Math.min(1,o.fl+dt/(p.sp==='capensis'||p.sp==='spatulata'?F.days*.6:6));if(b<.6&&o.fl>=.6){goal('flower');say(p,pname(p)+' is in flower.','good');Ev.fire('flower',p)}if(o.fl>=1){o.hold=(o.hold||0)+dt;if(o.hold>F.days*.4){o.fade=Math.min(1,o.fade+dt/6);if(o.pol)o.pod=Math.min(1,o.pod+dt/(F.days*.8));else if(o.fade>=1)o.dead=Math.min(1,o.dead+dt/10)}}
       if(o.pod>=1&&!o.ripe){o.ripe=1;say(p,'Seed on '+pname(p)+' is ripe. Harvest it with the scissors.','good')}if(o.ripe){o.rh=(o.rh||0)+dt;if(o.rh>35)o.dead=.02}}}
 }
 function pollinate(p,o){
@@ -2588,6 +2633,7 @@ function pollinate(p,o){
   o.pol=true;goal('pollen');return F.self==='buzz'?'You hum a tuning fork against the flower. Pollen showers out onto the stigma.':'Pollen is on the stigma. Seed pods will swell over the next weeks.';
 }
 function harvest(p,o){const n=Math.round({capensis:60,spatulata:50,dionaea:18,ping:12,ventrata:30}[p.sp]||22);const me=p.f||p.sp,d=o.dad||me,x=d!==me||(p.f&&(FORMS[p.f].x||FORMS[p.f].seed<1))?{m:me,d}:undefined;addSeed(p.sp,n,p.f,x);o.dead=.4;o.ripe=0;o.pod=0;o.cut=1;goal('seed');say(p,'You collect about '+n+' seeds from '+pname(p)+'.','good');return n}
+const seedPay=q=>Math.min(10,Math.floor(q.n/5));          // spare seed: a dollar for five
 function addSeed(sp,n,f,x){const k=x?x.m+'*'+x.d:'',s=W.seeds.find(q=>q.sp===sp&&(q.f||'')===(f||'')&&(q.x?q.x.m+'*'+q.x.d:'')===k&&!q.fridge);s?s.n+=n:W.seeds.push({id:W.id++,sp,f:f||undefined,x,n,cold:0})}
 const seedName=q=>q.x?(q.x.m===q.x.d?SP(q).short+', selfed':SP(kind(q.x.m)).short+' × '+SP(kind(q.x.d)).short):SP(q).short;
 /* ---------- seed pots and cuttings ---------- */
@@ -2669,7 +2715,8 @@ function causes(p){
   add('pest','Aphids','Use pyrethrin spray, or dunk the pot in rainwater overnight.',.10);add('mould','Grey mould','Cut away dead leaves, move the air, dust with sulphur.',.12);
   return a.sort((x,y)=>y.v-x.v);
 }
-function price(p){if(p.stage!=='plant'||p.h<.3)return 0;return Math.max(1,Math.round(SP(p).price*.78*payX()*Math.pow(clamp(p.size),1.4)*p.h*(1+.35*(Math.floor(p.crowns)-1))))+(p.glass&&!p.paidGl&&!W.sandbox?Glass.B:0)}
+/* plants sell for small money, 1 to 10 dollars. Letters are where the bigger sums are */
+function price(p){if(p.stage!=='plant'||p.h<.3)return 0;return Math.max(1,Math.min(10,Math.round((3.4+6.6*Math.pow(clamp(SP(p).price/60),.6))*Math.pow(clamp(p.size),1.1)*p.h*(1+.2*(Math.floor(p.crowns||1)-1))*(W.real?1.3:1)+(p.rib<3?1:0))))+(p.glass&&!p.paidGl&&!W.sandbox?Glass.B:0)}
 function buy(id,big,free){const{sp,f}=kind(id),s=SP({sp,f}),pr=free?0:big?Math.round(s.price*2.5):s.price,spot=(Homes.at&&SPOTS.find(x=>x.ar===Homes.best(Homes.at,sp,s)&&fits(sp,x)&&!plantAt(x.id)))||SPOTS.find(x=>(s.place==='hook'?x.hook:!x.hook&&fits(sp,x)&&x.z===(sp==='heliamphora'||sp==='cephalotus'||sp==='darlingtonia'?'cabinet':s.dorm==='cold'?'cold':'warm'))&&!plantAt(x.id))||SPOTS.find(x=>fits(sp,x)&&!x.hook===!(s.place==='hook')&&!plantAt(x.id))||(s.place==='hook'?SPOTS.find(x=>!x.hook&&(x.z==='warm'||x.home&&fits(sp,x))&&!plantAt(x.id)):null);
   if(!spot)return'No free spot for it. Sell or move something first.';if(W.money<pr)return'You need $'+pr+'.';if(W.real&&s.aq){const H=homeOf(id,big),m=potMiss(H.pot,H.soil);if(m)return m;potUse(H.pot);soilUse(H.soil,SOILL[H.pot],true)}W.money-=pr;
   const soil=Object.entries(s.soil).sort((a,b)=>b[1]-a[1])[0][0],p=addPlant(sp,spot.id,big?1:sp==='ventrata'?.5:.48,{f,soil,pot:GEO({f}).pot?GEO({f}).pot:s.pot?s.pot:s.place==='hook'?(spot.hook?'b20':big?'p17':'p12'):(sp==='flava'||sp==='leucophylla')?(big?'p17':'p12'):'p9',leaves:big?Math.min(s.max,12):Math.round(Math.min(s.max,9)*.7)});p.male=Math.random()<.5;p.shock=.2;p.box={from:'Bogkeeper Nursery',big:!!big};if(W.real&&!s.aq){p.bare=1;p.soil='sphag';p.wet=.6}say(p,(big?'A full-grown ':'A young ')+(f?s.short:s.n)+' arrives by post, in a box.');return p}
@@ -3611,7 +3658,7 @@ const UI={
   cash(){const t='$'+(W.money>=100?Math.floor(W.money):(+W.money.toFixed(2))),e=$('cash');if(e.textContent===t)return;e.textContent=t;const m=document.querySelector('#sheet .mny');if(m)m.textContent=t},
   A:{
     sheet:v=>UI.sheet(UI.open===v?null:v),close:()=>UI.sheet(null),cyc(d){const n=SPEEDS.length,i=Math.max(0,SPEEDS.findIndex(s=>s[0]===W.speed));W.speed=SPEEDS[d?clamp(i+d,0,n-1):(i+1)%n][0];Play.paused=false;Play.hold=0;UI.clock(true)},closer(){FP.on?FP.closeAim():FP.walk()},more(){UI.more=!UI.more;UI.live(true)},crouch(){FP.crouch=!FP.crouch},pause(){Play.paused=!Play.paused;UI.clock(true)},speed(v){W.speed=+v;Play.paused=false;Play.hold=0;UI.clock(true)},
-    zone(v){setUnder(false);if(Play.tool!=='move')UI.tool('look');Cam.zoneView(v);UI.layout()},tool:v=>UI.tool(v),tab(v){UI.tab=v;UI.plant()},out(){setUnder(false);Cam.zoneView(Cam.zone)},prev(){nextPlant(-1)},next(){nextPlant(1)},fold(){$('plant').classList.toggle('fold');UI.layout();const p=Play.plant();if(p&&!Play.under&&!FP.on)Cam.focus(p)},
+    zone(v){setUnder(false);if(Play.tool!=='move')UI.tool('look');Cam.zoneView(v);UI.layout()},tool:v=>UI.tool(v),tab(v){const o=Menu.at($('plant').querySelector('nav'));UI.tab=v;UI.plant();const n=$('plant').querySelector('nav');if(n)Menu.slide(n,o,$('pin'))},out(){setUnder(false);Cam.zoneView(Cam.zone)},prev(){nextPlant(-1)},next(){nextPlant(1)},fold(){$('plant').classList.toggle('fold');UI.layout();const p=Play.plant();if(p&&!Play.under&&!FP.on)Cam.focus(p)},
     opt(v){const[k,x]=v.split(':');Play.opt[k]=x;UI.opts()},release(){const p=Play.plant();if(p)release(p)},drain(){const p=Play.plant();if(p){emptyTray(p);Snd.plop();UI.say('Saucer emptied.')}},
     repot:()=>UI.sheet('repot'),under(){const p=Play.plant();if(!p)return;if(FP.on&&!Play.under)FP.close(p);FP.fly=null;setUnder(!Play.under)},cut(){const p=Play.plant();if(!p)return;const r=takeCutting(p);if(r==='ok'){Snd.snip();UI.sheet(null);UI.say((CUTTABLE[p.sp][0])+' taken and potted. Find it on the bench.')}else UI.say(r)},
     fert(){},rename(){const p=Play.plant(),h=$('pn');if(!p)return;h.innerHTML=`<input id="nm" maxlength="22" value="${esc(pname(p))}" aria-label="Plant name">`;const i=$('nm');i.focus();i.select();const ok=()=>{const v=i.value.trim().slice(0,22);if(v!==pname(p))p.name=v;UI.plant()};i.onblur=ok;i.onkeydown=e=>{if(e.key==='Enter')i.blur();e.stopPropagation()}},
@@ -3704,7 +3751,7 @@ const UI={
   setTxt(k){const[z,n]=k.split('.'),v=W.set[z][n];return n==='min'||n==='day'||n==='night'?v+' °C':n==='rh'||n==='shade'?(n==='shade'?Math.round(v*100):v)+'%':n==='hours'?v+' h a day':n==='ppfd'?v+' µmol':''},
   sheet(k){
     if(k)FP.free();if(k&&FP.carry)FP.drop(false);const e=$('sheet'),r=k&&SHEETS[k]?SHEETS[k].call(SHEETS):null;if(!r)k=null;this.open=k;e.hidden=!k;for(const b of $('menu').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===k);
-    if(!k){if(e.contains(document.activeElement))document.activeElement.blur();return}if(k==='mail')tut('mail');Menu.draw(k,r[0],r[1])
+    if(!k){Menu.vis=false;if(e.contains(document.activeElement))document.activeElement.blur();return}if(k==='mail')tut('mail');Menu.draw(k,r[0],r[1])
   }
 };
 </script><script>'use strict';
@@ -3872,10 +3919,10 @@ function setUnder(on){if(on===Play.under)return;Play.under=on;if(on){const p=Pla
 /* ---------- saving ---------- */
 const KEY='bogkeeper1';
 const Save={
-  pack(){return JSON.stringify({w:W,o:{...Play.opt},lamp:Play.lamp,away:Play.away,guard:Play.guard,slowmo:Play.slowmo!==false,q:Play.quality,vol:Snd.vol,at:Date.now(),cam:Cam.plant,fp:Trip.on?Trip.back:Homes.at?Homes.back:FP.save(),sens:Play.sens||1})},
+  pack(){return JSON.stringify({w:W,o:{...Play.opt},lamp:Play.lamp,away:Play.away,guard:Play.guard,slowmo:Play.slowmo!==false,motion:Play.motion,q:Play.quality,vol:Snd.vol,at:Date.now(),cam:Cam.plant,fp:Trip.on?Trip.back:Homes.at?Homes.back:FP.save(),sens:Play.sens||1})},
   /* never over a good save with nothing, and never when the game did not open properly */
   write(){if(!W||!Array.isArray(W.plants)||window.ready===false)return;try{localStorage.setItem(KEY,this.pack())}catch(e){}},
-  read(s){const d=typeof s==='string'?JSON.parse(s):s;if(!d||!d.w||!Array.isArray(d.w.plants)||!d.w.set)throw 0;Farm.spotsFor(d.w.exp);d.w.plants=d.w.plants.filter(p=>SP(p)&&SPOT[p.spot]&&SOILS[p.soil]&&POTS[p.pot]&&Array.isArray(p.organs));W=d.w;W.seeds=(W.seeds||[]).filter(x=>SPECIES[x.sp]);fixWorld();if(!SPEEDS.some(s=>s[0]===W.speed))W.speed=1;Play.slowmo=d.slowmo!==false;Object.assign(Play.opt,d.o||{});Play.lamp=d.lamp!==false;Play.away=!!d.away;Play.guard=d.guard!==false;Play.quality=d.q||'auto';if(d.vol!==undefined)Snd.vol=d.vol;Play.fpAt=d.fp;Play.sens=d.sens||1;return d},
+  read(s){const d=typeof s==='string'?JSON.parse(s):s;if(!d||!d.w||!Array.isArray(d.w.plants)||!d.w.set)throw 0;Farm.spotsFor(d.w.exp);d.w.plants=d.w.plants.filter(p=>SP(p)&&SPOT[p.spot]&&SOILS[p.soil]&&POTS[p.pot]&&Array.isArray(p.organs));W=d.w;W.seeds=(W.seeds||[]).filter(x=>SPECIES[x.sp]);fixWorld();if(!SPEEDS.some(s=>s[0]===W.speed))W.speed=1;Play.slowmo=d.slowmo!==false;Play.motion=typeof d.motion==='boolean'?d.motion:undefined;Object.assign(Play.opt,d.o||{});Play.lamp=d.lamp!==false;Play.away=!!d.away;Play.guard=d.guard!==false;Play.quality=d.q||'auto';if(d.vol!==undefined)Snd.vol=d.vol;Play.fpAt=d.fp;Play.sens=d.sens||1;return d},
   async code(){const b=new Blob([this.pack()]).stream().pipeThrough(new CompressionStream('gzip')),a=new Uint8Array(await new Response(b).arrayBuffer());let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return'BOG1.'+btoa(s)},
   async load(c){const t=c.trim();if(!t.startsWith('BOG1.'))throw 0;const b=Uint8Array.from(atob(t.slice(5)),x=>x.charCodeAt(0));return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()},
   catchUp(at){if(!Play.away||!at)return;const d=Math.min(45,(Date.now()-at)/864e5);if(d>.0005){const n=W.plants.filter(p=>p.h>0).length;let k=d;while(k>0){const s=Math.min(.5,k);stepWorld(s);k-=s}if(d>.04)say(null,'While you were away, '+(d<1?Math.round(d*24)+' hours':d.toFixed(1)+' days')+' passed.'+(W.plants.filter(p=>p.h>0).length<n?' Something died.':''))}}
@@ -4060,7 +4107,7 @@ const Photo={Q:[],C:{},
 const mid=w=>w.replace(/^(A|The) /,m=>m.toLowerCase());
 const Mail={
   why(p,n){                                  // what still stands between this plant and the request
-    const s=SP(p),a=[];if(n.f&&p.f!==n.f||n.trap&&s.trap!==n.trap||n.sp&&!n.sp.includes(p.sp))return null;if(n.hyb&&!(p.f&&FORMS[p.f].x))return null;if(n.mix){const f=FORMS[p.f];if(!f||!f.x||new Set([kind(f.ma).sp,kind(f.pa).sp]).size<2)return null}if(n.plain&&p.f)return null;
+    const s=SP(p),a=[];const pf=trueF(p);if(n.f&&pf!==n.f||n.trap&&s.trap!==n.trap||n.sp&&!n.sp.includes(p.sp))return null;if(n.hyb&&!(pf&&FORMS[pf].x))return null;if(n.mix){const f=FORMS[pf];if(!f||!f.x||new Set([kind(f.ma).sp,kind(f.pa).sp]).size<2)return null}if(n.plain&&pf)return null;
     if(!alive(p))return p.stage==='plant'?null:['it has to root or sprout first'];if(p.pick)return['choose a seedling first'];
     if(n.size&&p.size<n.size-.005)a.push('it’s '+pct(p.size)+' grown and needs '+pct(n.size));if(p.h<(n.h||.6))a.push('it doesn’t look healthy enough');if(p.pest>.1)a.push('it has aphids');
     if(n.open){const k=open(p).length;if(k<n.open)a.push('it has '+k+' open '+(s.trap==='sticky'?'sticky leaves':TRAPWORD[s.trap]+(k===1?'':'s'))+' and needs '+n.open)}
@@ -4106,7 +4153,7 @@ const Show={
     add('Size',15*clamp(p.size),15,p.size<.6?'Still young for a show bench.':'A good size.');
     const need=p.sp==='utricularia'?8:Math.max(3,s.max*.5),n=p.sp==='utricularia'?p.organs.filter(o=>o.fl>.6).length:L.length;add(p.sp==='utricularia'?'Flowers':'Traps',15*n/need,15,n<need?'More open '+(p.sp==='utricularia'?'flowers':'traps')+' would help.':'Full and generous.');
     const c=p.sp==='utricularia'||af?p.h:s.trap==='sticky'?L.reduce((a,o)=>a+o.dew*.6+o.red*.4,0)/Math.max(1,L.length):L.reduce((a,o)=>a+(p.sp==='ventrata'?(.3+.7*o.pr)*o.red:o.red),0)/Math.max(1,L.length);add(s.trap==='sticky'?'Dew and colour':'Colour',12*c*1.1,12,c<.6?'More sun would bring out the colour.':'Lovely colour.');
-    const fl=p.organs.some(o=>o.k==='scape'&&o.fl>.6&&o.fade<.5),x=p.f&&FORMS[p.f].x;add('Interest',(fl?3:0)+(x?5:p.f?2:0)+(s.hard-1)*1.6,8,x?'A hybrid the judge has never seen.':fl?'In flower, too.':s.hard>2?'A hard plant, grown well.':'A familiar face.');return r;
+    const fl=p.organs.some(o=>o.k==='scape'&&o.fl>.6&&o.fade<.5),x=p.f&&FORMS[p.f].x;add('Interest',(fl?3:0)+(x?5:p.f?2:0)+(s.hard-1)*1.6,8,x?FORMS[p.f].mut?'The judge has never seen one like it.':'A hybrid the judge has never seen.':fl?'In flower, too.':s.hard>2?'A hard plant, grown well.':'A familiar face.');return r;
   },
   day(){const s=W.show;if(!s.told&&W.t>s.t-6&&W.t<s.t){s.told=1;say(null,'The '+this.name().toLowerCase()+' is in six days. Trim, feed and colour up your best plant.')}
     if(!s.open&&W.t>=s.t&&!s.done){s.open=1;say(null,'It’s the day of the '+this.name().toLowerCase()+'.');Ev.fire('show');UI.badge();if(!UI.open&&Play.T>20&&!(Lapse.on&&!Lapse.on.skip))UI.sheet('show')}
@@ -4162,17 +4209,24 @@ Object.assign(UI.A,{
   pickdone(){const p=W.plants.find(q=>q.id===UI.pk);if(p&&p.pick){for(const k of p.pick)dropHyb(k);delete p.pick;delete p.kept}UI.sheet(null);if(p)Cam.focus(p);UI.say('Press “Watch it grow up” on its tag to see it through.')},
   choose(){UI.sheet('pick')},pol(v){Play.opt.pol=+v;UI.opts()},clean(){Play.opt.pol=0;UI.opts()},
   buypollen(v){if(W.money<4)return UI.say('You need $4.');W.money-=4;const q=addPollen(v);Play.opt.pol=q.id;Snd.coin();UI.cash();UI.say('Pollen from '+kname(v)+' is in your tin. Use it with the Pollinate tool.')},
-  slowmo(){Play.slowmo=Play.slowmo===false;UI.sheet('set')},noguide(){W.noGuide=!W.noGuide;UI.sheet('set')}
+  slowmo(){Play.slowmo=Play.slowmo===false;UI.sheet('set')},motion(){Play.motion=Menu.motion()!==2;UI.sheet('set');if(Play.motion)$('sheet').querySelector('.bd').classList.add('tabR')},noguide(){W.noGuide=!W.noGuide;UI.sheet('set')}
 });
 UI.badge=function(){const b=$('mailb');if(b){const n=W.mail.length+(W.show.open?1:0);b.textContent=n;b.hidden=!n}};
 
 /* ---------- joining in with the rest ---------- */
+/* the tip jar by the door: a dollar or two at a time, when there is something to see. Never more than one every few real seconds, so fast time does not pour money in */
+const Tips={last:-1e9,
+  drop(chance,n=1){const now=performance.now();if(W.sandbox||now-this.last<5000||Math.random()>chance||typeof Online!=='undefined'&&Online.visiting)return false;this.last=now;W.money+=n;W.stats.tips=(W.stats.tips||0)+n;UI.bit(n);
+    if(!W.tut.tips){W.tut.tips=1;say(null,'A visitor put $'+n+' in your tip jar. They do that when a plant catches something, flowers or just looks good.','good')}return true},
+  day(){const n=W.plants.filter(p=>p.stage==='plant'&&p.h>.6&&p.size>.4).length;if(n)this.drop(Math.min(.9,.2+.07*n),1+(n>=12&&Math.random()<.4?1:0)+(n>=35&&Math.random()<.4?1:0))}};
+UI.bit=n=>{const c=$('cash');if(!c||document.hidden)return;const i=document.createElement('i');i.className='bit';i.textContent='+$'+n;i.style.left=c.offsetLeft+'px';c.parentNode.append(i);setTimeout(()=>i.remove(),1600)};
+UI.A.sellseed=(v,b)=>{const q=W.seeds.find(x=>x.id==v),m=q?seedPay(q):0;if(!m)return;if(!b.dataset.sure){b.dataset.sure=1;const s=b.querySelector('span');(s||b).textContent='Sure?';return}W.seeds=W.seeds.filter(x=>x!==q);W.money+=m;Snd.coin();UI.say('Sold '+q.n+' '+seedName(q)+' seeds for $'+m+'.');UI.sheet('seeds')};
 const Life={
-  day(){Mail.day();Show.day();for(const p of W.plants)if(p.pick&&p.size>.3){const h=W.hyb[p.f];h.short=suggest(p.sp);h.named=1;for(const k of p.pick)if(k!==p.f)dropHyb(k);delete p.pick;delete p.kept}for(const p of W.plants)if(p.stage==='plant'&&p.h>0&&p.size>.3)W.known[kindOf(p)]=1;const n=Object.keys(CATALOG).length&&Object.values(CATALOG).flat().filter(k=>W.known[k]).length;if(n>=10)goal('ten');if(n>=25)goal('more');if(n>=45)goal('every')},
+  day(){Mail.day();Show.day();Mut.day();Tips.day();for(const p of W.plants)if(p.pick&&p.size>.3){const h=W.hyb[p.f];h.short=suggest(p.sp);h.named=1;for(const k of p.pick)if(k!==p.f)dropHyb(k);delete p.pick;delete p.kept}for(const p of W.plants)if(p.stage==='plant'&&p.h>0&&p.size>.3)W.known[kindOf(p)]=1;const n=Object.keys(CATALOG).length&&Object.values(CATALOG).flat().filter(k=>W.known[k]).length;if(n>=10)goal('ten');if(n>=25)goal('more');if(n>=45)goal('every')},
   step(dt,T){Cine.step(dt);stepFalls(dt);Lapse.step(dt);Net.step(dt,T);Guide.step(dt)}
 };
 Ev.daily=()=>Life.day();Ev.fix=fixWorld;
-Ev.on((k,d)=>{Lapse.event(k,d);
+Ev.on((k,d)=>{if(k==='caught')Tips.drop(.4);else if(k==='open')Tips.drop(.6);else if(k==='flower')Tips.drop(1,2);Lapse.event(k,d);
   if(k==='pick'){UI.pn='';const f=()=>{if(W.plants.includes(d)&&d.pick){UI.pk=d.id;Cam.focus(d);UI.sheet('pick')}};if(!UI.open&&!Lapse.on)setTimeout(f,60)}
   if(k==='died')UI.badge()});
 </script><script>'use strict';
@@ -4677,7 +4731,8 @@ const HOW={
     ['Or plan one','In the shop, <b>Design</b> plans a cross with sliders.','design']]],
   sell:['Sell what you grow',[
     ['Choose a plant','The <b>Sell</b> button on its tag shows the price. Click twice.',''],
-    ['What sets the price','Big, healthy and rare plants sell for more. Your own hybrids sell for the most.',''],
+    ['What sets the price','A plant sells for $1 to $10. Big, healthy and rare ones bring the most.',''],
+    ['Small change','Visitors drop a dollar or two in your tip jar when a plant catches something, flowers or looks good. Spare seeds sell too, from your <b>Bag</b>.',''],
     ['Keep a copy first','Take a cutting, or split a clump when you repot.',''],
     ['Letters pay better','People who write to you pay more than the shop does.','mail'],
     ['Win a ribbon','The plant show pays a prize, and a ribbon makes the plant worth more.','show']]],
@@ -4692,7 +4747,7 @@ Object.assign(UI.A,{how(v){if(v!==UI.how)UI.m.how=0;UI.how=v;UI.sheet('how')},ho
 {const at=STEPS.findIndex(s=>s.k==='lapse')+1,old=new Set(['mail','sent','form','cross','ribbon','hybrid']),keep=STEPS.filter(s=>old.has(s.k)),by=k=>keep.find(s=>s.k===k);
   STEPS.splice(at,STEPS.length-at,
   {k:'guide2',t:'Tutorial done',d:'Next, the grower’s guide: make hybrids, sell what you grow, and travel to collect wild seed.',b:'Open the guide',go(){tut('guide2');UI.how='cross';UI.sheet('how')}},
-  {k:'sell',t:'Sell a plant',d:'Open a plant’s card, press More about it, then Sell. Your own hybrids fetch the most.',b:'How selling works',ok:()=>W.stats.sold>0,go(){UI.how='sell';UI.sheet('how')}},
+  {k:'sell',t:'Sell a plant',d:'Open a plant’s card, press More about it, then Sell. It brings $1 to $10: big, healthy plants get the most.',b:'How selling works',ok:()=>W.stats.sold>0,go(){UI.how='sell';UI.sheet('how')}},
   {k:'trip',t:'Take a trip',d:'Click the map by the house door. A friend waters while you are away. Photograph what you find.',b:'Choose a trip',ok:()=>!!W.trips,go(){UI.sheet('trip')}},
   {k:'wild',t:'Bring home wild seed',d:'Where a permit allows it, press 2 and click a wild plant. Luzon has both Ventrata parents.',b:'Choose a trip',ok:()=>!!W.goals.wild,go(){UI.sheet('trip')}},
   {...by('cross'),d:'Pick up pollen with the brush (7), then dust a flower on another plant. The guide shows each step.',b:'How it works',go(){UI.how='cross';UI.sheet('how')}},
@@ -6124,12 +6179,21 @@ const Menu={root:null,key1:'',
   pad(pr,x,y){for(const[i,d]of[[12,'u'],[13,'d'],[14,'l'],[15,'r']])if(pr(i)){document.body.classList.add('kb');this.move(d);return}
     const now=performance.now(),d=Math.abs(x)>.5?(x>0?'r':'l'):Math.abs(y)>.5?(y>0?'d':'u'):'';if(!d)this.pd='';else if(d!==this.pd||now-this.pt>260){this.pt=now+(d!==this.pd?200:0);this.pd=d;document.body.classList.add('kb');this.move(d);return}
     if(pr(4))this.turn(-1);else if(pr(5))this.turn(1);else if(pr(0)){const e=document.activeElement;if(e&&e.dataset.deck){const b=e.querySelector('.ac:not(:disabled)');if(b)this.to(b)}else if(e&&$('sheet').contains(e))e.click();else this.move('d')}},
+  /* how much the menus move: 2 all of it, 1 softly (when the computer asks for less motion and nothing else was picked), 0 not at all. Options, Animations */
+  motion(){const m=Play.motion===undefined?matchMedia('(prefers-reduced-motion:reduce)').matches?1:2:Play.motion?2:0,c=document.body.classList;c.toggle('mo1',m===1);c.toggle('mo0',m===0);return m},
+  /* the coloured marker glides from the old tab to the new one, and the page slides in from that side */
+  at(nav){const b=nav&&nav.querySelector('[aria-pressed=true]');return b?{i:[...nav.children].indexOf(b),left:b.offsetLeft,top:b.offsetTop,width:b.offsetWidth,height:b.offsetHeight,sc:nav.scrollLeft}:null},
+  slide(nav,o,body){const n=this.at(nav);if(!o||!n||!this.motion())return;const d=Math.sign(n.i-o.i);body.classList.add(d>0?'tabR':d<0?'tabL':'tabF');if(!d)return;
+    const px=q=>({left:q.left+'px',top:q.top+'px',width:q.width+'px',height:q.height+'px'}),i=document.createElement('i');i.className='pill';i.setAttribute('aria-hidden','true');nav.append(i);nav.classList.add('mv');
+    i.animate([px(o),px(n)],{duration:280,easing:'cubic-bezier(.25,.9,.3,1)',fill:'both'}).onfinish=()=>{i.remove();nav.classList.remove('mv')};
+    if(nav.scrollWidth>nav.clientWidth){const to=nav.scrollLeft;nav.scrollLeft=o.sc;nav.scrollTo({left:to,behavior:'smooth'})}},
   /* draw a page */
-  draw(k,t,h){const e=$('sheet'),same=e.dataset.k===k,y=same&&e.querySelector('.bd')?e.querySelector('.bd').scrollTop:0,m=this.mark(),tabs=this.tabs(k),r=this.root&&tabs?this.root:null,typed=same?[...e.querySelectorAll('input:not([type=range]):not([type=checkbox]),textarea')].filter(x=>x.id&&x.value).map(x=>[x.id,x.value]):[];e.dataset.k=k;e.className='s-'+k+(tabs?' tb':'');
+  draw(k,t,h){this.motion();const e=$('sheet'),same=e.dataset.k===k,was=this.vis,rm=this.root,old=was&&!same?this.at(e.querySelector('.tabs')):null,y=same&&e.querySelector('.bd')?e.querySelector('.bd').scrollTop:0,m=this.mark(),tabs=this.tabs(k),r=this.root&&tabs?this.root:null,typed=same?[...e.querySelectorAll('input:not([type=range]):not([type=checkbox]),textarea')].filter(x=>x.id&&x.value).map(x=>[x.id,x.value]):[];e.dataset.k=k;e.className='s-'+k+(tabs?' tb':'');
     e.innerHTML=`<header><h2>${r?ROOM[r][0]:t}</h2>${tabs}${/^(shop|trip)$/.test(r||'')?`<b class="mny">${/^(iap|realbuy)$/.test(k)?UI.coinTxt?UI.coinTxt():'':$('cash').textContent}</b>`:''}<button class="x" data-a="close" aria-label="Close" tabindex="-1">${ic('close')}</button></header><div class="bd">${h}</div><footer class="cap"><button data-a="minfo" tabindex="-1" aria-label="More about this">${ic('info')}</button><p aria-live="polite"></p><span class="kh" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> pick</span></footer>`;
     e.querySelector('.bd').scrollTop=y;for(const[id,v]of typed){const x=$(id);if(x&&!x.value)x.value=v}for(const f of e.querySelectorAll('.film')){const c=f.querySelector('[aria-current]');if(c)f.scrollLeft=c.offsetLeft-f.clientWidth/2+c.clientWidth/2}
     for(const f of e.querySelectorAll('.auto')){const c=f.querySelector('[aria-pressed=true]');if(c&&f.scrollWidth>f.clientWidth)f.scrollLeft=c.offsetLeft-f.clientWidth/2+c.clientWidth/2}
-    if(same&&this.dir){const c=e.querySelector('.deck .dk');if(c)c.classList.add(this.dir>0?'inR':'inL')}this.dir=0;Photo.fill(e);this.back(m,same)}};
+    if(same&&this.dir){const c=e.querySelector('.deck .dk');if(c)c.classList.add(this.dir>0?'inR':'inL')}this.dir=0;Photo.fill(e);this.back(m,same);this.vis=true;
+    if(!was)e.classList.add('opn');else if(!same){const b=e.querySelector('.bd'),nav=e.querySelector('.tabs');if(old&&nav&&this.root===rm)this.slide(nav,old,b);else b.classList.add('tabF')}}};
 addEventListener('keydown',e=>Menu.key(e),true);
 addEventListener('pointerdown',()=>document.body.classList.remove('kb'),true);
 document.addEventListener('pointerover',e=>{if(UI.open&&e.pointerType!=='touch'&&e.target.closest){const q=e.target.closest('#sheet [data-i]');if(q)Menu.cap(q)}});
@@ -6243,7 +6307,7 @@ SHEETS.needs=function(){
 
 /* ---------- the bag: seeds ---------- */
 SHEETS.seeds=function(){return['Bag',W.seeds.length?`<div class="cds">${W.seeds.map(q=>{const s=SP(q),k=q.f||q.sp,cold=s.strat?Math.min(1,(q.cold||0)/s.strat):1,x=q.x&&q.x.m!==q.x.d;
-    return`<article class="cd" data-i="${at2((s.strat?'Needs about '+s.strat+' days of cold to sprout. ':'Sow straight away. ')+'Sprouts about '+s.germ+' days after that.')}">${x?pair(q.x.m,q.x.d):pic(k)}<h3>${esc(seedName(q))}</h3>${facts([fact('seeds',q.n),s.strat?fact('snow',cold>=1?'Ready':Math.round(q.cold||0)+' / '+s.strat+' days',cold>=1?'ok':'bad'):fact('check','Ready','ok'),fact('clock',s.germ+' days')])}<div class="acts">${btn('pot','Sow','sow',q.id,{c:'go'})}${s.strat?btn(q.fridge?'sun':'snow',q.fridge?'Take out':'Fridge','fridge',q.id,{i:'Cold in the fridge counts as winter for the seed.'}):''}</div></article>`}).join('')}</div>`
+    return`<article class="cd" data-i="${at2((s.strat?'Needs about '+s.strat+' days of cold to sprout. ':'Sow straight away. ')+'Sprouts about '+s.germ+' days after that.')}">${x?pair(q.x.m,q.x.d):pic(k)}<h3>${esc(seedName(q))}</h3>${facts([fact('seeds',q.n),s.strat?fact('snow',cold>=1?'Ready':Math.round(q.cold||0)+' / '+s.strat+' days',cold>=1?'ok':'bad'):fact('check','Ready','ok'),fact('clock',s.germ+' days')])}<div class="acts">${btn('pot','Sow','sow',q.id,{c:'go'})}${s.strat?btn(q.fridge?'sun':'snow',q.fridge?'Take out':'Fridge','fridge',q.id,{i:'Cold in the fridge counts as winter for the seed.'}):''}${seedPay(q)?btn('coin','Sell','sellseed',q.id,{p:'$'+seedPay(q),i:'Sells all '+q.n+' seeds. Five seeds bring a dollar.'}):''}</div></article>`}).join('')}</div>`
   :`<div class="none">${ic('seeds')}<p>No seeds yet.</p><div class="acts">${btn('shop','Shop','toshop','dionaea',{c:'go',i:'Buy a packet for $3, or trim a ripe seed pod.'})}</div></div>`]};
 
 /* ---------- travel: the map, and one place at a time ---------- */
@@ -6288,14 +6352,14 @@ SHEETS.how=function(){const t=HOW[UI.how]?UI.how:(UI.how='cross'),S=HOW[t][1],i=
   return['Guide',pickRow(Object.keys(HOW).map(k=>({a:'how',v:k,on:k===t,ic:(HOWI[k]||['bulb'])[0],n:(HOWI[k]||[0,HOW[k][0]])[1]})))+deck('how',`<div class="step"><i>${i+1}</i><div><h3>${a}</h3><p>${b}</p><div class="acts">${g?btn('next','Show me','howgo',g,{c:'go'}):''}</div></div></div>`,{n:a})+`<div class="dots">${S.map((_,q)=>`<i class="${q===i?'on':''}"></i>`).join('')}</div>`]};
 SHEETS.cross=function(){UI.how='cross';return SHEETS.how()};
 SHEETS.coll=function(){const K=Object.values(CATALOG).flat(),n=K.filter(k=>W.known[k]).length;return['Plants',facts([fact('sprout',n+' / '+K.length+' grown')])+SHELVES.map(([,h,L])=>`<h3>${h}</h3>`+tiles(L.flatMap(sp=>CATALOG[sp]).map(k=>tile({a:'toshop',v:k,img:k,n:esc(kname(k)),c:W.known[k]?'':'dim',ok:!!W.known[k],i:SP(kind(k)).look})),'sm')).join('')]};
-SHEETS.hyb=function(){const H=Object.keys(W.hyb).filter(k=>W.hyb[k].named);return['Mine',H.length?tiles(H.map(k=>{const f=FORMS[k],q=W.plants.filter(p=>p.f===k&&p.h>0);return tile({a:q.length?'go':null,v:q.length?q[0].id:'',img:k,n:esc(f.spec.short),s:q.length?q.length+' alive':'None left',c:q.length?'':'dim',i:String(f.sci).replace(/<[^>]+>/g,'')+'. '+f.look})})):`<div class="none">${ic('flower')}<p>No hybrids of your own yet.</p><div class="acts">${btn('bulb','How','how','cross',{c:'go'})}</div></div>`]};
+SHEETS.hyb=function(){const H=Object.keys(W.hyb).filter(k=>W.hyb[k].named);return['Mine',H.length?tiles(H.map(k=>{const f=FORMS[k],q=W.plants.filter(p=>p.f===k&&p.h>0);return tile({a:q.length?'go':null,v:q.length?q[0].id:'',img:k,n:esc(f.spec.short),s:(FORMS[k].mut?'Mutant, ':'')+(q.length?q.length+' alive':FORMS[k].mut?'none left':'None left'),c:q.length?'':'dim',i:String(f.sci).replace(/<[^>]+>/g,'')+'. '+f.look})})):`<div class="none">${ic('flower')}<p>No hybrids of your own yet.</p><div class="acts">${btn('bulb','How','how','cross',{c:'go'})}</div></div>`]};
 SHEETS.notes=function(){const N=W.notes||[];return['Photos',N.length?tiles(N.slice().reverse().map(n=>{const t=TRIPS.find(x=>x.id===n.trip);return tile({raw:`<img src="${n.img}" alt="">`,c:'ph2',n:esc(kname(n.k)),s:t?esc(t.name):'',i:(t?t.name+', '+t.place+', ':'')+when(n.t)+'.'})})):`<div class="none">${ic('cam')}<p>No photos yet.</p><div class="acts">${btn('trip','Travel','sheet','trip',{c:'go'})}</div></div>`]};
-SHEETS.log=function(){return['Diary',facts([fact('feed',W.stats.caught+' caught'),fact('pitcher',W.stats.pitchers+' pitchers'),fact('close',W.stats.died+' lost')])+`<ol class="log">${W.log.slice(0,90).map(x=>`<li><time>${when(x.t)}</time>${W.plants.some(p=>p.id===x.id)?`<button class="lk" data-a="go" data-v="${x.id}">${esc(x.m)}</button>`:`<span>${esc(x.m)}</span>`}</li>`).join('')}</ol>`]};
+SHEETS.log=function(){return['Diary',facts([fact('feed',W.stats.caught+' caught'),fact('pitcher',W.stats.pitchers+' pitchers'),fact('close',W.stats.died+' lost'),W.stats.tips?fact('coin','$'+W.stats.tips+' in tips'):null])+`<ol class="log">${W.log.slice(0,90).map(x=>`<li><time>${when(x.t)}</time>${W.plants.some(p=>p.id===x.id)?`<button class="lk" data-a="go" data-v="${x.id}">${esc(x.m)}</button>`:`<span>${esc(x.m)}</span>`}</li>`).join('')}</ol>`]};
 
 /* ---------- settings ---------- */
 const sw=(a,k,n,on,i,v)=>tile({a,v,ic:k,n,on,p:on?'On':'Off',i});
 SHEETS.set=function(){return['Options',tiles([sw('flies','feed','Flies',W.set.flies!==false,'Flies come in through the door and get caught.'),sw('lamp','bulb','Night lamp',!!Play.lamp,'A work lamp in the greenhouse at night.'),sw('guard','shield','Safety',!!Play.guard,'Drops to real time when a plant is in trouble.'),
-   sw('slowmo','clock','Slow-mo',Play.slowmo!==false,'Slow motion close-ups when something is caught.'),sw('noguide','goals','Tips',!W.noGuide,'The card on the left that shows what to do next.'),sw('away','moon','Offline',!!Play.away,'Keeps growing in real time while the game is closed.')],'sm')+
+   sw('slowmo','clock','Slow-mo',Play.slowmo!==false,'Slow motion close-ups when something is caught.'),(m=>tile({a:'motion',ic:'next',n:'Animations',on:m>0,p:['Off','Soft','On'][m],i:m===1?'Soft, because animations are turned off on this computer. Pick it to have menus slide all the way.':'Menus slide when you change tabs.'}))(Menu.motion()),sw('noguide','goals','Tips',!W.noGuide,'The card on the left that shows what to do next.'),sw('away','moon','Offline',!!Play.away,'Keeps growing in real time while the game is closed.')],'sm')+
   `<label class="sl2" data-i="How fast the view turns with the mouse.">${ic('look')}<span>Look</span><input type="range" id="sens" min="30" max="250" value="${Math.round((Play.sens||1)*100)}" aria-label="Look speed"></label><label class="sl2" data-i="Sound volume.">${ic('vol')}<span>Sound</span><input type="range" id="vol" min="0" max="100" value="${Snd.vol*100}" aria-label="Sound"></label>
   <div class="set1"><b>${ic('cam')}Picture</b>${pickRow([['auto','Auto'],['high','High'],['mid','Medium'],['low','Low']].map(([v,n])=>({a:'qual',v,n,on:Play.quality===v,i:'Lower runs smoother on a slow computer.'})),'tight')}</div>`]};
 SHEETS.climate=function(){return['Climate',(W.real?'':tiles([sw('auto','jug','Waterer',!!W.set.auto,'Someone waters for you all the time, with rainwater.'),sw('help','user','Helper',W.set.help!==false,'Someone waters, tidies and treats aphids when time runs at a day a second or faster.')],'sm'))+
