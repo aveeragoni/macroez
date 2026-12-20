@@ -212,7 +212,7 @@ class PlantView{
       if(!m||m.instanceMatrix.count<I.n){if(m){v.in.remove(m);m.dispose()}m=v[slot]=new THREE.InstancedMesh(geo,mat(),Math.ceil(I.n*1.15));m.frustumCulled=false;m.castShadow=sh;m.receiveShadow=sh;m.userData.plant=p.id;m.raycast=()=>{};if(I.c.length)m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count*3),3);v.in.add(m)}
       if(md&&m.count===I.n&&m.built){m.A0=m.instanceMatrix.array.slice(0,I.n*16);m.A1=Float32Array.from(I.m)}else{m.A0=m.A1=null;m.count=I.n;m.instanceMatrix.array.set(I.m)}m.built=1;m.instanceMatrix.needsUpdate=true;if(I.c.length&&m.instanceColor){m.instanceColor.array.set(I.c);m.instanceColor.needsUpdate=true}};
     inst('hairM',res.hair,hairGeo(),()=>SH.hair,true);
-    if(!res.hairOnly){inst('dewM',res.dew,SH.drop[1],()=>dewMaterial({gland:res.gland,rg:res.rg}),false);if(v.dewM)v.dewM.material.u.uRg.value=res.rg}
+    if(!res.hairOnly){inst('dewM',res.dew,SH.drop[1],()=>dewMaterial({gland:res.gland,rg:res.rg,glow:p.f&&FORMS[p.f]&&FORMS[p.f].dew}),false);if(v.dewM)v.dewM.material.u.uRg.value=res.rg}
     inst('insM',res.inst,utriLeafGeo(),()=>{const m=surf('utri',p.f);v.insMat=m;return m},true);if(v.insMat)v.insMat.u.uS.value.set(o.dead||0,.2,0,0);
     if(v.fl){v.fl.parent.remove(v.fl);v.fl.geometry.dispose();v.fl=null}if(res.fluid){v.fl=new THREE.Mesh(res.fluid,SH.water);v.fl.renderOrder=1;this.host(v).add(v.fl)}
     this.setLod(v);

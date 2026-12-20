@@ -18,7 +18,7 @@ function pebbles(r,y0,s){
 const SARR=['flava','leucophylla','purpurea'];
 const Design={sp:'dionaea',a:null,b:null,T:{shape:.5,body:.5,red:.5,mark:.5,big:.5},n:0,id:null,
   name(k){return SP(kind(k)).short},
-  kinds(sp){return[sp,...Object.keys(FORMS).filter(k=>FORMS[k].sp===sp&&(!FORMS[k].x||W.hyb[k]&&W.hyb[k].named))]},
+  kinds(sp){return[sp,...Object.keys(FORMS).filter(k=>FORMS[k].sp===sp&&!FORMS[k].magic&&(!FORMS[k].x||W.hyb[k]&&W.hyb[k].named))]},
   mates(sp){return SARR.includes(sp)?SARR.flatMap(s=>this.kinds(s)):this.kinds(sp)},
   fix(){const A=this.kinds(this.sp);if(!A.includes(this.a))this.a=A[1]||A[0];const B=this.mates(this.sp);if(!B.includes(this.b))this.b=B.find(k=>k!==this.a&&kind(k).sp===this.sp)||B[0]},
   word(k){const t=this.T[k];return t<.15?'Mother':t>.85?'Father':t<.4?'More mother':t>.6?'More father':'Half'},

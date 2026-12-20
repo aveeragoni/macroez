@@ -45,6 +45,26 @@ float hh(vec3 p){return fract(sin(dot(floor(p),vec3(12.99,78.23,37.7)))*43758.55
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `;
+/* plants that shine by themselves (magic.js). Only their own shader has this in it, so real plants cost nothing extra.
+   uGl = colour, uG2 = second colour, uGk = how much the red mask, the pale mask, the ridges and the whole surface shine,
+   uGm = pattern (1 stars, 2 cracks, 3 rainbow), strength, size, pulse. uGn = how dark it is outside, uGt = seconds */
+const GLOW_U={uGn:{value:0},uGt:{value:0}};
+const GLOW_PARS=`uniform vec3 uGl,uG2;uniform vec4 uGk,uGm;uniform float uGn,uGt;vec3 glC;
+const mat3 GR=mat3(.36,.48,-.80,-.80,.60,0.,.48,.64,.60);
+vec3 gh3(vec3 i){return vec3(hh(i+.5),hh(i+31.5),hh(i+67.5));}
+float gfb(vec3 p){float s=0.,a=.5;for(int i=0;i<3;i++){s+=a*n3(p);p=GR*p*2.03+7.1;a*=.5;}return s/.875;}
+float gstar(vec3 p,float r){vec3 i=floor(p),f=p-i;vec3 c=.22+.56*gh3(i);float on=step(.38,hh(i+11.5)),sz=r*(.40+.9*hh(i+91.5)),d=length(f-c);return on*(smoothstep(sz,sz*.25,d)*1.8+.16*smoothstep(sz*3.,0.,d))*(.60+.40*sin(uGt*(.8+2.2*hh(i+5.5))+40.*hh(i+17.5)));}
+float gvor(vec3 p){vec3 i=floor(p),f=p-i;float a=9.,b=9.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(x,y,z);float d=length(g+.12+.76*gh3(i+g)-f);if(d<a){b=a;a=d;}else b=min(b,d);}return b-a;}
+vec3 ghue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.333,.667)));}
+`;
+const GLOW_FS=`{vec3 gq=GR*vObj+uSeed*3.7;float lv=1.-lfDead,gv=.55+.9*n3(gq*1.1);glC=uGl*gv*(uGk.x*mk.g+uGk.y*mk.b+uGk.z*smoothstep(.50,.95,mk.a)+uGk.w);
+  if(uGm.x>2.5){vec3 rb=ghue(vObj.y*uGm.z+.30*gfb(gq*.45)+.10*sin(vObj.x*.6)-uGt*.02);rb=mix(rb*rb*(1.25-.5*rb),vec3(1.),.10+.14*mk.b);rb*=1.-.55*mk.g;vec3 bc=rb*(.42+.36*mk.r);diffuseColor.rgb=mix(diffuseColor.rgb,bc*mix(.42,1.,vAux.z),lv*.96);lfCol=mix(lfCol,rb,lv);glC=rb*(uGk.x*mk.g+uGk.w);}
+  else if(uGm.x>1.5){vec3 q=gq*uGm.z+.35*vec3(n3(gq*2.3),n3(gq*2.3+9.),n3(gq*2.3+17.));float r=gvor(q),fl=.55+.75*n3(gq*.8-vec3(0.,uGt*.30,0.));
+    glC+=(uG2*smoothstep(.20,.0,r)*.40+uGl*smoothstep(.075,.015,r)*1.9)*fl;diffuseColor.rgb*=1.-.6*smoothstep(.16,.03,r);}
+  else if(uGm.x>.5){float cl=gfb(gq*.55*uGm.z*.4+vec3(uGt*.02,0.,uGt*.013));cl=smoothstep(.44,.74,cl);vec3 bl=vec3(uG2.r*.12,uG2.g*2.2+.02,uG2.b);
+    glC+=mix(uG2,bl,smoothstep(.35,.65,gfb(gq*.45+20.)))*cl*.30+uGl*(gstar(gq*uGm.z,.14)+gstar(GR*gq*uGm.z*2.1+13.,.17)*.55);}
+  glC*=lv*uGm.y*(1.-uGm.w+uGm.w*sin(uGt*1.3+uSeed*7.)*.9)*mix(.45,1.,uGn);}
+`;
 /* uS = dead, red, young, wet ; uT = pale(chlorosis), mould, select, dry ; uX = flush, deadDark, gloss, veinDark */
 /* the walls of the building a plant is in, for leaves that grow into the glass: they press flat against it instead of going through.
    uGHa = x0, x1, z0, z1; uGHb = eave, ridge, shape of the roof (see houseOf in world.js). Every plant gets its own building's (view.js) */
@@ -71,6 +91,8 @@ function leafMaterial(o){
   u.iA={value:new THREE.Color(o.iA||o.cA||'#9fb83c')};u.iB={value:new THREE.Color(o.iB||o.cB||'#4f7a22')};u.iR={value:new THREE.Color(o.iR||o.cR||'#7d1226')};u.iW={value:new THREE.Color(o.iW||o.cW||'#f4f5e6')};
   const m=new (o.coat?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial)({color:0xffffff,roughness:.5,metalness:0,side:o.side===undefined?THREE.DoubleSide:o.side,envMapIntensity:o.env||1});
   if(o.coat){m.clearcoat=o.coat;m.clearcoatRoughness=.14}
+  const gl=o.glow;if(o.metal)m.metalness=o.metal;
+  if(gl){const V=(a)=>new THREE.Vector4(...a);Object.assign(u,GLOW_U,{uGl:{value:new THREE.Color(gl.c)},uG2:{value:new THREE.Color(gl.c2||gl.c)},uGk:{value:V(gl.k)},uGm:{value:V([{star:1,crack:2,rain:3}[gl.m]||0,gl.s||1,gl.z||1,gl.p||0])}})}
   m.u=u;m.shadowSide=THREE.DoubleSide;
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,u);
@@ -117,22 +139,24 @@ function leafMaterial(o){
       irradiance+=getIBLIrradiance(-geometryNormal)*lfTr*.42*lfCol/max(diffuseColor.rgb,vec3(.06));
       #endif`)
     .replace('#include <opaque_fragment>','outgoingLight*=mix(.55,1.,vAux.z);\n#include <opaque_fragment>');
+    if(gl)s.fragmentShader=s.fragmentShader.replace(LEAF_PARS,LEAF_PARS+GLOW_PARS).replace('diffuseColor.rgb=c0+uT.z*vec3(.05,.07,.02);','diffuseColor.rgb=c0+uT.z*vec3(.05,.07,.02);\n'+GLOW_FS)
+      .replace('#include <metalnessmap_fragment>','float metalnessFactor=metalness*(1.-lfDead);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=glC;');
   };
-  m.customProgramCacheKey=()=>'leaf'+(o.coat?1:0)+(o.side===undefined?2:o.side);
+  m.customProgramCacheKey=()=>(gl?'glow':'leaf')+(o.coat?1:0)+(o.side===undefined?2:o.side);
   return m;
 }
 
 /* ---- dew: every drop is traced as a small ball lens, so it shows the greenhouse upside down ---- */
 const DEW_U={uEnv:{value:null},uSun:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(1,1,1)},uLit:{value:1},uAmb:{value:new THREE.Color(.5,.5,.5)}};
 function dewMaterial(o={}){
-  const u={...DEW_U,uGl:{value:new THREE.Color(o.gland||'#8c0d1e')},uRg:{value:o.rg===undefined?.46:o.rg},uFade:{value:1},uLeaf:{value:new THREE.Color(o.leaf||'#f1e9d8')}};
+  const u={...DEW_U,uGl:{value:new THREE.Color(o.gland||'#8c0d1e')},uRg:{value:o.rg===undefined?.46:o.rg},uFade:{value:1},uLeaf:{value:new THREE.Color(o.leaf||'#f1e9d8')},uGw:{value:new THREE.Color(o.glow||0)},uGn:GLOW_U.uGn};
   const m=new THREE.ShaderMaterial({uniforms:u,transparent:true,vertexShader:`varying vec3 vN,vW;
     void main(){vec4 p=vec4(position,1.);vec3 n=normal;
     #ifdef USE_INSTANCING
     p=instanceMatrix*p;n=mat3(instanceMatrix)*n;
     #endif
     vN=normalize(mat3(modelMatrix)*n);p=modelMatrix*p;vW=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
-    fragmentShader:`varying vec3 vN,vW;uniform samplerCube uEnv;uniform vec3 uSun,uSunC,uGl;uniform vec3 uLeaf,uAmb;uniform float uRg,uLit,uFade;
+    fragmentShader:`varying vec3 vN,vW;uniform samplerCube uEnv;uniform vec3 uSun,uSunC,uGl;uniform vec3 uLeaf,uAmb;uniform float uRg,uLit,uFade,uGn;uniform vec3 uGw;
     void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);float nv=clamp(dot(N,V),0.,1.);
       vec3 r=refract(-V,N,1./1.33);float l=-2.*dot(N,r);vec3 N2=normalize(N+r*l);vec3 ex=refract(r,-N2,1.33);if(dot(ex,ex)<.01)ex=r;
       vec3 c=textureCube(uEnv,ex).rgb*.96;vec3 lf=uLeaf*(uAmb*1.1+uSunC*(.30+.25*max(0.,uSun.y)));c=mix(c,lf*(.45+.55*smoothstep(-1.,.1,ex.y)),smoothstep(.12,-.30,ex.y)*.55);float al=.50;
@@ -141,7 +165,7 @@ function dewMaterial(o={}){
       else c=mix(c,c*(uGl*.6+.55),.25);
       float F=.02+.98*pow(1.-nv,5.);vec3 R=reflect(-V,N);
       c=mix(c,textureCube(uEnv,R).rgb,F);al=mix(al,1.,F);
-      vec3 hl=uSunC*(pow(max(0.,dot(R,uSun)),900.)*34.+pow(max(0.,dot(-N2,-uSun)),60.)*pow(max(0.,dot(ex,uSun)),24.)*2.2);c+=hl;al=clamp(al+dot(hl,vec3(.4)),0.,1.);
+      vec3 hl=uSunC*(pow(max(0.,dot(R,uSun)),900.)*34.+pow(max(0.,dot(-N2,-uSun)),60.)*pow(max(0.,dot(ex,uSun)),24.)*2.2);c+=hl;al=clamp(al+dot(hl,vec3(.4)),0.,1.);if(uGw.r+uGw.g+uGw.b>0.){c=mix(c,uGw*(.25+1.5*nv*nv)*mix(.9,1.5,uGn),.86);al=max(al,.92);}
       gl_FragColor=vec4(c,al);}`});
   m.u=u;return m;
 }

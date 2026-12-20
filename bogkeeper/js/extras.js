@@ -55,5 +55,5 @@ const Specials={
 
 /* every named hybrid, and whether you have made it yet */
 Object.assign(UI.A,{buyperk(v){Specials.buyPerk(v)},buyfarm(){Specials.buyFarm()},
-  /* a full-grown plant: one of the five free picks, or a rare or collector plant that belongs to you */
-  buybig(v){const r=Paid.rare(v)||Paid.col(v),f=FORMS[v],g=!r&&Paid.left()>0&&!(f&&f.rare);if(!r&&!g)return UI.A.paid?UI.A.paid(COLLECT.includes(v)?'collect':RARE.includes(v)?'rare':'grown'):UI.say('Full-grown plants are sold for real money, in the version on macroez.com.');const p=buy(v,true,true);if(typeof p==='string')return UI.say(p);if(r)(W.pr=W.pr||{})[v]=W.t||1e-6;if(g)W.pg=(W.pg||0)+1;Snd.coin();UI.sheet(null);Views.sync(0,Play.T);UI.tool('look');Cam.focus(p);UI.say('A full-grown '+SP(kind(v)).short+'. It needs a week or two to settle in.')}});
+  /* a full-grown plant: one of the five free picks, or a rare, collector or magic plant that belongs to you */
+  buybig(v){const r=Paid.rare(v)||Paid.col(v)||Paid.magic(v),f=FORMS[v],g=!r&&Paid.left()>0&&!(f&&f.rare);if(!r&&!g)return UI.A.paid?UI.A.paid(MAGIC.includes(v)?v:COLLECT.includes(v)?'collect':RARE.includes(v)?'rare':'grown'):UI.say('Full-grown plants are sold for real money, in the version on macroez.com.');const p=buy(v,true,true);if(typeof p==='string')return UI.say(p);if(r)(W.pr=W.pr||{})[v]=W.t||1e-6;if(g)W.pg=(W.pg||0)+1;Snd.coin();UI.sheet(null);Views.sync(0,Play.T);UI.tool('look');Cam.focus(p);UI.say('A full-grown '+SP(kind(v)).short+'. It needs a week or two to settle in.')}});

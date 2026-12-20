@@ -55,7 +55,7 @@ Object.assign(G,{
     S.gnd.setRGB(.085,.066,.045).multiplyScalar(.12+day*(1-ov*.35)+lamp*.35);
     this.skyU.uCloud.value=cloud;this.skyU.uLamp.value=lamp;this.lampL.intensity=lamp*1.7;
     S.expo=lerp(1.9,1.34,day)*lerp(1,1.36,ov*day)*lerp(1,.82,lamp*night);
-    DEW_U.uSun.value.copy(S.sun);DEW_U.uSunC.value.copy(S.sunC);DEW_U.uAmb.value.copy(S.top).lerp(S.hor,.6).multiplyScalar(1.1);
+    GLOW_U.uGn.value=night;DEW_U.uSun.value.copy(S.sun);DEW_U.uSunC.value.copy(S.sunC);DEW_U.uAmb.value.copy(S.top).lerp(S.hor,.6).multiplyScalar(1.1);
   },
   bakeEnv(){
     const R=this.renderer,o=R.getRenderTarget(),sh=R.shadowMap.needsUpdate;this.envCam.update(R,this.envScene);R.setRenderTarget(o);
@@ -107,7 +107,7 @@ const Post={
   },
   pass(m,rt){this.m.material=m;const R=G.renderer;R.setRenderTarget(rt);R.render(this.sc,this.cam)},
   render(t){
-    const R=G.renderer,c=G.camera,N=[c.near,c.far],hx=1/this.rb.width,hy=1/this.rb.height;
+    GLOW_U.uGt.value=performance.now()/1000%6000;const R=G.renderer,c=G.camera,N=[c.near,c.far],hx=1/this.rb.width,hy=1/this.rb.height;
     R.setRenderTarget(this.rt);R.clear();R.render(G.scene,c);
     const D=this.rt.depthTexture,ty=Math.tan(c.fov*DEG/2),f=this.focus;
     const set=(m,o)=>{for(const k in o){const u=m.uniforms[k];if(u)Array.isArray(o[k])?u.value.set(...o[k]):u.value=o[k]}};
@@ -119,6 +119,6 @@ const Post={
     let src=(df?this.rd:this.rh),pw=this.rb.width,ph=this.rb.height;
     for(let i=0;i<5;i++){const b=this.bl[i];set(this.mB0,{tC:src.texture,uR:[1/pw,1/ph],uK:i?0:1});this.pass(this.mB0,b[0]);src=b[0];pw=b[2];ph=b[3]}
     let up=this.bl[4][0];for(let i=3;i>=0;i--){const b=this.bl[i],p=this.bl[i+1];set(this.mB1,{tC:b[0].texture,tP:up.texture,uR:[1/p[2],1/p[3]],uW:.85});this.pass(this.mB1,b[1]);up=b[1]}
-    set(this.mF,{tC:this.rt.texture,tD:D,tA:this.rb.texture,tB:this.rd.texture,tG:up.texture,uN:N,...cc,uE:SKY.expo,uT:(t*60|0)%997,uDf:df?1:0,uG:.05,uDim:this.dim});this.pass(this.mF,null);
+    set(this.mF,{tC:this.rt.texture,tD:D,tA:this.rb.texture,tB:this.rd.texture,tG:up.texture,uN:N,...cc,uE:SKY.expo,uT:(t*60|0)%997,uDf:df?1:0,uG:.05+.13*Magic.step(t),uDim:this.dim});this.pass(this.mF,null);
   }
 };

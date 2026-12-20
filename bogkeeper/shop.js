@@ -10,7 +10,8 @@ const IS={grown:`Pick any ${GROWN} plants from the shop, full grown, for free. Y
   collect:'Six famous plants that are only sold here, one of each, full grown: '+COLLECT.map(k=>SP(kind(k)).short).join(', ')+'.',
   land:'Every greenhouse size, every house and every farm building, free to put up in every greenhouse you start.',
   mansion:'A glass-roofed mansion with its own room for every kind of carnivorous plant, '+HOMEX.mn.spots.length+' places in all. Each room keeps the weather its plants like.',
-  all:'All five of the above, for less.'};
+  ...Object.fromEntries(MAGIC.map(k=>[k,FORMS[k].look+' A made-up plant, full grown, one in every greenhouse you start.'])),
+  all:'Everything on this page, for less: all the plants, all the buildings and the mansion.'};
 const cash=c=>'$'+(c/100).toFixed(2),names=L=>L.map(k=>(Shop.items.find(i=>i.id===k)||{}).name||k);
 const Shop=window.Shop={open:false,test:false,items:[],owned:[],wait:null,pick:null,err:'',
   own(k){return this.owned.includes(k)||(this.owned.includes('all')&&k in IS)},
@@ -37,7 +38,7 @@ const Shop=window.Shop={open:false,test:false,items:[],owned:[],wait:null,pick:n
   async poll(){const w=this.wait;if(!w||!w.went){if(!document.hidden&&O.user&&O.prof&&this.paying().length){const t=Math.max(...this.paying().map(x=>x.t));if(Date.now()-(this.seen||0)>(Date.now()-t<36e5?3e4:9e5))this.check()}return}if(this.asking||Date.now()-w.t0>36e5)return;if(document.hidden||Date.now()-(this.last||0)<(Date.now()-w.t0<6e5?5000:30000))return;this.last=Date.now();this.asking=true;try{await this.load(w.id)}finally{this.asking=false}}};
 Paid.own=k=>!O.visiting&&Shop.own(k);
 
-const SICO={grown:['pitcher','5 grown plants'],rare:['star','Rare plants'],collect:['flower','Collector plants'],land:['glass','All buildings'],mansion:['mansion','The mansion'],all:['gift','Everything']},ORD=Object.keys(SICO);
+const SICO={grown:['pitcher','5 grown plants'],rare:['star','Rare plants'],collect:['flower','Collector plants'],land:['glass','All buildings'],mansion:['mansion','The mansion'],all:['gift','Everything'],...Object.fromEntries(MAGIC.map(k=>[k,['moon',FORMS[k].short]]))},ORD=Object.keys(SICO);
 /* handing over what was bought. n: how much is still waiting in this greenhouse, w: the word on the tile */
 const unbuilt=()=>FARM.filter(f=>!(W.exp||{})[f.id]).length+WINGS.length-(W.ext||0)+HOMESOLD.filter(k=>!Homes.own(k)).length;
 /* unpack every plant of one collection */
@@ -46,16 +47,21 @@ const GIVE={grown:{n:()=>Paid.left(),w:n=>'Pick '+n,go(){UI.sheet('shop');UI.say
   rare:unpack(RARE,k=>Paid.rare(k),'rare'),collect:unpack(COLLECT,k=>Paid.col(k),'collector'),
   land:{n:()=>Paid.has('land')?unbuilt():0,w:()=>'Build',go(){W.exp=W.exp||{};for(const f of FARM)if(!W.exp[f.id]){W.exp[f.id]=W.t||1e-6;goal('farm'+FARM.indexOf(f))}while((W.ext||0)<WINGS.length){W.ext=(W.ext||0)+1;goal('wing'+W.ext)}
     for(const k of HOMESOLD)if(!Homes.own(k)){(W.homes=W.homes||{})[k]={t:W.t||1e-6};Homes.set(k);goal('home_'+k)}Farm.sync();Snd.good();G.shadowDirty=3;UI.cash();Save.write();UI.sheet(null);UI.say('Everything is built: three wings, the whole farm and both houses. The farm is through the east door; the houses are under Travel.','good')}},
-  mansion:{n:()=>Paid.has('mansion')&&Homes.at!=='mn'?1:0,w:()=>'Go',go(){UI.sheet(null);Homes.go('mn')}}};
-const getTile=k=>{const n=GIVE[k].n();return n?tile({a:'realget',v:k,ic:SICO[k][0],n:SICO[k][1],ok:1,p:GIVE[k].w(n),i:IS[k]}):''},waiting=()=>Object.keys(GIVE).map(getTile).filter(Boolean);
+  mansion:{n:()=>Paid.has('mansion')&&Homes.at!=='mn'?1:0,w:()=>'Go',go(){UI.sheet(null);Homes.go('mn')}},
+  ...Object.fromEntries(MAGIC.map(k=>[k,unpack([k],k=>Paid.magic(k),'magic')]))};
+/* magic plants show their picture, everything else an icon */
+const face=k=>MAGIC.includes(k)?{img:k}:{ic:SICO[k][0]};
+const getTile=k=>{const n=GIVE[k].n();return n?tile({a:'realget',v:k,...face(k),n:SICO[k][1],ok:1,p:MAGIC.includes(k)?'Get':GIVE[k].w(n),i:IS[k]}):''},waiting=()=>Object.keys(GIVE).map(getTile).filter(Boolean);
+/* big tiles for the sets, then small picture tiles for the single plants */
+const two=(L,id,f,head)=>{const a=L.filter(x=>!MAGIC.includes(id(x))),b=L.filter(x=>MAGIC.includes(id(x)));return(a.length?tiles(a.map(f),'big'):'')+(b.length?(head||'')+tiles(b.map(f)):'')};
 SHEETS.real=function(){if(!Shop.open&&!Shop.owned.length)return['Real-money shop','<p>The real-money shop is closed right now.</p>'];
-  const buy1=i=>tile({a:'realask',v:i.id,ic:SICO[i.id][0],n:SICO[i.id][1],p:cash(i.cents),i:IS[i.id]+' It works in all your greenhouses, except in Real life mode.'}),mine=Object.keys(GIVE).filter(k=>Shop.own(k)),L=Shop.items.filter(i=>!Shop.own(i.id)).sort((a,b)=>ORD.indexOf(a.id)-ORD.indexOf(b.id)),P=Shop.paying();
-  return['Real-money shop',(Shop.warn?`<p class="onerr">${esc(Shop.warn)}</p>`:'')+(mine.length?`<h3>${ic('gift')}Yours</h3>${W.real?'<p class="warn">'+ic('info')+'Extras do not work in a Real life mode greenhouse.</p>':''}`+tiles(mine.map(k=>getTile(k)||tile({ic:SICO[k][0],n:SICO[k][1],ok:1,p:W.real?'Off here':'Done',i:IS[k]})),'big'):'')+
-   (L.length?(mine.length?`<h3>${ic('card')}More</h3>`:'')+`<p class="lead"><b>Real money</b>, paid once. The whole game works without it.</p>${Shop.test?'<p class="onerr">Test shop: only you see it, and no real money moves. Card 4242 4242 4242 4242, any future date, any three digits.</p>':''}`+tiles(L.map(buy1),'big'):'')+
+  const buy1=i=>tile({a:'realask',v:i.id,...face(i.id),n:SICO[i.id][1],p:cash(i.cents),i:IS[i.id]+' It works in all your greenhouses, except in Real life mode.'}),mine=Object.keys(GIVE).filter(k=>Shop.own(k)),L=Shop.items.filter(i=>!Shop.own(i.id)).sort((a,b)=>ORD.indexOf(a.id)-ORD.indexOf(b.id)),P=Shop.paying();
+  return['Real-money shop',(Shop.warn?`<p class="onerr">${esc(Shop.warn)}</p>`:'')+(mine.length?`<h3>${ic('gift')}Yours</h3>${W.real?'<p class="warn">'+ic('info')+'Extras do not work in a Real life mode greenhouse.</p>':''}`+two(mine,k=>k,k=>getTile(k)||tile({...face(k),n:SICO[k][1],ok:1,p:W.real?'Off here':'Done',i:IS[k]})):'')+
+   (L.length?(mine.length?`<h3>${ic('card')}More</h3>`:'')+`<p class="lead"><b>Real money</b>, paid once. The whole game works without it.</p>${Shop.test?'<p class="onerr">Test shop: only you see it, and no real money moves. Card 4242 4242 4242 4242, any future date, any three digits.</p>':''}`+two(L,i=>i.id,buy1,`<h3>${ic('moon')}Magic plants<small>made up, sold one by one</small></h3>`):'')+
    (P.length?`<div class="acts">${btn('redo','I paid: check again','recheck','',{i:'Asks the shop again about a payment that has not arrived yet.'})}</div>`:'')+
    `<p class="fine">An adult has to do the paying. <a href="${INFO}" target="_blank" rel="noopener">Refunds and contact</a></p>`]};
 SHEETS.realbuy=function(){const i=Shop.items.find(x=>x.id===Shop.pick);if(!i)return SHEETS.real();const w=Shop.wait;
-  return[i.name,`<div class="big1">${ic(SICO[i.id][0])}</div><p>${IS[i.id]}</p><p><b>${cash(i.cents)} in real money</b>, paid once. ${Shop.test?'This is the test shop, so nothing is really paid.':'If you are under 18, ask a parent or guardian to do this part with their own card.'}</p>`+
+  return[i.name,(MAGIC.includes(i.id)?`<div class="bigp">${pic(i.id)}</div>`:`<div class="big1">${ic(SICO[i.id][0])}</div>`)+`<p>${IS[i.id]}</p><p><b>${cash(i.cents)} in real money</b>, paid once. ${Shop.test?'This is the test shop, so nothing is really paid.':'If you are under 18, ask a parent or guardian to do this part with their own card.'}</p>`+
    (Shop.err?`<p class="onerr">${esc(Shop.err)}</p><div class="acts">${btn('redo','Try again','realask',i.id,{c:'go'})}</div>`:
     !w?'<p>Getting the payment page ready…</p>':
     `<div class="acts"><a class="ac go paylink" href="${esc(w.url)}" target="_blank" rel="noopener" data-a="realgo">${ic('card')}<span>${w.went?'Open the payment page again':'Go to the payment page'}</span></a>${btn('close','Not now','sheet','real')}</div>${w.went?'<p>Waiting for the payment. Come back here when it is done: it unlocks by itself within a few seconds.</p>':''}`)+(Shop.warn?`<p class="onerr">${esc(Shop.warn)}</p>`:'')+
@@ -63,6 +69,7 @@ SHEETS.realbuy=function(){const i=Shop.items.find(x=>x.id===Shop.pick);if(!i)ret
 Object.assign(UI.A,{realask(v){Shop.start(v)},realget(v){if(GIVE[v]&&GIVE[v].n())GIVE[v].go()},recheck(){UI.say('Checking…');Shop.check().then(()=>{if(Shop.paying().length)UI.say(Shop.warn||'No finished payment found yet. If you paid, try again in a minute.')})},realgo(){if(Shop.wait){const w=Shop.wait;Shop.paying([...Shop.paying().filter(x=>x.id!==w.id),{uid:O.user.id,id:w.id,item:w.item,t:Date.now()}]);Shop.wait.went=true;Shop.wait.t0=Date.now();setTimeout(()=>{if(UI.open==='realbuy')UI.sheet('realbuy')},300)}}});
 /* what the Specials counter may offer for real money here, and why not */
 UI.paid=k=>Shop.open&&!O.visiting&&!W.real&&(!k||Shop.items.some(i=>i.id===k));
+UI.paidCash=k=>{const i=Shop.items.find(i=>i.id===k);return i?cash(i.cents):''};
 UI.paidWhy=()=>O.visiting?'Go home to buy this.':!O.user?'Sign in under Online first. This costs real money.':'The real-money shop is closed right now.';
 UI.A.paid=v=>{if(UI.paid(v))Shop.start(v);else UI.say(W.real?'Extras do not work in Real life mode.':UI.paidWhy())};
 /* a way in from the Specials counter */
