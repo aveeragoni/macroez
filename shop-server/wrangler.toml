@@ -9,6 +9,11 @@ keep_vars = true
 
 routes = [{ pattern = "shop.macroez.com", custom_domain = true }]
 
+# yes = every signed-in player can buy. To close the shop, write "no" here and push.
+# Every push puts the value from this line back, so a change made only in the dashboard does not last
+[vars]
+SHOP_OPEN = "yes"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "bogkeeper-shop"
