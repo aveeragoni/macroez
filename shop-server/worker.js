@@ -185,6 +185,8 @@ async function handle(req) {
     'line_items[0][price_data][unit_amount]': String(it.cents), 'line_items[0][price_data][product_data][name]': 'Bogkeeper: ' + it.name,
     'line_items[0][price_data][product_data][description]': it.about, 'payment_intent_data[description]': 'Bogkeeper: ' + it.name,
     'custom_text[submit][message]': 'An adult must make this purchase. You can ask for your money back within 21 days: see macroez.com/bogkeeper/shop.html',
+    // Stripe can also be the seller itself (tax, disputes, 3.5% more). The account has that on by default; this shop sells for itself
+    'managed_payments[enabled]': 'false',
     success_url: PAGE + '?paid=1', cancel_url: PAGE + '?cancelled=1',
   });
   return reply({ id: s.id, url: s.url });
@@ -192,9 +194,9 @@ async function handle(req) {
 
 return async (req) => {
   try { return await handle(req); } catch (e) {
-    console.error(e);
     // while only the tester can shop, say what went wrong; once everybody can, keep it short. Never a key, not even part of one
     const why = String(e.message || e).replace(/\b(sk|rk|pk|whsec)_[\w*]+/g, '$1_...');
+    console.error(why);
     return reply({ error: 'Something went wrong. Nothing was charged by this step. ' + (everybody() ? 'Try again in a minute.' : 'The reason: ' + why) }, 500);
   }
 };
