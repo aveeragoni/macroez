@@ -1,0 +1,17 @@
+# Bogkeeper shop on Cloudflare. Cloudflare reads this file every time the repo changes. No keys in here, ever.
+name = "bogkeeper-shop"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+workers_dev = false
+preview_urls = false
+# things typed into the Cloudflare dashboard stay there when a new version goes out
+keep_vars = true
+
+routes = [{ pattern = "shop.macroez.com", custom_domain = true }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bogkeeper-shop"
+
+[observability]
+enabled = true

@@ -7,3 +7,7 @@ app/dist/
 app/MacroEZ.iconset/
 app/MacroEZ.icns
 app/*.zip
+# secret keys: never upload
+.env
+.env.*
+*.env
