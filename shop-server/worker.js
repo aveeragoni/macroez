@@ -187,6 +187,8 @@ async function handle(req) {
     'custom_text[submit][message]': 'An adult must make this purchase. You can ask for your money back within 21 days: see macroez.com/bogkeeper/shop.html',
     // Stripe can also be the seller itself (tax, disputes, 3.5% more). The account has that on by default; this shop sells for itself
     'managed_payments[enabled]': 'false',
+    // a box for a discount code. Only codes made in the Stripe dashboard work
+    allow_promotion_codes: 'true',
     success_url: PAGE + '?paid=1', cancel_url: PAGE + '?cancelled=1',
   });
   return reply({ id: s.id, url: s.url });
