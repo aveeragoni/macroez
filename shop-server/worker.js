@@ -158,7 +158,7 @@ async function handle(req) {
   if (req.method === 'POST' && req.headers.get('Stripe-Signature')) return webhook(req);
   const u = await whoIs(req);
   if (req.method === 'GET') {
-    if (!u) return reply({ open: false, owned: [], coins: 0, glass: 0, on: 'cloudflare', ready: !missing().length, missing: missing() });
+    if (!u) return reply({ open: false, owned: [], coins: 0, glass: 0, on: 'cloudflare', money: /_live_/.test(env('STRIPE_KEY')) ? 'real' : 'pretend', ready: !missing().length, missing: missing() });
     const ses = new URL(req.url).searchParams.get('session');
     // back from paying: ask Stripe straight away, in case its note is late
     let note, got = false;
