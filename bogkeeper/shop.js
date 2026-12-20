@@ -101,14 +101,13 @@ UI.iapTop=function(){const Y=waiting(),warn=Shop.warn?`<p class="onerr">${esc(Sh
       (Tasks.on()?`<div class="acts">${btn('goals','Earn coins','sheet','tasks',{c:Tasks.ready().length?'go':'',p:Tasks.ready().length?Tasks.ready().length+' ready':'Free',i:'Do tasks in your greenhouse and get Trap Coins for free.'})}</div>`:''):''):
    !O.user?`<p class="lead">These cost <b>real money</b>. Sign in first, so they stay yours.</p><div class="acts">${btn('user','Sign in','sheet','online',{c:'go'})}</div>`:'<p class="lead">The shop for real money is closed right now.</p>')};
 UI.iapFoot=()=>(Shop.paying().length?`<div class="acts">${btn('redo','I paid: check again','recheck','',{i:'Asks the shop again about a payment that has not arrived yet.'})}</div>`:'')+`<p class="fine">An adult has to do the paying. ${refunds}</p>`;
-/* the list of tasks: a tab of the Book */
-SHEETS.tasks=function(){const R=Tasks.ready(),L=Tasks.list(),o=t=>Tasks.got(t)?-1:Tasks.at(t)/t.need,sum=R.reduce((n,t)=>n+Shop.tasks[t.id],0);
-  return['Tasks',facts([fact('trapcoin',fmtN(Shop.coins)+' Trap Coins'),fact('check',L.filter(t=>Tasks.got(t)).length+' / '+L.length+' done')])+(W.sandbox?`<p class="warn">${ic('info')}Tasks do not count in a sandbox greenhouse.</p>`:'')+
+/* the tasks for coins, on the Tasks page of the Book, under the quick ones (js/jobs.js) */
+UI.coinTasks=function(){if(!Tasks.on())return'';const R=Tasks.ready(),L=Tasks.list(),o=t=>Tasks.got(t)?-1:Tasks.at(t)/t.need,sum=R.reduce((n,t)=>n+Shop.tasks[t.id],0);
+  return`<h3>${ic('trapcoin')}Trap Coin tasks <small>Each pays once</small></h3>`+facts([fact('trapcoin',fmtN(Shop.coins)+' Trap Coins'),fact('check',L.filter(t=>Tasks.got(t)).length+' / '+L.length+' done')])+(W.sandbox?`<p class="warn">${ic('info')}Tasks do not count in a sandbox greenhouse.</p>`:'')+
    (R.length>1?`<div class="acts">${btn('trapcoin','Get all','taskget','all',{c:'go',p:'+'+sum})}</div>`:'')+
    tiles(L.slice().sort((a,b)=>o(b)-o(a)).map(t=>{const d=Tasks.got(t),r=R.includes(t),n=Shop.tasks[t.id];return tile({a:r?'taskget':null,v:t.id,ic:t.ic,n:t.n,ok:d,c:r?'best':'',s:d?'':r?'Done':t.need>1?fmtN(Tasks.at(t))+' / '+t.need:'',p:d?'':(r?'Get&nbsp;':'')+ic('trapcoin')+n,i:t.d+'. '+(d?'You already got the coins for this.':n+' Trap Coins.')})}),'sm')+
-   `<p class="fine">Each task pays once for your account. What you have already done in this greenhouse counts.</p>`]};
+   `<p class="fine">Each task pays once for your account. What you have already done in this greenhouse counts.</p>`};
 UI.A.taskget=v=>{Tasks.take(v)};
-{const g0=ROOM.goals[1];ROOM.goals[1]=()=>{const L=g0();if(Tasks.on())L.splice(1,0,['tasks','trapcoin','Tasks']);return L}}
 UI.coinTxt=()=>Shop.open&&Shop.packs.length?ic('trapcoin')+fmtN(Shop.coins):'';
 /* one thing to buy: with coins, or by card */
 SHEETS.realbuy=function(){const i=Shop.item(Shop.pick);if(!i)return SHEETS.iap();const w=Shop.wait,pk=pack(i.id),co=pk?0:i.coins||0,enough=Shop.coins>=co,err=t=>t?`<p class="onerr">${esc(t)}</p>`:'';

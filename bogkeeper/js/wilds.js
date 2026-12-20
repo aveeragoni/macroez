@@ -56,3 +56,20 @@ function growWild(t,H,g,c){const L=WILDS[t.hab];if(!L)return;const R=rng(t.id.le
   /* hills on the horizon */
   if(L.h){const n=96,V=[],I=[],C=[],col=new THREE.Color(L.h[1]),s=t.id.charCodeAt(0);for(let i=0;i<=n;i++){const a=i/n*TAU,u=Math.cos(a)*3,v=Math.sin(a)*3,hh=L.h[0]*(.42+.36*noise2(u+s,v,1)+.22*noise2(u*3+s,v*3,2)+.09*noise2(u*9,v*9+s,3));for(const[r,y,k]of[[4600,-40,.62],[5600,hh*.5,.82],[6500,hh,1]]){V.push(Math.sin(a)*(r+200*noise2(u*5,v*5,4)),Math.max(-40,y),Math.cos(a)*(r+200*noise2(u*5,v*5,5)));const e=k*(1+.16*noise2(u*8,v*8,r));C.push(col.r*e,col.g*e,col.b*e)}if(i<n)for(const j of[0,1]){const k=i*3+j;I.push(k,k+3,k+1,k+1,k+3,k+4)}}
     const G3=new THREE.BufferGeometry();G3.setAttribute('position',new THREE.Float32BufferAttribute(V,3));G3.setAttribute('color',new THREE.Float32BufferAttribute(C,3));G3.setIndex(I);G3.computeVertexNormals();const m=new THREE.Mesh(G3,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide,envMapIntensity:.7}));m.raycast=()=>{};g.add(m)}}
+/* a boulder: a ball cut by a dozen flat planes, then roughened. Everything is worked out from where a corner is, never by chance per corner,
+   so triangles that meet there always move together and no gaps can open */
+function rockGeo(seed,moss,detail=6){
+  const R=rng(seed),C=[];for(let i=0;i<13;i++){const y=R()*2-1,a=R()*TAU,q=Math.sqrt(1-y*y);C.push([q*Math.cos(a),y,q*Math.sin(a),.74+.30*R()])}
+  const s=R()*20,g=new THREE.IcosahedronGeometry(1,detail),a=g.attributes.position,n=a.count,K=[],co=new Float32Array(n*3),uv=new Float32Array(n*2),V=[];
+  for(let i=0;i<n;i++){const x=+a.getX(i).toFixed(5),y=+a.getY(i).toFixed(5),z=+a.getZ(i).toFixed(5);let k=1.12;for(const c of C){const d=x*c[0]+y*c[1]+z*c[2];if(d>.05)k=Math.min(k,c[3]/d)}
+    k*=1+.035*Math.sin(x*7.3+s)*Math.cos(z*6.1-y*4.7+s)+.018*Math.sin(x*17+z*13+s)*Math.sin(y*19-x*7)+.010*Math.sin(x*37-y*31)*Math.cos(z*41+s);V.push([x*k,y*k*.74,z*k]);a.setXYZ(i,x*k,y*k*.74,z*k);K.push(x+','+y+','+z)}
+  /* soft across a face, sharp where two faces meet */
+  const N=[],at={};for(let i=0;i<n;i+=3){const[p,q,r]=[V[i],V[i+1],V[i+2]],e=vsub(q,p),f=vsub(r,p),m=vnorm([e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]]);for(let k=0;k<3;k++){N.push(m);(at[K[i+k]]=at[K[i+k]]||[]).push(m)}}
+  const nr=g.attributes.normal;for(let i=0;i<n;i++){const m=N[i];let x=0,y=0,z=0;for(const o of at[K[i]])if(o[0]*m[0]+o[1]*m[1]+o[2]*m[2]>.86){x+=o[0];y+=o[1];z+=o[2]}const l=Math.hypot(x,y,z)||1;nr.setXYZ(i,x/l,y/l,z/l);
+    const p=V[i],F=N[i-i%3],w=Math.abs(F[1])>Math.max(Math.abs(F[0]),Math.abs(F[2]))?[p[0],p[2]]:Math.abs(F[0])>Math.abs(F[2])?[p[2],p[1]]:[p[0],p[1]];uv[i*2]=w[0]*.45+.5;uv[i*2+1]=w[1]*.45+.5;
+    const t=.86+.14*Math.sin(p[0]*4.1+s)*Math.cos(p[2]*3.7-s)+.10*smooth(-.5,.5,p[1])-.12*smooth(-.05,-.45,p[1]),mo=moss*smooth(.30,.75,y/l+.28*Math.sin(p[0]*5+s)*Math.sin(p[2]*6.3));co[i*3]=lerp(t,.30,mo);co[i*3+1]=lerp(t,.52,mo);co[i*3+2]=lerp(t,.16,mo)}
+  g.setAttribute('color',new THREE.BufferAttribute(co,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));return g;
+}
+let ROCKM=null;
+function rockMat(color){if(!ROCKM){ROCKM=SH.std(512,512,`vec4 paint(vec2 p){float f=fbm(p*5.),g=fbm(p*34.),n=fbm(p*13.+4.);float cr=ss(.035,.0,abs(fbm(p*4.+9.)-.5))*.5;vec3 l=mix(vec3(.80),vec3(1.06,1.03,.97),f);l*=.74+.5*g;l*=1.-.45*cr;l=mix(l,vec3(.92,.94,.80),step(.64,n)*.45);return vec4(l,clamp(.25+.6*g+.2*f-cr,0.,1.));}`,{bump:1.4});for(const m of[ROCKM.map,ROCKM.bumpMap]){m.wrapS=m.wrapT=THREE.MirroredRepeatWrapping;m.repeat.set(2,2)}}
+  const m=ROCKM.clone();m.color=new THREE.Color(color).multiplyScalar(1.25);m.roughness=.94;m.vertexColors=true;return m}
