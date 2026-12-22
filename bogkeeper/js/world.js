@@ -91,7 +91,7 @@ const World={
     const gl=this.glassM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uEnv:DEW_U.uEnv,uAmb:DEW_U.uAmb,uT:{value:0},uRain:{value:0},uFog:{value:0},uHole:{value:[0,1,2,3,4,5].map(()=>new THREE.Vector4(0,-9999,0,0))}},vertexShader:'varying vec3 vW,vN;varying vec2 vU;void main(){vU=uv;vec4 p=modelMatrix*vec4(position,1.);vW=p.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}',
       fragmentShader:GLSL_LIB+`varying vec3 vW,vN;varying vec2 vU;uniform samplerCube uEnv;uniform vec3 uAmb;uniform float uT,uRain,uFog;uniform vec4 uHole[6];
       vec3 dr(vec2 p,float s,float sl){p*=s;float c=floor(p.x);p.y+=uT*sl*(.4+h1(vec2(c,3.)))+h1(vec2(c,9.))*20.;vec2 i=floor(p),f=fract(p)-.5;vec2 o=(h2(i)-.5)*.6;float r=(.10+.26*h1(i+7.))*step(h1(i+4.),uRain*.9+.05*step(sl,.01));vec2 d=(f-o)/vec2(1.,.8);float L=length(d)/max(r,.001);return vec3(d/max(r,.001),smoothstep(1.,.75,L)*step(.01,r));}
-      void main(){for(int i=0;i<6;i++){if(distance(vW,uHole[i].xyz)<uHole[i].w)discard;}vec3 V=normalize(cameraPosition-vW),N=normalize(vN);if(dot(N,V)<0.)N=-N;float F=.03+.97*pow(1.-dot(N,V),5.);vec3 c=textureCube(uEnv,reflect(-V,N)).rgb;float a=F*.55;vec3 o=c*a;
+      void main(){for(int i=0;i<6;i++){if(distance(vW,uHole[i].xyz)<uHole[i].w)discard;}vec3 V=normalize(cameraPosition-vW),N=normalize(vN);if(dot(N,V)<0.)N=-N;float F=.03+.97*pow(1.-dot(N,V),5.);vec3 c=textureCube(uEnv,reflect(-V,N)).rgb;float a=F*.55;vec3 o=c*a;float du=.016+.03*fbm(vW.xy*.035+vW.zx*.03)*fbm(vW.yz*.09+3.);o+=uAmb*vec3(.60,.59,.55)*du;a+=du;
         float ed=min(min(vU.x,1.-vU.x),min(vU.y,1.-vU.y));float di=smoothstep(.06,0.,ed)*.16*fbm(vW.xy*.2+vW.z)+smoothstep(.16,0.,vU.y)*fbm(vW.xy*.35+vW.z*.3)*.34;o+=uAmb*vec3(.55,.62,.42)*di;a+=di;
         float fg=uFog*(.35+.65*smoothstep(1.,.1,vU.y))*(.55+.6*fbm(vW.xy*.06+vW.z*.06));o+=uAmb*fg*.85;a+=fg*.9;
         if(uRain>.01){vec2 q=abs(vN.y)>.3?vW.xz:(abs(vN.x)>.5?vW.zy:vW.xy);for(int i=0;i<3;i++){vec3 d=dr(q+float(i)*3.7,i==0?.8:i==1?.42:.30,i==2?1.3:0.);vec3 Q=normalize(N+vec3(d.x,d.y,0.)*.75);vec3 k=textureCube(uEnv,refract(-V,Q,.75)).rgb*.9;o=mix(o,k,d.z*.7);a=mix(a,.8,d.z*.7);}}
@@ -103,7 +103,7 @@ const World={
     const sc=this.shade=new THREE.Mesh(new THREE.PlaneGeometry(g.x1-g.part-4,rl),new THREE.MeshBasicMaterial({color:0x0d1410,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}));sc.position.set((g.x1+g.part)/2,(g.eave+g.ridge)/2-7,(g.z0+g.z1)/2);sc.rotation.x=-PI/2-rs;sc.renderOrder=2;sc.raycast=()=>{};S.add(sc);
     {const fr=new THREE.Mesh(new THREE.PlaneGeometry(g.x1-g.part-4,g.eave-g.sill),sc.material);fr.position.set((g.x1+g.part)/2,(g.eave+g.sill)/2,g.z0+5);fr.renderOrder=2;fr.raycast=()=>{};S.add(fr);const k=(g.ridge-g.eave)/(g.z1-g.z0);Shade.cloths.push({x0:g.part,x1:g.x1,z0:g.z0,z1:g.z1,a:g.eave-k*g.z0,b:k,y:g.sill,s:()=>W.set.warm.shade*.62})}
     /* floor */
-    const fl=this.floorM=SH.std(1024,1024,`vec4 paint(vec2 p){float f=fbm(p*6.);vec3 c=cells(p*26.,26.,.95),d=cells(p*52.+4.,52.,.95);vec3 k=mix(vec3(.15,.145,.13),vec3(.46,.43,.38),c.y);k=mix(k,vec3(.42,.30,.20),step(.80,c.y)*.6);k*=.30+1.5*ss(0.,.26,c.x);k*=.75+.4*d.y;return vec4(k*(.7+.5*f),ss(0.,.3,c.x)*.9+.1*d.y);}`,{bump:7});fl.map.repeat.set(7,5);fl.bumpMap.repeat.set(7,5);
+    const fl=this.floorM=Tex.mat('pebbles',{mode:'top',depth:1.8,vary:1,envMapIntensity:.8,tint:new THREE.Color(.92,.9,.86)});
     const f=mesh(new THREE.PlaneGeometry(g.x1-g.x0,g.z1-g.z0+40),fl,false);f.rotation.x=-PI/2;f.position.set((g.x0+g.x1)/2,0,(g.z0+g.z1)/2+20);
     /* benches */
     const wood=this.wood=SH.std(1024,512,`vec4 paint(vec2 p){float w=fbm(vec2(p.x*1.5,p.y*9.));float r=sin((p.y*26.+w*6.+.35*sin(p.x*9.))*3.);float g=fbm(vec2(p.x*9.,p.y*150.));vec3 c=mix(vec3(.30,.195,.115),vec3(.46,.325,.205),.5+.35*r);c*=.72+.5*g;c=mix(c,vec3(.36,.335,.295)*(.7+.5*g),.38*fbm(p*5.+2.));vec3 k=cells(p*vec2(3.,5.)+w*.3,0.,.9);float kn=ss(.13,.02,k.z)*step(.62,k.y);c=mix(c,vec3(.10,.055,.03),kn*.85);float al=ss(.66,.80,fbm(p*8.+30.));c=mix(c,vec3(.13,.16,.07),al*.35);return vec4(c,.4+.3*g+.2*r);}`,{bump:2.5,rough:.85});
@@ -170,7 +170,7 @@ const World={
   room(mesh,steel){
     const g=GH,S=G.scene,R=rng(77),wood=this.wood,clk=this.clk=[],zw=g.z1,dx0=150,dx1=234,dh=205;
     const uvs=(geo,su,sv)=>{const a=geo.attributes.uv;for(let i=0;i<a.count;i++)a.setXY(i,a.getX(i)*su,a.getY(i)*sv);return geo};
-    const brick=this.brick=SH.std(1024,1024,`vec4 paint(vec2 p){vec2 q=p*vec2(10.,30.);float r=floor(q.y);q.x+=fract(r*.5);vec2 f=fract(q),i=floor(q);float m=ss(0.,.045,f.x)*ss(1.,.955,f.x)*ss(0.,.10,f.y)*ss(1.,.90,f.y);float n=h1(i),k=fbm(p*40.+n*9.);vec3 b=mix(vec3(.34,.14,.09),vec3(.56,.29,.18),n*.7+.3*k);b=mix(b,vec3(.30,.27,.24),ss(.62,.95,fbm(p*5.))*.4);vec3 mo=vec3(.64,.61,.55)*(.75+.35*fbm(p*60.));return vec4(mix(mo,b,m),m*(.55+.3*k)+.1);}`,{bump:3,rough:.92});
+    const brick=this.brick=Tex.mat('brick',{mode:'box',depth:1.1,envMapIntensity:.7,wet:1});
     const wall=(x0,x1,y0,y1)=>{const w=x1-x0,h=y1-y0,m=mesh(uvs(new THREE.PlaneGeometry(w,h),w/215,h/195),brick,true,true);m.position.set((x0+x1)/2,(y0+y1)/2,zw);m.rotation.y=PI;return m};
     wall(HOUSE.x0,dx0,-8,520);wall(dx1,HOUSE.x1,-8,520);wall(dx0,dx1,dh,520);
     {const B=new Beams(1/60);B.box(HOUSE.x0-52,474,zw-46,HOUSE.x1+52,490,zw-40);mesh(B.build(),new THREE.MeshStandardMaterial({color:0x2a2724,roughness:.8}))}
@@ -304,7 +304,7 @@ const World={
     this.zs=this.zs===undefined?sh:this.zs+(sh-this.zs)*(1-Math.exp(-dt*3));G.sun.intensity*=1-this.zs;
     if((key!==this.key&&T-this.last>.12)||this.last<0){this.key=key;this.last=T;G.bakeEnv();G.shadowDirty=2;
       const c=new THREE.Color().copy(SKY.sunC).multiplyScalar(.30).add(new THREE.Color().copy(SKY.top).lerp(SKY.hor,.6).multiplyScalar(.85));for(const m of this.out)m.color.copy(c);G.scene.fog.color.copy(SKY.hor).multiplyScalar(1.1)}
-    SKY.wind=.4+.8*u.cl;this.glassM.uniforms.uT.value=T;this.glassM.uniforms.uRain.value=u.rn;this.glassM.uniforms.uFog.value=clamp(smooth(9,0,w.T)*.45+u.rn*.12);G.skyU.uT.value=o.steady?T*.5:W.t*86400*.02%4000;
+    SKY.wind=.4+.8*u.cl;this.glassM.uniforms.uT.value=T;this.glassM.uniforms.uRain.value=u.rn;{const wv=TEX_U.uTWet;wv.value=u.rn>.02?Math.min(1,wv.value+dt*(.02+u.rn*.08)):Math.max(0,wv.value-dt*.004)}this.glassM.uniforms.uFog.value=clamp(smooth(9,0,w.T)*.45+u.rn*.12);G.skyU.uT.value=o.steady?T*.5:W.t*86400*.02%4000;
     this.rainL.visible=u.rn>.03;this.rainM.uniforms.uT.value=T%60;this.rainM.uniforms.uA.value=u.rn*.34;this.shade.material.opacity=W.set.warm.shade*.62;
     const h=hourOf(),C=W.set.cabinet,on=o.steady||(h>=6&&h<6+C.hours);this.cv=(this.cv===undefined?1:this.cv)+((on?1:0)-(this.cv===undefined?1:this.cv))*(1-Math.exp(-dt*6));this.cabL.intensity=this.cv*C.ppfd/380*5.5;this.led.color.setScalar(.05+this.cv*C.ppfd/380*5);if(C.fan)this.fan.rotation.z-=dt*26;
     for(const z in this.dials){const t=zoneEnv(z,w).T;this.dials[z].rotation.z=-(t-20)/60*4.4}

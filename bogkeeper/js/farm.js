@@ -105,7 +105,7 @@ const Farm={built:{},box:[],marks:null,
     const B=new Beams();for(const z of dz)B.add([f.x0,0,z],[f.x0,206,z],7,7,[0,0,1]);B.add([f.x0,203,dz[0]-3],[f.x0,203,dz[1]+3],7,7);add(B.build(),World.wood)},
   /* materials made once */
   bedM(){return this._bed||(this._bed=(()=>{const m=SH.std(512,512,`vec4 paint(vec2 p){float f=fbm(p*5.),g=fbm(p*40.),n=fbm(p*9.+4.);vec3 c=mix(vec3(.13,.09,.06),vec3(.25,.18,.11),f*.6+g*.4);c=mix(c,vec3(.30,.40,.12)*(.7+.6*g),ss(.55,.75,n)*.85);c=mix(c,vec3(.55,.50,.40),step(.82,fbm(p*70.+2.))*.5);return vec4(c,g);}`,{bump:1.5});for(const t of[m.map,m.bumpMap]){t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping;t.repeat.set(5,1.2)}m.roughness=1;return m})())},
-  slabM(){return this._slab||(this._slab=new THREE.MeshStandardMaterial({color:0x8d8a82,roughness:.95}))},
+  slabM(){return this._slab||(this._slab=Tex.mat('concrete',{mode:'box',depth:.3,vary:1,wet:1,tint:Tex.unit('concrete',.3)}))},
   /* plots marked out with stakes and string, and a sign you can click, for everything not built yet */
   plots(){if(this.marks){G.scene.remove(this.marks);this.marks.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.map)o.material.map.dispose()})}
     if(!this.yard){this.yard=1;Yard.build()}if(this.marks)Flora.drop(this.marks);const g=this.marks=new THREE.Group();G.scene.add(g);World.clk=World.clk.filter(c=>!c.farm);const B=new Beams(1/60),S=new Mesher();

@@ -26,9 +26,9 @@ const Rooms={
 
   /* ---------- the house in Washington ---------- */
   wa(b,h){const K=this.kit(b,h),{add,box,shell,std,out,pic}=K,R=rng(19),H=h.h,wood=World.wood;
-    const oak=SH.std(1024,1024,`vec4 paint(vec2 p){vec2 q=p*vec2(3.,12.);float r=floor(q.y);q.x+=h1(vec2(r,3.))*3.;vec2 i=floor(q),f=fract(q);float n=h1(i+vec2(0.,r));float g=fbm(vec2(q.x*2.+n*9.,q.y*14.));vec3 c=mix(vec3(.40,.26,.14),vec3(.56,.39,.23),n*.65+g*.45);float gap=ss(0.,.012,f.x)*ss(1.,.988,f.x)*ss(0.,.035,f.y)*ss(1.,.965,f.y);return vec4(c*mix(.45,1.,gap),.35+.2*g+.2*gap);}`,{bump:1});oak.roughness=.42;shell(oak);
-    const flat=(c,r=.92)=>shell(std({color:c,roughness:r})),wallM=flat(0xd9d4c4),accent=flat(0x8fa08c),white=flat(0xe9e7df,.6),trim=flat(0xf1efe8,.45);
-    {const q=new THREE.PlaneGeometry(720,312),u=q.attributes.uv;for(const t of[oak.map,oak.bumpMap])t.wrapS=t.wrapT=THREE.RepeatWrapping;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*3.6,u.getY(i)*1.56);const fl=add(q,oak);fl.rotation.x=-PI/2;fl.position.set(-160,0,94)}
+    const oak=Tex.hook(shell(std({roughness:.5})),'woodfloor',{mode:'top',depth:.25,rough:1});
+    const flat=(c,r=.92)=>shell(std({color:c,roughness:r})),wallM=Tex.hook(flat(0xd9d4c4),'plaster',{mode:'box',depth:0,nrm:.3,ao:.25,con:.22,tint:Tex.unit('plaster')}),accent=Tex.hook(flat(0x8fa08c),'plaster',{mode:'box',depth:0,nrm:.3,ao:.25,con:.22,tint:Tex.unit('plaster')}),white=flat(0xe9e7df,.6),trim=flat(0xf1efe8,.45);
+    {const q=new THREE.PlaneGeometry(720,312),u=q.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*3.6,u.getY(i)*1.56);const fl=add(q,oak);fl.rotation.x=-PI/2;fl.position.set(-160,0,94)}
     // the window wall, with the openings left out; the other walls; the ceiling
     box(wallM,[-530,0,-72,-500,H,-62],[-500,0,-72,-345,84,-62],[-500,208,-72,-345,H,-62],[-345,0,-72,-45,H,-62],[-45,0,-72,95,84,-62],[-45,208,-72,104,H,-62],[95,0,-72,104,208,-62],[192,0,-72,210,H,-62],[104,205,-72,192,H,-62]);
     box(accent,[-530,0,-62,-520,H,250]);box(wallM,[200,0,-62,210,H,250],[-530,0,250,210,H,260]);box(white,[-530,H,-72,210,H+10,260]);
@@ -87,7 +87,7 @@ const Rooms={
   sg(b,h){const K=this.kit(b,h),{add,box,shell,std,out,pic}=K,R=rng(43),H=h.h,wood=World.wood;
     const tile=shell(SH.std(1024,1024,`vec4 paint(vec2 p){vec2 q=p*vec2(8.,4.);vec2 i=floor(q),f=fract(q);float n=h1(i),g=fbm(p*18.),s=fbm(p*70.);float m=ss(0.,.018,f.x)*ss(1.,.982,f.x)*ss(0.,.018,f.y)*ss(1.,.982,f.y);vec3 c=mix(vec3(.50,.44,.37),vec3(.60,.54,.46),n*.4+g*.5)*(.9+.2*s);return vec4(mix(vec3(.28,.26,.24),c,m),.5*m+.1*s);}`,{bump:1.2}));tile.roughness=.38;
     for(const t of[tile.map,tile.bumpMap])t.wrapS=t.wrapT=THREE.RepeatWrapping;const fq=new THREE.PlaneGeometry(700,200),fu=fq.attributes.uv;for(let i=0;i<fu.count;i++)fu.setX(i,fu.getX(i)*1.75);const fl=add(fq,tile);fl.rotation.x=-PI/2;fl.position.set(-145,0,24);
-    const flat=(c,r)=>shell(std({color:c,roughness:r})),wall=flat(0xe4ddcf,.9),white=flat(0xeeece6,.85),alu=shell(std({color:0x8d9194,roughness:.4,metalness:.6}));
+    const flat=(c,r)=>shell(std({color:c,roughness:r})),wall=Tex.hook(flat(0xe4ddcf,.9),'plaster',{mode:'box',depth:0,nrm:.3,ao:.25,con:.22,tint:Tex.unit('plaster')}),white=flat(0xeeece6,.85),alu=shell(std({color:0x8d9194,roughness:.4,metalness:.6}));
     box(white,[-495,H,-70,205,H+14,130]);box(wall,[-495,-20,-70,-480,H,130],[190,-20,-70,205,H,130],[-495,-20,-70,205,62,-60],[-480,0,112,-150,H,122],[150,0,112,190,H,122],[-150,222,112,150,H,122]);box(flat(0xb9c9c4,.8),[-496,-24,-72.4,206,20,-70]);
     const rl=new Beams();rl.box(-480,100,-67,190,104,-61);for(let x=-476;x<190;x+=10.5)rl.box(x-.7,62,-64.7,x+.7,100,-63.3);add(rl.build(),alu);
     // the bench along the railing, and the rail for baskets

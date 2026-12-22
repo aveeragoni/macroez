@@ -44,8 +44,9 @@ const Flora={cache:{},mats:{},tx:{},sets:[],tm:{value:0},n:0,
     const t=new THREE.DataTexture(O,w,h,THREE.RGBAFormat);t.colorSpace=THREE.SRGBColorSpace;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=8;t.needsUpdate=true;return this.tx[k]=t},
   /* leaves let light through and sway in the wind. sw: how far the top moves, per cm of height */
   mat(k,sw=.02,H=60){const id=k+sw+'_'+H;if(this.mats[id])return this.mats[id];
-    if(k.startsWith('bark')){const c={barkP:['vec3(.20,.10,.06)','vec3(.46,.27,.17)','vec3(.62,.47,.36)',9,4],barkO:['vec3(.13,.11,.09)','vec3(.34,.30,.25)','vec3(.44,.42,.36)',18,3],barkG:['vec3(.52,.46,.40)','vec3(.74,.70,.64)','vec3(.40,.30,.24)',5,1.5],barkT:['vec3(.06,.045,.03)','vec3(.19,.14,.09)','vec3(.14,.20,.07)',22,7]}[k];
-      const m=SH.std(512,512,`vec4 paint(vec2 p){float f=fbm(vec2(p.x*${c[3].toFixed(1)},p.y*${c[4].toFixed(1)})),g=fbm(p*34.);vec3 q=cells(p*vec2(${c[3].toFixed(1)},${c[4].toFixed(1)})+f*.6,0.,.9);float e=ss(0.,.22,q.x);vec3 c=mix(${c[0]},${c[1]},clamp(e*(.45+.6*g),0.,1.));c=mix(c,${c[2]},ss(.55,.85,fbm(p*6.+3.))*.6);return vec4(c,e*.8+g*.2);}`,{bump:2.4});m.roughness=1;for(const t of[m.map,m.bumpMap])t.wrapS=t.wrapT=THREE.RepeatWrapping;m.envMapIntensity=.6;return this.mats[id]=m}
+    /* pine (red plates), oak (grey-brown furrows), gum and paperbark (pale), tree fern (dark): real bark photos, tinted */
+    if(k.startsWith('bark')){const o={barkP:['pinebark',[1,1,1]],barkO:['bark',[.95,.95,.92]],barkG:['bark',[1.75,1.7,1.6]],barkT:['bark',[.42,.38,.33]]}[k];
+      return this.mats[id]=Tex.mat(o[0],{mode:'tri',tint:new THREE.Color(...o[1]),envMapIntensity:.6})}
     const m=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:k==='laurel'?.55:.82,envMapIntensity:.75,...(k==='plain'?{}:{map:this.pic(k),alphaTest:k==='needle'?.52:.38})}),u={uTm:this.tm,uSw:{value:new THREE.Vector2(sw,H)},uTl:{value:k==='needle'||k==='firspray'?.10:k==='oak'||k==='laurel'?.22:.34}};
     m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uTm;uniform vec2 uSw;').replace('#include <begin_vertex>',`#include <begin_vertex>
 #ifdef USE_INSTANCING

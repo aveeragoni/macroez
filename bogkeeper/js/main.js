@@ -174,7 +174,7 @@ const Save={
 function restart(sandbox,seeds,o){Homes.reset();if(Lapse.on)Lapse.stop();Cine.on=null;Photo.C={};Guide.was=0;for(const v of Views.map.values())v.dispose();Views.map.clear();Marks.hide();setUnder(false);newWorld(sandbox,seeds,o);Farm.sync();FP.lad=null;FP.lk=0;Ladder.init();W.speed=1;Views.hurry=true;Views.sync(.001,0);Views.hurry=false;UI.tool('look');if(!FP.on)FP.walk();FP.place(null);Save.write();UI.all();UI.badge()}
 /* ---------- the loop ---------- */
 let lastT=0,slowF=0,fastF=0,frames=0;
-function quality(q){Play.quality=q;const a=q==='low'?[.62,0,false,false]:q==='mid'?[.82,2,true,true]:[1,4,true,true];Post.scale=a[0]*Math.min(devicePixelRatio||1,q==='low'?1:1.75);Post.ms=a[1];Post.ao=a[2];Post.dofOn=a[3];Play.ql=q}
+function quality(q){Play.quality=q;const a=q==='low'?[.62,0,false,false]:q==='mid'?[.82,2,true,true]:[1,4,true,true];Post.scale=a[0]*Math.min(devicePixelRatio||1,q==='low'?1:1.75);Post.ms=a[1];Post.ao=a[2];Post.dofOn=a[3];Play.ql=q;TEX_U.uTq.value=q==='low'?0:q==='mid'?.5:1}
 function frame(now){
   requestAnimationFrame(frame);let dt=(now-lastT)/1000;lastT=now;if(!(dt>0)||document.hidden)return;const raw=dt;dt=Math.min(.06,dt);Play.T+=dt;const T=Play.T;
   if(Play.quality==='auto'&&frames>90&&raw<.3){if(raw>1/34)slowF++;else slowF=Math.max(0,slowF-.5);if(slowF>70){slowF=0;const n=Play.ql==='auto'||Play.ql==='high'?'mid':'low';if(Play.ql!=='low'){quality(n);Play.quality='auto'}}}frames++;

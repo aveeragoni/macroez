@@ -71,5 +71,4 @@ function rockGeo(seed,moss,detail=6){
   g.setAttribute('color',new THREE.BufferAttribute(co,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));return g;
 }
 let ROCKM=null;
-function rockMat(color){if(!ROCKM){ROCKM=SH.std(512,512,`vec4 paint(vec2 p){float f=fbm(p*5.),g=fbm(p*34.),n=fbm(p*13.+4.);float cr=ss(.035,.0,abs(fbm(p*4.+9.)-.5))*.5;vec3 l=mix(vec3(.80),vec3(1.06,1.03,.97),f);l*=.74+.5*g;l*=1.-.45*cr;l=mix(l,vec3(.92,.94,.80),step(.64,n)*.45);return vec4(l,clamp(.25+.6*g+.2*f-cr,0.,1.));}`,{bump:1.4});for(const m of[ROCKM.map,ROCKM.bumpMap]){m.wrapS=m.wrapT=THREE.MirroredRepeatWrapping;m.repeat.set(2,2)}}
-  const m=ROCKM.clone();m.color=new THREE.Color(color).multiplyScalar(1.25);m.roughness=.94;m.vertexColors=true;return m}
+function rockMat(color,vc=true){const c=new THREE.Color(color),m=Tex.mean('rock');return Tex.mat('rock',{mode:'tri',tint:new THREE.Color(c.r/m.r*1.1,c.g/m.g*1.1,c.b/m.b*1.1),vertexColors:vc,ao:.8,envMapIntensity:.8})}
