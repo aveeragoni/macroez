@@ -100,6 +100,42 @@ const Tex={
      vary (breaks up the repeat on big floors), wet (how much rain shows), and any MeshStandardMaterial setting */
   mat(n,o={}){const{mode,size,depth,tint,rough,ao,nrm,rot,vary,wet,cover,...rest}=o;
     const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,...rest});return this.hook(m,n,o)},
+  /* perlite: white volcanic glass puffed full of tiny holes */
+  porous(m){const old=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{if(old)old.call(m,s,r);
+      s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPo;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPo=position;');
+      s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vPo;float prH;
+float qH(vec3 p){return fract(sin(dot(floor(p),vec3(12.99,78.23,37.7)))*43758.55);}
+float qN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(qH(i),qH(i+vec3(1,0,0)),f.x),mix(qH(i+vec3(0,1,0)),qH(i+vec3(1,1,0)),f.x),f.y),mix(mix(qH(i+vec3(0,0,1)),qH(i+vec3(1,0,1)),f.x),mix(qH(i+vec3(0,1,1)),qH(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+      .replace('#include <map_fragment>',`#include <map_fragment>
+{float a=qN(vPo*5.3),b=qN(vPo*11.+4.);float po=smoothstep(.66,.80,a)*.7+smoothstep(.70,.86,b)*.5;
+ diffuseColor.rgb*=(1.-.55*clamp(po,0.,1.))*(.92+.16*qN(vPo*2.));prH=(a*.6+b*.4)*.05-po*.04;}`)
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);float hx=dFdx(prH),hy=dFdy(prH);vec3 r1=cross(q1,normal),r2=cross(normal,q0);float de=dot(q0,r1)*faceDirection;normal=normalize(abs(de)*normal-sign(de)*(hx*r1+hy*r2)*6.);}')};
+    m.customProgramCacheKey=()=>'porous';m.needsUpdate=true;return m},
+  /* a smooth lump: a ball with shared corners (so it shades round), dented, with a few flat chipped faces */
+  lump(d,seed,amp,cuts){const g=new THREE.IcosahedronGeometry(1,d),a=g.attributes.position,K=new Map(),P=[],I=[],R=rng(seed),ph=[0,1,2,3,4,5].map(()=>R()*6.3),C=[];
+    for(let i=0;i<cuts;i++){const v=new THREE.Vector3(R.n(),R.n(),R.n()).normalize();C.push([v,R.r(.55,.85)])}
+    for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),k=Math.round(x*1e4)+','+Math.round(y*1e4)+','+Math.round(z*1e4);let j=K.get(k);
+      if(j===undefined){j=P.length/3;K.set(k,j);const v=new THREE.Vector3(x,y,z);v.multiplyScalar(1+amp*(Math.sin(x*2.3+ph[0])*Math.sin(y*1.9+ph[1])+.6*Math.sin(z*3.1+ph[2])*Math.sin(x*2.7+ph[3])+.4*Math.sin(y*4.3+ph[4])*Math.sin(z*3.7+ph[5])));
+        for(const[n,c]of C){const e=v.dot(n);if(e>c)v.addScaledVector(n,c-e)}P.push(v.x,v.y,v.z)}I.push(j)}
+    const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(P,3));q.setIndex(I);q.computeVertexNormals();g.dispose();return q},
+  /* used plastic (pots, saucers, labels): a fine moulded grain, a few scuffs that catch the light, soil marks low down and on the rim. dirt 0 keeps it clean */
+  plastic(m,dirt=1){const U={uPd:{value:dirt}},old=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{if(old)old.call(m,s,r);Object.assign(s.uniforms,U);
+      s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPo;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPo=position;');
+      s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vPo;uniform float uPd;float plH,plR;
+float pH(vec3 p){return fract(sin(dot(floor(p),vec3(12.99,78.23,37.7)))*43758.55);}
+float pN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(pH(i),pH(i+vec3(1,0,0)),f.x),mix(pH(i+vec3(0,1,0)),pH(i+vec3(1,1,0)),f.x),f.y),mix(mix(pH(i+vec3(0,0,1)),pH(i+vec3(1,0,1)),f.x),mix(pH(i+vec3(0,1,1)),pH(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+      .replace('#include <map_fragment>',`#include <map_fragment>
+{float fw=length(fwidth(vPo));float g=pN(vPo*7.)*.55+pN(vPo*19.+3.)*.45;
+ float sc=pow(1.-abs(pN(vPo*1.7+9.)*2.-1.),38.)*smoothstep(.62,.8,pN(vPo*.55+2.))*(1.-smoothstep(.04,.12,fw));
+ float lo=1.-smoothstep(.0,2.2,vPo.y),dm=smoothstep(.45,.75,pN(vPo*.9+5.)*.7+pN(vPo*4.1)*.3);
+ float d=uPd*clamp(lo*(.35+.65*dm)*.85+dm*.18,0.,1.);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.058,.042),d*.55);diffuseColor.rgb*=1.+sc*.35+(pN(vPo*.35)-.5)*.10;
+ plR=(.82+.36*g)+sc*.45+d*.5;plH=g*.0035*(1.-smoothstep(.01,.04,fw));}`)
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*plR,.04,1.);')
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);float hx=dFdx(plH),hy=dFdy(plH);vec3 r1=cross(q1,normal),r2=cross(normal,q0);float de=dot(q0,r1)*faceDirection;normal=normalize(abs(de)*normal-sign(de)*(hx*r1+hy*r2));}')};
+    const ok=old&&m.customProgramCacheKey.bind(m);m.customProgramCacheKey=()=>'plast|'+(ok?ok():'');m.needsUpdate=true;return m},
   /* still water mirrors the dark trees or walls round it near the horizon and the sky only higher up. tl: how high the treeline stands (0 open, 1 walls all round) */
   water(m,tl=.45){const U={uWtl:{value:tl},uWamb:DEW_U.uAmb},old=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{if(old)old.call(m,s,r);Object.assign(s.uniforms,U);
       s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWtl;uniform vec3 uWamb;').replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>

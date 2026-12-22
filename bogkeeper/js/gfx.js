@@ -41,9 +41,11 @@ const LEAF_PARS=`uniform float uCut;
 uniform sampler2D tO,tI;uniform vec3 cA,cB,cR,cW,cD,iA,iB,iR,iW;uniform vec4 uS;uniform vec4 uT;uniform vec4 uX;uniform float uBump,uRough,uTrans,uSeed,uTwo;uniform vec2 uTx;
 varying vec4 vAux;varying vec3 vObj;varying vec2 vUv2;
 float lfTr,lfDead;vec3 lfCol;vec3 rawC;
+uniform vec4 uMic;float lfV,lfH;
 float hh(vec3 p){return fract(sin(dot(floor(p),vec3(12.99,78.23,37.7)))*43758.55);}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float lfRidge(vec3 p){return 1.-abs(n3(p)*2.-1.);}
 `;
 /* plants that shine by themselves (magic.js). Only their own shader has this in it, so real plants cost nothing extra.
    uGl = colour, uG2 = second colour, uGk = how much the red mask, the pale mask, the ridges and the whole surface shine,
@@ -86,7 +88,7 @@ function leafMaterial(o){
   const gs=o.glass;if(gs)o={...o,coat:0,metal:0};
   const u={tO:{value:o.tO},tI:{value:o.tI||o.tO},uTx:{value:new THREE.Vector2(1/(o.tw||512),1/(o.th||1024))},
     uS:{value:new THREE.Vector4(0,1,0,0)},uT:{value:new THREE.Vector4(0,0,0,0)},uX:{value:new THREE.Vector4(o.flush||0,o.deadDark||0,o.gloss||0,0)},
-    uBump:{value:o.bump===undefined?1:o.bump},uRough:{value:o.rough||.5},uTrans:{value:o.trans===undefined?.9:o.trans},uSeed:{value:0},uM:{value:1},uTwo:{value:o.tI?1:0},uWall:{value:0},uFlo:{value:-1e5},uCut:{value:0},uBend:{value:new THREE.Vector4(0,0,0,0)},uGHa:{value:NOBOX[0]},uGHb:{value:NOBOX[1]}};
+    uBump:{value:o.bump===undefined?1:o.bump},uRough:{value:o.rough||.5},uTrans:{value:o.trans===undefined?.9:o.trans},uSeed:{value:0},uM:{value:1},uTwo:{value:o.tI?1:0},uWall:{value:0},uFlo:{value:-1e5},uCut:{value:0},uBend:{value:new THREE.Vector4(0,0,0,0)},uGHa:{value:NOBOX[0]},uGHb:{value:NOBOX[1]},uMic:{value:new THREE.Vector4(o.mv===undefined?.6:o.mv,o.mc===undefined?.7:o.mc,o.ms||1,o.mm===undefined?.6:o.mm)}};
   const C=(k,d)=>u[k]={value:new THREE.Color(o[k]||d)};
   C('cA','#9fb83c');C('cB','#4f7a22');C('cR','#7d1226');C('cW','#f4f5e6');C('cD','#6b4a2a');
   u.iA={value:new THREE.Color(o.iA||o.cA||'#9fb83c')};u.iB={value:new THREE.Color(o.iB||o.cB||'#4f7a22')};u.iR={value:new THREE.Color(o.iR||o.cR||'#7d1226')};u.iW={value:new THREE.Color(o.iW||o.cW||'#f4f5e6')};
@@ -120,11 +122,18 @@ function leafMaterial(o){
       c0=mix(c0,dc,dk);
       float mo=uT.y*smoothstep(.42,.62,n3(vObj*2.6+uSeed+9.)*.7+n3(vObj*23.)*.3);
       c0=mix(c0,vec3(.55,.56,.53)*(.75+.5*n3(vObj*40.)),mo);
+      {vec3 mp=vObj*uMic.z+uSeed*7.3;float fw=length(fwidth(mp));
+       float vA=pow(lfRidge(mp*2.6),7.)*(1.-smoothstep(.03,.09,fw)),vB=pow(lfRidge(mp*6.3+3.7),9.)*(1.-smoothstep(.012,.035,fw));
+       lfV=(vA+.6*vB)*uMic.x;float cu=(n3(mp*31.)*.6+n3(mp*71.)*.4)*(1.-smoothstep(.005,.016,fw))*uMic.y;
+       lfH=lfV*.012+cu*.0022;
+       float mt=n3(mp*.7+11.)*.65+n3(mp*2.3+5.)*.35;c0*=1.+(mt-.5)*.20*uMic.w;
+       c0=mix(c0,c0*vec3(1.07,1.09,.84),lfV*.30*(1.-rp*.6));}
       lfDead=max(dk,mo);c0*=mix(.42,1.,vAux.z);
       lfTr=uTrans*(1.+mk.b*.9)*(1.-.75*dk)*(1.-mo);
       lfCol=pow(max(c0,vec3(0.)),vec3(.86))*mix(vec3(1.06,1.08,.72),vec3(1.12,.82,.7),rp);
+      lfTr*=1.+.30*lfV;lfCol=mix(lfCol,lfCol*vec3(1.10,1.10,.70),lfV*.55);
       diffuseColor.rgb=c0+uT.z*vec3(.05,.07,.02);`)
-    .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(uRough,.92,lfDead);roughnessFactor=mix(roughnessFactor,roughnessFactor*.35,uS.w*(1.-lfDead));roughnessFactor=clamp(roughnessFactor+(mk.r-.5)*.12,.05,1.);`)
+    .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(uRough,.92,lfDead);roughnessFactor=mix(roughnessFactor,roughnessFactor*.35,uS.w*(1.-lfDead));roughnessFactor=clamp(roughnessFactor+(mk.r-.5)*.12,.05,1.);roughnessFactor=clamp(roughnessFactor*(.80+.40*n3(vObj*uMic.z*7.+uSeed))+lfV*.07,.05,1.);`)
     .replace('#include <normal_fragment_maps>',`{
       vec2 e=uTx*1.5;
       #define HH(q) (ins?texture2D(tI,q).a:texture2D(tO,q).a)
@@ -133,7 +142,9 @@ function leafMaterial(o){
       vec3 q1p=cross(q1,normal),q0p=cross(normal,q0);
       vec3 TT=q1p*s0.x+q0p*s1.x,BB=q1p*s0.y+q0p*s1.y;float dt=max(dot(TT,TT),dot(BB,BB));float sc=dt==0.?0.:inversesqrt(dt);
       float sg=gl_FrontFacing?1.:-1.;
-      normal=normalize(normal-(TT*sc*hx+BB*sc*hy)*uBump*2.2*sg*mix(1.,1.6,lfDead));}`)
+      normal=normalize(normal-(TT*sc*hx+BB*sc*hy)*uBump*2.2*sg*mix(1.,1.6,lfDead));
+      float hx2=dFdx(lfH),hy2=dFdy(lfH);vec3 r1=cross(q1,normal),r2=cross(normal,q0);float de=dot(q0,r1)*faceDirection;
+      normal=normalize(abs(de)*normal-sign(de)*(hx2*r1+hy2*r2)*(.5+.5*min(uBump,1.5))*(1.+lfDead));}`)
     .replace('#include <lights_fragment_begin>','rawC=vec3(0.);\n'+L)
     .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
       #if defined(USE_ENVMAP)

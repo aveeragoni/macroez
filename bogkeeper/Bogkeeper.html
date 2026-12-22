@@ -484,9 +484,11 @@ const LEAF_PARS=`uniform float uCut;
 uniform sampler2D tO,tI;uniform vec3 cA,cB,cR,cW,cD,iA,iB,iR,iW;uniform vec4 uS;uniform vec4 uT;uniform vec4 uX;uniform float uBump,uRough,uTrans,uSeed,uTwo;uniform vec2 uTx;
 varying vec4 vAux;varying vec3 vObj;varying vec2 vUv2;
 float lfTr,lfDead;vec3 lfCol;vec3 rawC;
+uniform vec4 uMic;float lfV,lfH;
 float hh(vec3 p){return fract(sin(dot(floor(p),vec3(12.99,78.23,37.7)))*43758.55);}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float lfRidge(vec3 p){return 1.-abs(n3(p)*2.-1.);}
 `;
 /* plants that shine by themselves (magic.js). Only their own shader has this in it, so real plants cost nothing extra.
    uGl = colour, uG2 = second colour, uGk = how much the red mask, the pale mask, the ridges and the whole surface shine,
@@ -529,7 +531,7 @@ function leafMaterial(o){
   const gs=o.glass;if(gs)o={...o,coat:0,metal:0};
   const u={tO:{value:o.tO},tI:{value:o.tI||o.tO},uTx:{value:new THREE.Vector2(1/(o.tw||512),1/(o.th||1024))},
     uS:{value:new THREE.Vector4(0,1,0,0)},uT:{value:new THREE.Vector4(0,0,0,0)},uX:{value:new THREE.Vector4(o.flush||0,o.deadDark||0,o.gloss||0,0)},
-    uBump:{value:o.bump===undefined?1:o.bump},uRough:{value:o.rough||.5},uTrans:{value:o.trans===undefined?.9:o.trans},uSeed:{value:0},uM:{value:1},uTwo:{value:o.tI?1:0},uWall:{value:0},uFlo:{value:-1e5},uCut:{value:0},uBend:{value:new THREE.Vector4(0,0,0,0)},uGHa:{value:NOBOX[0]},uGHb:{value:NOBOX[1]}};
+    uBump:{value:o.bump===undefined?1:o.bump},uRough:{value:o.rough||.5},uTrans:{value:o.trans===undefined?.9:o.trans},uSeed:{value:0},uM:{value:1},uTwo:{value:o.tI?1:0},uWall:{value:0},uFlo:{value:-1e5},uCut:{value:0},uBend:{value:new THREE.Vector4(0,0,0,0)},uGHa:{value:NOBOX[0]},uGHb:{value:NOBOX[1]},uMic:{value:new THREE.Vector4(o.mv===undefined?.6:o.mv,o.mc===undefined?.7:o.mc,o.ms||1,o.mm===undefined?.6:o.mm)}};
   const C=(k,d)=>u[k]={value:new THREE.Color(o[k]||d)};
   C('cA','#9fb83c');C('cB','#4f7a22');C('cR','#7d1226');C('cW','#f4f5e6');C('cD','#6b4a2a');
   u.iA={value:new THREE.Color(o.iA||o.cA||'#9fb83c')};u.iB={value:new THREE.Color(o.iB||o.cB||'#4f7a22')};u.iR={value:new THREE.Color(o.iR||o.cR||'#7d1226')};u.iW={value:new THREE.Color(o.iW||o.cW||'#f4f5e6')};
@@ -563,11 +565,18 @@ function leafMaterial(o){
       c0=mix(c0,dc,dk);
       float mo=uT.y*smoothstep(.42,.62,n3(vObj*2.6+uSeed+9.)*.7+n3(vObj*23.)*.3);
       c0=mix(c0,vec3(.55,.56,.53)*(.75+.5*n3(vObj*40.)),mo);
+      {vec3 mp=vObj*uMic.z+uSeed*7.3;float fw=length(fwidth(mp));
+       float vA=pow(lfRidge(mp*2.6),7.)*(1.-smoothstep(.03,.09,fw)),vB=pow(lfRidge(mp*6.3+3.7),9.)*(1.-smoothstep(.012,.035,fw));
+       lfV=(vA+.6*vB)*uMic.x;float cu=(n3(mp*31.)*.6+n3(mp*71.)*.4)*(1.-smoothstep(.005,.016,fw))*uMic.y;
+       lfH=lfV*.012+cu*.0022;
+       float mt=n3(mp*.7+11.)*.65+n3(mp*2.3+5.)*.35;c0*=1.+(mt-.5)*.20*uMic.w;
+       c0=mix(c0,c0*vec3(1.07,1.09,.84),lfV*.30*(1.-rp*.6));}
       lfDead=max(dk,mo);c0*=mix(.42,1.,vAux.z);
       lfTr=uTrans*(1.+mk.b*.9)*(1.-.75*dk)*(1.-mo);
       lfCol=pow(max(c0,vec3(0.)),vec3(.86))*mix(vec3(1.06,1.08,.72),vec3(1.12,.82,.7),rp);
+      lfTr*=1.+.30*lfV;lfCol=mix(lfCol,lfCol*vec3(1.10,1.10,.70),lfV*.55);
       diffuseColor.rgb=c0+uT.z*vec3(.05,.07,.02);`)
-    .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(uRough,.92,lfDead);roughnessFactor=mix(roughnessFactor,roughnessFactor*.35,uS.w*(1.-lfDead));roughnessFactor=clamp(roughnessFactor+(mk.r-.5)*.12,.05,1.);`)
+    .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(uRough,.92,lfDead);roughnessFactor=mix(roughnessFactor,roughnessFactor*.35,uS.w*(1.-lfDead));roughnessFactor=clamp(roughnessFactor+(mk.r-.5)*.12,.05,1.);roughnessFactor=clamp(roughnessFactor*(.80+.40*n3(vObj*uMic.z*7.+uSeed))+lfV*.07,.05,1.);`)
     .replace('#include <normal_fragment_maps>',`{
       vec2 e=uTx*1.5;
       #define HH(q) (ins?texture2D(tI,q).a:texture2D(tO,q).a)
@@ -576,7 +585,9 @@ function leafMaterial(o){
       vec3 q1p=cross(q1,normal),q0p=cross(normal,q0);
       vec3 TT=q1p*s0.x+q0p*s1.x,BB=q1p*s0.y+q0p*s1.y;float dt=max(dot(TT,TT),dot(BB,BB));float sc=dt==0.?0.:inversesqrt(dt);
       float sg=gl_FrontFacing?1.:-1.;
-      normal=normalize(normal-(TT*sc*hx+BB*sc*hy)*uBump*2.2*sg*mix(1.,1.6,lfDead));}`)
+      normal=normalize(normal-(TT*sc*hx+BB*sc*hy)*uBump*2.2*sg*mix(1.,1.6,lfDead));
+      float hx2=dFdx(lfH),hy2=dFdy(lfH);vec3 r1=cross(q1,normal),r2=cross(normal,q0);float de=dot(q0,r1)*faceDirection;
+      normal=normalize(abs(de)*normal-sign(de)*(hx2*r1+hy2*r2)*(.5+.5*min(uBump,1.5))*(1.+lfDead));}`)
     .replace('#include <lights_fragment_begin>','rawC=vec3(0.);\n'+L)
     .replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
       #if defined(USE_ENVMAP)
@@ -735,19 +746,19 @@ darl:{o:'darl',cA:'#b9cf3e',cB:'#5e9a24',cR:'#8e2216',cW:'#f2f6c4',rough:.34,tra
 darlT:{o:'darlT',cA:'#c9cf50',cB:'#8fae3a',cR:'#97221a',rough:.42,trans:.95,bump:.7,flush:.12,cD:'#6a4630'},
 nepOut:{o:'nepOut',i:'nepIn',cA:'#b9c35a',cB:'#7f9c3a',cR:'#b23a30',cW:'#d8dba0',iA:'#d2d68a',iB:'#aebd62',iR:'#a8404a',iW:'#e4e4b4',rough:.34,trans:.6,bump:.6,flush:.10,coat:.22,cD:'#4c3222'},
 nepLid:{o:'nepOut',cA:'#c6c65a',cB:'#9cae48',cR:'#b8452e',cW:'#dcdc9a',rough:.36,trans:.95,bump:.5,flush:.14,cD:'#4c3222'},
-peri:{o:'peri',cA:'#c3c44c',cB:'#8a9a34',cR:'#9c1420',rough:.22,trans:.35,bump:2.3,coat:.9,flush:.05,cD:'#3a2018'},
+peri:{o:'peri',cA:'#c3c44c',cB:'#8a9a34',cR:'#9c1420',rough:.22,trans:.35,bump:2.3,coat:.9,flush:.05,cD:'#3a2018',mv:.15,mc:.3},
 nepLeaf:{o:'nepLeaf',cA:'#86b23a',cB:'#3f7a20',cR:'#9a3a28',rough:.27,trans:.85,bump:.7,coat:.25,cD:'#5c4226'},
 tendril:{o:'plain',cA:'#b7bd58',cB:'#86a03a',cR:'#a85636',rough:.4,trans:.5,bump:.4,flush:.22,cD:'#4c3222'},
 cepOut:{o:'cepOut',i:'cepIn',cA:'#8fae4a',cB:'#4d7a2a',cR:'#4d0f1a',iA:'#cfd69a',iB:'#a9bd6c',iR:'#3a0812',iW:'#e8ecc4',rough:.40,trans:.35,bump:.40,flush:.42,cD:'#2e2018'},
 cepLid:{o:'cepLid',cA:'#7fa042',cB:'#4d7a2a',cR:'#58101e',cW:'#eef0d4',rough:.38,trans:1.1,bump:.9,flush:.05,cD:'#2e2018'},
-cepClaw:{o:'cepClaw',cA:'#b08a4a',cB:'#5c2a1c',cR:'#5c0a18',rough:.20,trans:.2,bump:.3,coat:.8,flush:.2,cD:'#2e2018'},
+cepClaw:{o:'cepClaw',cA:'#b08a4a',cB:'#5c2a1c',cR:'#5c0a18',rough:.20,trans:.2,bump:.3,coat:.8,flush:.2,cD:'#2e2018',mv:.1,mc:.3},
 cepLeaf:{o:'cepLeaf',cA:'#8fba4c',cB:'#4a8628',cR:'#8a1c2c',rough:.28,trans:.7,bump:.5,coat:.2,flush:.05,cD:'#4a3622'},
 helOut:{o:'helOut',i:'helIn',cA:'#b3c24e',cB:'#6f9a34',cR:'#b01a2c',iA:'#c3cf80',iB:'#97b254',iR:'#b5384a',iW:'#e6e6c0',rough:.34,trans:.85,bump:.7,flush:.40,cD:'#5d4028'},
-helSpoon:{o:'plain',cA:'#d06040',cB:'#b02a24',cR:'#c00f20',rough:.16,trans:.5,bump:.2,coat:1,flush:.5,cD:'#4a2a1c'},
+helSpoon:{o:'plain',cA:'#d06040',cB:'#b02a24',cR:'#c00f20',rough:.16,trans:.5,bump:.2,coat:1,flush:.5,cD:'#4a2a1c',mv:.1,mc:.3},
 utri:{o:'utri',cA:'#a9d046',cB:'#5c9c26',cR:'#8a2a1c',rough:.42,trans:1,bump:.4,cD:'#5c4a26'},
 stalkG:{o:'plain',cA:'#a6bf50',cB:'#6f9a34',cR:'#8a2a24',rough:.45,trans:.5,bump:.4,flush:.05,cD:'#6b4a2a'},
 stalkR:{o:'plain',cA:'#b8a050',cB:'#93803a',cR:'#96202a',rough:.42,trans:.5,bump:.4,flush:.5,cD:'#6b4a2a'},
-wood:{o:'plain',cA:'#8a7a4a',cB:'#5c4a2a',cR:'#5c3a22',rough:.8,trans:.0,bump:1.2,cD:'#4a3622'},
+wood:{o:'plain',cA:'#8a7a4a',cB:'#5c4a2a',cR:'#5c3a22',rough:.8,trans:.0,bump:1.2,cD:'#4a3622',mv:0,mm:.9},
 ptDio:{o:'petal',cA:'#d8e27a',cB:'#c4d668',cR:'#86a058',cW:'#fbfcf6',rough:.55,trans:1,bump:.5,cD:'#4a3222',deadDark:.3},
 ptPink:{o:'petal',cA:'#dfe08a',cB:'#e0c0c8',cR:'#b04a9a',cW:'#df8ad6',rough:.5,trans:1,bump:.4,cD:'#4a2a22',deadDark:.3},
 ptSpa:{o:'petal',cA:'#eef0d0',cB:'#f0d0dc',cR:'#d868a4',cW:'#f0a2cc',rough:.5,trans:1,bump:.4,cD:'#4a2a22',deadDark:.3},
@@ -765,7 +776,7 @@ ptHel:{o:'petal',cA:'#f4efe6',cB:'#f0d4d0',cR:'#d88a98',cW:'#f6e6e4',rough:.5,tr
 ptPingL:{o:'petal',cA:'#f6e8f4',cB:'#e07ad0',cR:'#a01a94',cW:'#d63cc4',rough:.45,trans:1,bump:.5,cD:'#5a3a3a'},
 ptUtr:{o:'petal',cA:'#f4f4f8',cB:'#e2def0',cR:'#a894cc',cW:'#eceaf6',rough:.55,trans:1,bump:.4,cD:'#8a7a6a'},
 ptNep:{o:'petal',cA:'#a9803a',cB:'#8a4a2a',cR:'#7a2a1c',cW:'#a4622e',rough:.5,trans:.7,bump:.4,cD:'#4a2a1c'},
-anth:{o:'plain',cA:'#f2dc4a',cB:'#dcbc30',cR:'#d8b42c',rough:.7,trans:.3,bump:.6,cD:'#5a3a20'},
+anth:{o:'plain',cA:'#f2dc4a',cB:'#dcbc30',cR:'#d8b42c',rough:.7,trans:.3,bump:.6,cD:'#5a3a20',mv:0,mc:1.4},
 pod:{o:'plain',cA:'#b4b850',cB:'#7c8f34',cR:'#6b4a2a',rough:.5,trans:.2,bump:.8,cD:'#5a4028'}
 };
 function surf(k,f,g){
@@ -1684,11 +1695,13 @@ const Post={
       O=vec4(s/w,clamp(nr/float(N)*2.4,0.,1.));}`);
     this.mB0=mk({tC:v(null),uR:R(),uK:v(0)},`uniform sampler2D tC;uniform float uK;void main(){vec3 s=vec3(0.);float w=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec3 c=texture(tC,vU+vec2(i,j)*uR).rgb;if(uK>.5){c=min(c,vec3(40.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(.9,2.6,l);}float k=uK>.5?1./(1.+dot(c,vec3(.33))):1.;s+=c*k;w+=k;}O=vec4(s/w,1.);}`);
     this.mB1=mk({tC:v(null),tP:v(null),uR:R(),uW:v(.8)},`uniform sampler2D tC,tP;uniform float uW;void main(){vec3 s=vec3(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)s+=texture(tP,vU+vec2(i,j)*uR).rgb*(i==0?2.:1.)*(j==0?2.:1.);O=vec4(texture(tC,vU).rgb+s/16.*uW,1.);}`);
-    this.mF=mk({tC:v(null),tD:v(null),tA:v(null),tB:v(null),tG:v(null),uN:R(),uR:R(),uF:v(1),uA:v(1),uDz:v(0),uMx:v(10),uE:v(1),uT:v(0),uDf:v(1),uG:v(.045),uDim:v(0)},lin+coc+`uniform sampler2D tC,tA,tB,tG;uniform float uE,uT,uDf,uG,uDim;
+    this.mF=mk({tS:v(null),uSh:v(0),tC:v(null),tD:v(null),tA:v(null),tB:v(null),tG:v(null),uN:R(),uR:R(),uF:v(1),uA:v(1),uDz:v(0),uMx:v(10),uE:v(1),uT:v(0),uDf:v(1),uG:v(.045),uDim:v(0)},lin+coc+`uniform sampler2D tC,tA,tB,tG,tS;uniform float uE,uT,uDf,uG,uDim,uSh;
       vec3 aces(vec3 x){mat3 a=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777),b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=a*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(b*x,0.,1.);}
       void main(){vec3 c=texture(tC,vU).rgb*texture(tA,vU).r;if(uDf>.5){vec4 b=texture(tB,vU);float k=max(smoothstep(.35,1.6,abs(coc(lz(vU)))),b.a);c=mix(c,b.rgb,k);}
-      c+=texture(tG,vU).rgb*uG;vec2 q=vU-.5;c*=1.-dot(q,q)*.62;c*=uE;c=aces(c*1.12);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.98);c=pow(max(c,0.),vec3(1./2.2));
+      c+=texture(tG,vU).rgb*uG+texture(tS,vU).rgb*uSh;vec2 q=vU-.5;c*=1.-dot(q,q)*.62;c*=uE;c=aces(c*1.12);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.98);c=pow(max(c,0.),vec3(1./2.2));
       float n=fract(sin(dot(gl_FragCoord.xy+uT,vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*.018;c*=1.-uDim;O=vec4(c,1.);}`);
+    this.mSk=mk({tC:v(null),tD:v(null),uN:R(),uS:R(),uK:v(1)},lin+`uniform sampler2D tC;uniform vec2 uS;uniform float uK;void main(){float z=lz(vU);vec3 c=min(texture(tC,vU).rgb,vec3(30.));float sky=step(uN.y*.9,z);float l=dot(c,vec3(.3,.59,.11));vec2 d=(vU-uS)*vec2(uK,1.);O=vec4(c*sky*smoothstep(.3,2.,l)*exp(-dot(d,d)*4.5),1.);}`);
+    this.mSh=mk({tA:v(null),uS:R(),uDn:v(1)},`uniform sampler2D tA;uniform vec2 uS;uniform float uDn;void main(){vec2 d=(uS-vU)*uDn/40.,q=vU+d*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 s=vec3(0.);float w=1.;for(int i=0;i<40;i++){s+=texture(tA,q).rgb*w;w*=.965;q+=d;}O=vec4(s/40.*2.2,1.);}`);
     this.w=0;
   },
   size(w,h){
@@ -1699,6 +1712,7 @@ const Post={
     const hw=Math.ceil(w/2),hh=Math.ceil(h/2);this.ra=new THREE.WebGLRenderTarget(hw,hh,{depthBuffer:false});this.rb=new THREE.WebGLRenderTarget(hw,hh,{depthBuffer:false});
     this.rh=new THREE.WebGLRenderTarget(hw,hh,o);this.rd=new THREE.WebGLRenderTarget(hw,hh,o);this.bl=[];let a=hw,b=hh;
     for(let i=0;i<5;i++){a=Math.max(2,a>>1);b=Math.max(2,b>>1);this.bl.push([new THREE.WebGLRenderTarget(a,b,o),new THREE.WebGLRenderTarget(a,b,o),a,b])}
+    for(const k of['rs1','rs2']){if(this[k])this[k].dispose();this[k]=new THREE.WebGLRenderTarget(Math.max(2,hw>>1),Math.max(2,hh>>1),o)}
   },
   pass(m,rt){this.m.material=m;const R=G.renderer;R.setRenderTarget(rt);R.render(this.sc,this.cam)},
   render(t){
@@ -1714,7 +1728,10 @@ const Post={
     let src=(df?this.rd:this.rh),pw=this.rb.width,ph=this.rb.height;
     for(let i=0;i<5;i++){const b=this.bl[i];set(this.mB0,{tC:src.texture,uR:[1/pw,1/ph],uK:i?0:1});this.pass(this.mB0,b[0]);src=b[0];pw=b[2];ph=b[3]}
     let up=this.bl[4][0];for(let i=3;i>=0;i--){const b=this.bl[i],p=this.bl[i+1];set(this.mB1,{tC:b[0].texture,tP:up.texture,uR:[1/p[2],1/p[3]],uW:.85});this.pass(this.mB1,b[1]);up=b[1]}
-    set(this.mF,{tC:this.rt.texture,tD:D,tA:this.rb.texture,tB:this.rd.texture,tG:up.texture,uN:N,...cc,uE:SKY.expo,uT:(t*60|0)%997,uDf:df?1:0,uG:.05+.13*Magic.step(t),uDim:this.dim});this.pass(this.mF,null);
+    let sh=0;if(this.ao&&SKY.sun.y>-.02){const s=SKY.sun,P=c.position.clone().addScaledVector(s,c.far*.5).project(c),fw=c.getWorldDirection(new THREE.Vector3()).dot(s);
+      sh=smooth(.15,.55,fw)*smooth(-.02,.12,s.y)*(1-.7*smooth(.35,.9,s.y))*.6;if(Math.abs(P.x)>2.2||Math.abs(P.y)>2.2)sh*=0;
+      if(sh>.001){const S=[P.x*.5+.5,P.y*.5+.5];set(this.mSk,{tC:this.rt.texture,tD:D,uN:N,uS:S,uK:c.aspect});this.pass(this.mSk,this.rs1);set(this.mSh,{tA:this.rs1.texture,uS:S,uDn:1});this.pass(this.mSh,this.rs2);set(this.mSh,{tA:this.rs2.texture,uS:S,uDn:.35});this.pass(this.mSh,this.rs1)}}
+    set(this.mF,{tS:this.rs1.texture,uSh:sh,tC:this.rt.texture,tD:D,tA:this.rb.texture,tB:this.rd.texture,tG:up.texture,uN:N,...cc,uE:SKY.expo,uT:(t*60|0)%997,uDf:df?1:0,uG:.05+.13*Magic.step(t),uDim:this.dim});this.pass(this.mF,null);
   }
 };
 </script><script>'use strict';
@@ -1819,6 +1836,42 @@ const Tex={
      vary (breaks up the repeat on big floors), wet (how much rain shows), and any MeshStandardMaterial setting */
   mat(n,o={}){const{mode,size,depth,tint,rough,ao,nrm,rot,vary,wet,cover,...rest}=o;
     const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,...rest});return this.hook(m,n,o)},
+  /* perlite: white volcanic glass puffed full of tiny holes */
+  porous(m){const old=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{if(old)old.call(m,s,r);
+      s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPo;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPo=position;');
+      s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vPo;float prH;
+float qH(vec3 p){return fract(sin(dot(floor(p),vec3(12.99,78.23,37.7)))*43758.55);}
+float qN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(qH(i),qH(i+vec3(1,0,0)),f.x),mix(qH(i+vec3(0,1,0)),qH(i+vec3(1,1,0)),f.x),f.y),mix(mix(qH(i+vec3(0,0,1)),qH(i+vec3(1,0,1)),f.x),mix(qH(i+vec3(0,1,1)),qH(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+      .replace('#include <map_fragment>',`#include <map_fragment>
+{float a=qN(vPo*5.3),b=qN(vPo*11.+4.);float po=smoothstep(.66,.80,a)*.7+smoothstep(.70,.86,b)*.5;
+ diffuseColor.rgb*=(1.-.55*clamp(po,0.,1.))*(.92+.16*qN(vPo*2.));prH=(a*.6+b*.4)*.05-po*.04;}`)
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);float hx=dFdx(prH),hy=dFdy(prH);vec3 r1=cross(q1,normal),r2=cross(normal,q0);float de=dot(q0,r1)*faceDirection;normal=normalize(abs(de)*normal-sign(de)*(hx*r1+hy*r2)*6.);}')};
+    m.customProgramCacheKey=()=>'porous';m.needsUpdate=true;return m},
+  /* a smooth lump: a ball with shared corners (so it shades round), dented, with a few flat chipped faces */
+  lump(d,seed,amp,cuts){const g=new THREE.IcosahedronGeometry(1,d),a=g.attributes.position,K=new Map(),P=[],I=[],R=rng(seed),ph=[0,1,2,3,4,5].map(()=>R()*6.3),C=[];
+    for(let i=0;i<cuts;i++){const v=new THREE.Vector3(R.n(),R.n(),R.n()).normalize();C.push([v,R.r(.55,.85)])}
+    for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),k=Math.round(x*1e4)+','+Math.round(y*1e4)+','+Math.round(z*1e4);let j=K.get(k);
+      if(j===undefined){j=P.length/3;K.set(k,j);const v=new THREE.Vector3(x,y,z);v.multiplyScalar(1+amp*(Math.sin(x*2.3+ph[0])*Math.sin(y*1.9+ph[1])+.6*Math.sin(z*3.1+ph[2])*Math.sin(x*2.7+ph[3])+.4*Math.sin(y*4.3+ph[4])*Math.sin(z*3.7+ph[5])));
+        for(const[n,c]of C){const e=v.dot(n);if(e>c)v.addScaledVector(n,c-e)}P.push(v.x,v.y,v.z)}I.push(j)}
+    const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(P,3));q.setIndex(I);q.computeVertexNormals();g.dispose();return q},
+  /* used plastic (pots, saucers, labels): a fine moulded grain, a few scuffs that catch the light, soil marks low down and on the rim. dirt 0 keeps it clean */
+  plastic(m,dirt=1){const U={uPd:{value:dirt}},old=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{if(old)old.call(m,s,r);Object.assign(s.uniforms,U);
+      s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPo;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPo=position;');
+      s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vPo;uniform float uPd;float plH,plR;
+float pH(vec3 p){return fract(sin(dot(floor(p),vec3(12.99,78.23,37.7)))*43758.55);}
+float pN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(pH(i),pH(i+vec3(1,0,0)),f.x),mix(pH(i+vec3(0,1,0)),pH(i+vec3(1,1,0)),f.x),f.y),mix(mix(pH(i+vec3(0,0,1)),pH(i+vec3(1,0,1)),f.x),mix(pH(i+vec3(0,1,1)),pH(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+      .replace('#include <map_fragment>',`#include <map_fragment>
+{float fw=length(fwidth(vPo));float g=pN(vPo*7.)*.55+pN(vPo*19.+3.)*.45;
+ float sc=pow(1.-abs(pN(vPo*1.7+9.)*2.-1.),38.)*smoothstep(.62,.8,pN(vPo*.55+2.))*(1.-smoothstep(.04,.12,fw));
+ float lo=1.-smoothstep(.0,2.2,vPo.y),dm=smoothstep(.45,.75,pN(vPo*.9+5.)*.7+pN(vPo*4.1)*.3);
+ float d=uPd*clamp(lo*(.35+.65*dm)*.85+dm*.18,0.,1.);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.058,.042),d*.55);diffuseColor.rgb*=1.+sc*.35+(pN(vPo*.35)-.5)*.10;
+ plR=(.82+.36*g)+sc*.45+d*.5;plH=g*.0035*(1.-smoothstep(.01,.04,fw));}`)
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*plR,.04,1.);')
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);float hx=dFdx(plH),hy=dFdy(plH);vec3 r1=cross(q1,normal),r2=cross(normal,q0);float de=dot(q0,r1)*faceDirection;normal=normalize(abs(de)*normal-sign(de)*(hx*r1+hy*r2));}')};
+    const ok=old&&m.customProgramCacheKey.bind(m);m.customProgramCacheKey=()=>'plast|'+(ok?ok():'');m.needsUpdate=true;return m},
   /* still water mirrors the dark trees or walls round it near the horizon and the sky only higher up. tl: how high the treeline stands (0 open, 1 walls all round) */
   water(m,tl=.45){const U={uWtl:{value:tl},uWamb:DEW_U.uAmb},old=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{if(old)old.call(m,s,r);Object.assign(s.uniforms,U);
       s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWtl;uniform vec3 uWamb;').replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
@@ -3222,10 +3275,10 @@ function shared(){
     grit:std(1024,1024,`vec4 paint(vec2 p){float f=fbm(p*9.),g=fbm(p*90.);vec3 k=vec3(.055,.034,.020)*(.5+g);float h=.1+.2*g;for(int i=0;i<3;i++){float s=i==0?88.:i==1?56.:34.;vec3 c=cells(p*s+float(i)*3.1,s,.9);float r=(.30+.16*fract(c.y*7.3));float m=step(i==0?.35:i==1?.55:.76,c.y)*ss(r,r*.72,c.z+(fbm(p*s*1.7)-.5)*.25);float t=fract(c.y*13.7);vec3 q=t<.38?vec3(.52,.43,.31):t<.66?vec3(.62,.60,.55):t<.86?vec3(.20,.115,.06):vec3(.36,.33,.30);k=mix(k,q*(.65+.5*g)*(1.1-.9*c.z),m);h=mix(h,.35+.18*float(i)+.45*(1.-c.z/r*.8),m);}return vec4(k*(.75+.45*f),h);}`,{bump:6}),
     loam:std(1024,1024,`vec4 paint(vec2 p){float f=fbm(p*9.),g=fbm(p*80.);vec2 wp=vec2(fbm(p*34.),fbm(p*34.+9.))*1.9;vec3 c=cells(p*62.+wp,0.,.98),w=cells(p*24.+3.+wp,0.,.98);vec3 k=mix(vec3(.020,.012,.007),vec3(.105,.062,.034),f*.4+g*.6);k*=.6+.7*c.y;k*=.6+.6*ss(0.,.45,c.x);k*=.75+.5*w.y;float h=.2+.34*ss(0.,.5,w.x)*w.y+.32*c.y*ss(0.,.5,c.x)+.22*g;for(int i=0;i<2;i++){float a=float(i)*1.7+.6;vec2 q=mat2(cos(a),-sin(a),sin(a),cos(a))*p*vec2(13.,30.);vec2 d=floor(q);float l=ss(.34,.20,abs(fract(q.y)-.5+.25*(g-.5)))*ss(.04,.16,fract(q.x))*ss(.96,.84,fract(q.x))*step(.88,h1(d+float(i)*5.));k=mix(k,vec3(.21,.125,.060)*(.55+.8*g),l);h=mix(h,.75+.15*g,l);}return vec4(k,h);}`,{bump:5})
   };
-  const pl=(c,r=.5)=>new THREE.MeshStandardMaterial({color:c,roughness:r,side:THREE.DoubleSide,envMapIntensity:.7});
+  const pl=(c,r=.5)=>Tex.plastic(new THREE.MeshStandardMaterial({color:c,roughness:r,side:THREE.DoubleSide,envMapIntensity:.7}));
   SH.plast={p9:pl(0x23301f),p12:pl(0x1d1f1e),p17:pl(0x2a2321),b20:pl(0xc8683f,.55)};SH.saucer=pl(0x17191a,.35);
   SH.wire=new THREE.MeshStandardMaterial({color:0x70716c,roughness:.35,metalness:.8});
-  SH.perl=new THREE.MeshStandardMaterial({color:0xd9d5ca,roughness:.95});SH.perlG=new THREE.IcosahedronGeometry(1,1);{const a=SH.perlG.attributes.position;for(let i=0;i<a.count;i++){const k=.8+.4*hash1(Math.round(a.getX(i)*50)+Math.round(a.getY(i)*50)*3.1+Math.round(a.getZ(i)*50)*7.7);a.setXYZ(i,a.getX(i)*k,a.getY(i)*k,a.getZ(i)*k)}SH.perlG.computeVertexNormals()}
+  SH.perl=Tex.porous(new THREE.MeshStandardMaterial({color:0xe2dfd6,roughness:.97}));SH.perlG=Tex.lump(2,23,.16,5);
   /* loose pieces that lie on the soil: crumbs, dried moss strands and the starry heads of living moss */
   {const g=SH.crumbG=new THREE.IcosahedronGeometry(1,1),a=g.attributes.position,u=g.attributes.uv;for(let i=0;i<a.count;i++){const k=.62+.66*hash1(Math.round(a.getX(i)*40)*1.3+Math.round(a.getY(i)*40)*3.7+Math.round(a.getZ(i)*40)*9.1);a.setXYZ(i,a.getX(i)*k,a.getY(i)*k,a.getZ(i)*k);u.setXY(i,.3+u.getX(i)*.05,.3+u.getY(i)*.05)}g.computeVertexNormals();
     const small=m=>{const g=m.build(),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,.4+u.getX(i)*.03,.4+u.getY(i)*.09);return g};
@@ -3235,11 +3288,11 @@ function shared(){
   SH.aph=new THREE.MeshStandardMaterial({color:0x93b04a,roughness:.4});SH.aphG=new THREE.SphereGeometry(1,8,6);SH.aphG.scale(1,.75,.72);
   SH.seed=new THREE.MeshStandardMaterial({color:0x1a1512,roughness:.35});
   SH.pots={};for(const k in POTS){const P=POTS[k],r=P.r,h=P.h,pts=[],bk=k==='b20';
-    const pr=P.aq?[[0,0],[r*.82,0],[r*.96,.5],[r*1.0,h*.45],[r*1.0,h],[r*.975,h],[r*.975,h*.45],[r*.93,.55],[0,.5]]:[[0,0],[r*(bk?.62:.74),0],[r*(bk?.66:.75),.15],[r*(bk?.90:.94),h-1.6],[r*(bk?.90:.94),h-1.5],[r*1.02,h-1.45],[r*1.04,h-.1],[r*1.02,h],[r*.965,h],[r*.95,h-.15],[r*.90,h-1.6],[r*.72,.4]];for(const[x,y]of pr)pts.push(new THREE.Vector2(x,y));
-    const g=new THREE.LatheGeometry(pts,72);if(bk){const a=g.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),q=Math.hypot(x,z);if(y>.1&&y<h-1.5&&q>r*.63){const t=1+.018*Math.sin(Math.atan2(z,x)*14+y*.42);a.setX(i,x*t);a.setZ(i,z*t)}}}
+    const pr=P.aq?[[0,0],[r*.82,0],[r*.96,.5],[r*1.0,h*.45],[r*1.0,h],[r*.975,h],[r*.975,h*.45],[r*.93,.55],[0,.5]]:[[0,0],[r*(bk?.62:.74),0],[r*(bk?.66:.75),.15],[r*(bk?.90:.94),h-1.6],[r*(bk?.90:.94),h-1.5],[r*1.02,h-1.45],[r*1.04,h-.1],[r*1.02,h],[r*.965,h],[r*.95,h-.15],[r*.90,h-1.6],[r*.72,.4]];for(let i=0;i<pr.length;i++){const[x,y]=pr[i],q=pr[i+1];pts.push(new THREE.Vector2(x,y));if(q&&Math.abs(q[1]-y)>2){const n=Math.ceil(Math.abs(q[1]-y)/1.5);for(let j=1;j<n;j++)pts.push(new THREE.Vector2(lerp(x,q[0],j/n),lerp(y,q[1],j/n)))}}
+    const g=new THREE.LatheGeometry(pts,bk?196:96);if(bk){const a=g.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),q=Math.hypot(x,z);if(y>.1&&y<h-1.5&&q>r*.63){const t=1+.018*Math.sin(Math.atan2(z,x)*14+y*.42);a.setX(i,x*t);a.setZ(i,z*t)}}}
     const n=bk?72:0;if(bk){const pts2=[];for(let i=0;i<=14;i++){const t=i/14;pts2.push(new THREE.Vector2(r*lerp(.66,.91,t)*1.004,lerp(.15,h-1.6,t)))}const s=new THREE.LatheGeometry(pts2,168),a=s.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),t=1.004+.020*Math.max(0,Math.sin(Math.atan2(z,x)*13+y*.40));a.setX(i,x*t);a.setZ(i,z*t)}s.computeVertexNormals();SH.ridge=s}
     g.computeVertexNormals();SH.pots[k]=g;
-    const R=r*1.35,sp=[[0,0],[R*.86,0],[R*.9,.1],[R,2.5],[R*1.02,2.6],[R*.97,2.6],[R*.87,.3],[0,.25]].map(([x,y])=>new THREE.Vector2(x,y));P.sauG=new THREE.LatheGeometry(sp,56);P.sauR=R*.9;}
+    const R=r*1.35,sp=[[0,0],[R*.86,0],[R*.9,.1],[R,2.5],[R*1.02,2.6],[R*.97,2.6],[R*.87,.3],[0,.25]].map(([x,y])=>new THREE.Vector2(x,y));P.sauG=new THREE.LatheGeometry(sp,80);P.sauR=R*.9;}
 }
 /* close up the soil gets small lumps, with darker hollows between them, and a second, finer layer of texture */
 const LUMP={peat:1,loam:1.5,sphag:1.5,moss:1.5,grit:.6};
@@ -4382,7 +4435,7 @@ const DRESS={moss:{n:'Live sphagnum',c:'moss',tint:[.55,1.0,.34],note:'Living mo
   sand:{n:'White sand',c:'grit',tint:[1.5,1.46,1.34],note:'Washed silica sand. Only for looks.'},pebble:{n:'Pebbles',c:'grit',tint:[.85,.84,.82],peb:1,note:'Washed quartz pebbles, for looks. Never use limestone chippings: they make the soil alkaline.'}};
 const TAGC={'':{n:'White',c:'#f4f3ec'},yellow:{n:'Yellow',c:'#f1d25a'},pink:{n:'Pink',c:'#f2a9bb'},green:{n:'Green',c:'#a6d384'},blue:{n:'Blue',c:'#97c5ea'}};
 function potMat(p){const L=p.pot==='b20'?BASKC:POTC,o=L[p.pc];if(!p.pc||!o||!o.c)return SH.plast[p.pot];const k=p.pot+p.pc,C=SH.pc=SH.pc||{};
-  return C[k]||(C[k]=new THREE.MeshStandardMaterial({color:o.c,roughness:o.r,side:THREE.DoubleSide,envMapIntensity:o.r<.3?1.1:.7}))}
+  return C[k]||(C[k]=Tex.plastic(new THREE.MeshStandardMaterial({color:o.c,roughness:o.r,side:THREE.DoubleSide,envMapIntensity:o.r<.3?1.1:.7}),o.r<.3?.4:1))}
 function tagSide(k){const o=TAGC[k];if(!k||!o)return SH.tagM||(SH.tagM=new THREE.MeshStandardMaterial({color:0xf4f3ec,roughness:.4}));const C=SH.pc=SH.pc||{};return C['t'+k]||(C['t'+k]=new THREE.MeshStandardMaterial({color:o.c,roughness:.4}))}
 function pebbles(r,y0,s){
   const R=rng(s+11),n=Math.round(r*r*4.2),G=SH.pebG||(SH.pebG=new THREE.IcosahedronGeometry(1,2)),M=SH.pebM||(SH.pebM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.5,envMapIntensity:.8})),im=new THREE.InstancedMesh(G,M,n),q=new THREE.Object3D(),c=new THREE.Color();

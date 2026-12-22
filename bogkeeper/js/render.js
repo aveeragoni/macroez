@@ -89,11 +89,13 @@ const Post={
       O=vec4(s/w,clamp(nr/float(N)*2.4,0.,1.));}`);
     this.mB0=mk({tC:v(null),uR:R(),uK:v(0)},`uniform sampler2D tC;uniform float uK;void main(){vec3 s=vec3(0.);float w=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec3 c=texture(tC,vU+vec2(i,j)*uR).rgb;if(uK>.5){c=min(c,vec3(40.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(.9,2.6,l);}float k=uK>.5?1./(1.+dot(c,vec3(.33))):1.;s+=c*k;w+=k;}O=vec4(s/w,1.);}`);
     this.mB1=mk({tC:v(null),tP:v(null),uR:R(),uW:v(.8)},`uniform sampler2D tC,tP;uniform float uW;void main(){vec3 s=vec3(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)s+=texture(tP,vU+vec2(i,j)*uR).rgb*(i==0?2.:1.)*(j==0?2.:1.);O=vec4(texture(tC,vU).rgb+s/16.*uW,1.);}`);
-    this.mF=mk({tC:v(null),tD:v(null),tA:v(null),tB:v(null),tG:v(null),uN:R(),uR:R(),uF:v(1),uA:v(1),uDz:v(0),uMx:v(10),uE:v(1),uT:v(0),uDf:v(1),uG:v(.045),uDim:v(0)},lin+coc+`uniform sampler2D tC,tA,tB,tG;uniform float uE,uT,uDf,uG,uDim;
+    this.mF=mk({tS:v(null),uSh:v(0),tC:v(null),tD:v(null),tA:v(null),tB:v(null),tG:v(null),uN:R(),uR:R(),uF:v(1),uA:v(1),uDz:v(0),uMx:v(10),uE:v(1),uT:v(0),uDf:v(1),uG:v(.045),uDim:v(0)},lin+coc+`uniform sampler2D tC,tA,tB,tG,tS;uniform float uE,uT,uDf,uG,uDim,uSh;
       vec3 aces(vec3 x){mat3 a=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777),b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=a*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(b*x,0.,1.);}
       void main(){vec3 c=texture(tC,vU).rgb*texture(tA,vU).r;if(uDf>.5){vec4 b=texture(tB,vU);float k=max(smoothstep(.35,1.6,abs(coc(lz(vU)))),b.a);c=mix(c,b.rgb,k);}
-      c+=texture(tG,vU).rgb*uG;vec2 q=vU-.5;c*=1.-dot(q,q)*.62;c*=uE;c=aces(c*1.12);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.98);c=pow(max(c,0.),vec3(1./2.2));
+      c+=texture(tG,vU).rgb*uG+texture(tS,vU).rgb*uSh;vec2 q=vU-.5;c*=1.-dot(q,q)*.62;c*=uE;c=aces(c*1.12);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.98);c=pow(max(c,0.),vec3(1./2.2));
       float n=fract(sin(dot(gl_FragCoord.xy+uT,vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*.018;c*=1.-uDim;O=vec4(c,1.);}`);
+    this.mSk=mk({tC:v(null),tD:v(null),uN:R(),uS:R(),uK:v(1)},lin+`uniform sampler2D tC;uniform vec2 uS;uniform float uK;void main(){float z=lz(vU);vec3 c=min(texture(tC,vU).rgb,vec3(30.));float sky=step(uN.y*.9,z);float l=dot(c,vec3(.3,.59,.11));vec2 d=(vU-uS)*vec2(uK,1.);O=vec4(c*sky*smoothstep(.3,2.,l)*exp(-dot(d,d)*4.5),1.);}`);
+    this.mSh=mk({tA:v(null),uS:R(),uDn:v(1)},`uniform sampler2D tA;uniform vec2 uS;uniform float uDn;void main(){vec2 d=(uS-vU)*uDn/40.,q=vU+d*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 s=vec3(0.);float w=1.;for(int i=0;i<40;i++){s+=texture(tA,q).rgb*w;w*=.965;q+=d;}O=vec4(s/40.*2.2,1.);}`);
     this.w=0;
   },
   size(w,h){
@@ -104,6 +106,7 @@ const Post={
     const hw=Math.ceil(w/2),hh=Math.ceil(h/2);this.ra=new THREE.WebGLRenderTarget(hw,hh,{depthBuffer:false});this.rb=new THREE.WebGLRenderTarget(hw,hh,{depthBuffer:false});
     this.rh=new THREE.WebGLRenderTarget(hw,hh,o);this.rd=new THREE.WebGLRenderTarget(hw,hh,o);this.bl=[];let a=hw,b=hh;
     for(let i=0;i<5;i++){a=Math.max(2,a>>1);b=Math.max(2,b>>1);this.bl.push([new THREE.WebGLRenderTarget(a,b,o),new THREE.WebGLRenderTarget(a,b,o),a,b])}
+    for(const k of['rs1','rs2']){if(this[k])this[k].dispose();this[k]=new THREE.WebGLRenderTarget(Math.max(2,hw>>1),Math.max(2,hh>>1),o)}
   },
   pass(m,rt){this.m.material=m;const R=G.renderer;R.setRenderTarget(rt);R.render(this.sc,this.cam)},
   render(t){
@@ -119,6 +122,9 @@ const Post={
     let src=(df?this.rd:this.rh),pw=this.rb.width,ph=this.rb.height;
     for(let i=0;i<5;i++){const b=this.bl[i];set(this.mB0,{tC:src.texture,uR:[1/pw,1/ph],uK:i?0:1});this.pass(this.mB0,b[0]);src=b[0];pw=b[2];ph=b[3]}
     let up=this.bl[4][0];for(let i=3;i>=0;i--){const b=this.bl[i],p=this.bl[i+1];set(this.mB1,{tC:b[0].texture,tP:up.texture,uR:[1/p[2],1/p[3]],uW:.85});this.pass(this.mB1,b[1]);up=b[1]}
-    set(this.mF,{tC:this.rt.texture,tD:D,tA:this.rb.texture,tB:this.rd.texture,tG:up.texture,uN:N,...cc,uE:SKY.expo,uT:(t*60|0)%997,uDf:df?1:0,uG:.05+.13*Magic.step(t),uDim:this.dim});this.pass(this.mF,null);
+    let sh=0;if(this.ao&&SKY.sun.y>-.02){const s=SKY.sun,P=c.position.clone().addScaledVector(s,c.far*.5).project(c),fw=c.getWorldDirection(new THREE.Vector3()).dot(s);
+      sh=smooth(.15,.55,fw)*smooth(-.02,.12,s.y)*(1-.7*smooth(.35,.9,s.y))*.6;if(Math.abs(P.x)>2.2||Math.abs(P.y)>2.2)sh*=0;
+      if(sh>.001){const S=[P.x*.5+.5,P.y*.5+.5];set(this.mSk,{tC:this.rt.texture,tD:D,uN:N,uS:S,uK:c.aspect});this.pass(this.mSk,this.rs1);set(this.mSh,{tA:this.rs1.texture,uS:S,uDn:1});this.pass(this.mSh,this.rs2);set(this.mSh,{tA:this.rs2.texture,uS:S,uDn:.35});this.pass(this.mSh,this.rs1)}}
+    set(this.mF,{tS:this.rs1.texture,uSh:sh,tC:this.rt.texture,tD:D,tA:this.rb.texture,tB:this.rd.texture,tG:up.texture,uN:N,...cc,uE:SKY.expo,uT:(t*60|0)%997,uDf:df?1:0,uG:.05+.13*Magic.step(t),uDim:this.dim});this.pass(this.mF,null);
   }
 };
