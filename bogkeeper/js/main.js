@@ -194,17 +194,22 @@ Ev.visit=(p,o,k)=>Cam.plant===p.id&&Play.sp>0&&Play.sp<=60&&!Play.under&&Visit.a
 Ev.hair=(p,o)=>{touchTrap(p,o);Snd.tick()};
 Ev.on((k,d)=>{if(k==='log'){UI.log(d);if(Play.guard&&W.speed>(W.real?1:60)&&!(Lapse.on&&!Lapse.on.skip)&&d.p&&/ is (struggling|dying)[:.]/.test(d.m)&&!(W.t-d.p.guardT<25)){d.p.guardT=W.t;W.speed=1;UI.clock(true);UI.say(d.m+' Time is back to real speed so you can help.','warn')}}else if(k==='goal'){Snd.good();UI.goal(d)}else if(k==='caught'){if(Cam.plant===d.p.id&&Play.sp<=3600){if(SP(d.p).trap==='snap'){tut('snap');Play.sp<=60&&Cine.start(d.p,d.o,2.1,.1)?Snd.slowSnap():Snd.snap()}if(Play.sp<=60)UI.say((d.k==='ant'?'An ':'A ')+PREY[d.k].n.toLowerCase()+(SP(d.p).trap==='snap'?' touched two hairs. Snap.':SP(d.p).trap==='sticky'?' is stuck fast.':' slipped in.'))}}});
 async function boot(state){
-  const fail=m=>{$('load').innerHTML='<p>'+m+'</p>'};if(!window.THREE)return fail('The 3D library didn’t load. Check your connection and reload the page.');
-  const say1=async m=>{$('loadt').textContent=m;await new Promise(r=>setTimeout(r,30))};
+  const fail=m=>{if(window.Loader)Loader.fail(m);else if($('load'))$('load').innerHTML='<p>'+m+'</p>'};if(!window.THREE)return fail('The 3D library didn’t load. Check your connection and reload the page.');
+  const LD=window.Loader||{set(p,m){if(m&&$('loadt'))$('loadt').textContent=m},done(cb){const l=$('load');if(l)l.classList.add('gone');setTimeout(()=>{if(l)l.remove();cb()},900)}};
+  /* show the step, and let one frame paint so the fluid starts rising before the next heavy step */
+  const say1=async(m,p)=>{LD.set(p,m);await new Promise(r=>{let k=0;const go=()=>{if(!k++)r()};requestAnimationFrame(()=>setTimeout(go,16));setTimeout(go,60)})};
   try{
-    await say1('Opening the greenhouse');try{await Promise.race([Promise.all([document.fonts.load('600 40px Alegreya'),document.fonts.load('600 25px "Alegreya Sans"'),document.fonts.load('700 92px "Alegreya Sans"')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
-    G.init($('c'));await say1('Mixing soil');shared();BUG.init();await say1('Putting in the glass');World.init();Hand.init();Net.init();
+    await say1('Opening the greenhouse',.1);try{await Promise.race([Promise.all([document.fonts.load('600 40px Alegreya'),document.fonts.load('600 25px "Alegreya Sans"'),document.fonts.load('700 92px "Alegreya Sans"')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+    G.init($('c'));await say1('Mixing soil',.24);shared();BUG.init();await say1('Putting in the glass',.4);World.init();Hand.init();Net.init();
     let d=null;if(state&&state.save){try{d=Save.read(state.save)}catch(e){}}if(!d){try{const s=localStorage.getItem(KEY);if(s)d=Save.read(s)}catch(e){W=null}}
     if(!d||!W){newWorld(false,false,{kind:'ventrata'});W.unpicked=1;Play.first=true}else{W.exp=W.exp||{};Save.catchUp(d.at);if(!W.sandbox&&!W.step&&!Object.keys(W.tut||{}).length)Play.first=true}W.speed=W.speed||1;quality(Play.quality==='auto'?'high':Play.quality);if(!d||d.q==='auto'||!d.q)Play.quality='auto';
-    await say1('Unpacking the plants');Farm.sync();UI.init();input($('c'));FP.init($('c'));FP.place(Play.fpAt||null);if(!W.fp){W.fp=1;W.step=0}Views.hurry=true;Views.tick=0;World.light(.01,0,weather(),{steady:false,zone:'warm',tx:74,lamp:Play.lamp,jump:1});Views.sync(.001,0);const f=W.plants.find(p=>d&&p.id===d.cam)||W.plants[0];
+    await say1('Unpacking the plants',.58);Farm.sync();UI.init();input($('c'));FP.init($('c'));FP.place(Play.fpAt||null);if(!W.fp){W.fp=1;W.step=0}Views.hurry=true;Views.tick=0;World.light(.01,0,weather(),{steady:false,zone:'warm',tx:74,lamp:Play.lamp,jump:1});Views.sync(.001,0);const f=W.plants.find(p=>d&&p.id===d.cam)||W.plants[0];
     Cam.plant=0;Cam.zone=FP.zoneAt();FP.step(.001,0);Views.sync(.001,0);Views.hurry=false;G.shadowDirty=3;UI.all();
-    await say1('Letting the sun in');lastT=performance.now();requestAnimationFrame(frame);setTimeout(()=>{$('load').classList.add('gone');setTimeout(()=>$('load').remove(),900)},350);
+    lastT=performance.now();requestAnimationFrame(frame);await say1('Raking the gravel',.66);
+    /* the game runs behind the screen while the photo surfaces arrive, so nothing pops in; never longer than 8 s */
+    {const t0=performance.now(),n0=Math.max(1,Tex.pend);while(Tex.pend>0&&performance.now()-t0<8000){LD.set(.66+.28*(1-Tex.pend/n0));await new Promise(r=>setTimeout(r,100))}}
+    await say1('Letting the sun in',1);
     addEventListener('visibilitychange',()=>{if(document.hidden){Save.write()}else if(Play.away){const at=Play.hid;if(at)Save.catchUp(at)}Play.hid=document.hidden?Date.now():0});addEventListener('pagehide',()=>Save.write());
-    const h=window.claude&&window.claude.hot;if(h&&h.snapshot)h.snapshot(()=>({save:Save.pack()}));window.ready=true;
+    const h=window.claude&&window.claude.hot;if(h&&h.snapshot)h.snapshot(()=>({save:Save.pack()}));LD.done(()=>{window.ready=true});
   }catch(e){console.error(e&&e.stack||e);fail(String(e&&e.message)==='webgl2'?'This game needs WebGL 2, and this browser doesn’t offer it. A current Chrome, Edge, Firefox or Safari will work.':'Something went wrong while opening the greenhouse. Reloading usually helps.');window.ready=false}
 }

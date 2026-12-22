@@ -128,9 +128,9 @@ leaf(o){
     D.rod([vadd(base,hf.T,-wb*.5),base,at(LF[1],0,0)],H*.02,6,{uv:[.4,.5,.6,.6],s0:.97,s1:.97});
     if(V.fang&&op>.3){const Fg=new Mesher(),mb0=vmix(rim(0),hb,.7);for(const k of[-1,1]){const p0=vadd(vadd(hb,sd,k*H*.085),hf.T,H*.02),p2=vadd(vadd(vmix(p0,mb0,.6),hf.T,-H*.16*V.fang*smooth(.3,.9,op)),sd,k*H*.012),p1=vadd(vadd(vmix(p0,p2,.45),hf.T,H*.03),sd,k*H*.02);   // two fangs under the lid (N. bicalcarata)
       Fg.rod([p0,p1,p2],t=>H*.03*Math.pow(1-t,.75)+.03*S,6,{s0:.98,s1:1})}pr.push(part('peri',Fg,{grp:'p'}))}
-    /* the spur: every Nepenthes pitcher has this little spine on its back, just below the lid. It is the true tip of the leaf, and it is there
-       before the pitcher opens. It points backwards, away from the mouth, and curves up */
-    {const bk=[-hx/hd,0,-hz/hd],sl0=(H*.085+S*.42)*V.spur*lerp(.35,1,smooth(.2,.7,pg)),u=vnorm(vadd(hf.T,[0,.6,0])),j=(o.seed%13)/13-.5,s0=vadd(vadd(hb,hf.T,-wb*.75),bk,-H*.006),P3=[];
+    /* the spur: every Nepenthes pitcher has this little spine on its back, where the lid joins. It is the true tip of the leaf, and it is there
+       before the pitcher opens. It grows from the back of the lid's neck, above the peristome (so it never pokes through it), points backwards and curves up */
+    {const bk=[-hx/hd,0,-hz/hd],sl0=(H*.085+S*.42)*V.spur*lerp(.35,1,smooth(.2,.7,pg)),u=vnorm(vadd(hf.T,[0,.6,0])),j=(o.seed%13)/13-.5,s0=vadd(vadd(base,hf.T,wb*.14),bk,H*.012),P3=[];
       for(let i=0;i<=8;i++){const t=i/8;P3.push(vadd(vadd(vadd(s0,bk,sl0*(.86*t-.10*t*t)),u,sl0*(.06*t+.52*t*t)),sd,sl0*.22*j*t*t))}
       D.rod(P3,t=>(H*.0092+S*.024)*(1-.88*Math.pow(t,.8)),7,{uv:[.4,.2,.6,.6],s0:.96,s1:1})}
     pr.push(part('nepLid',D,{grp:'p'}));

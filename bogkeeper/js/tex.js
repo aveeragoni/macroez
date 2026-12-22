@@ -80,7 +80,7 @@ const TEX_FS=`{
   float wt=uTWet*uTwk;if(wt>0.){float pd=wt*smoothstep(.45,.15,ta.b)*step(.5,tN.y);tc*=1.-.42*wt;ta.g=mix(ta.g,.18,wt*.55+pd*.4);texNW=normalize(mix(texNW,tN,pd*.8));}
   tc=mix(uTm,tc,uTk);diffuseColor.rgb*=tc*uTint;texAO=mix(1.,ta.r,uTy.y);texR=ta.g*uTy.x;
 }`;
-const Tex={
+const Tex={pend:0,
   sets:{},
   mean(n){return new THREE.Color(TEXSET[n][1])},
   /* a tint that makes photo n average out at plain white: the surface keeps the colour it is painted, with the photo's texture */
@@ -90,9 +90,10 @@ const Tex={
   url(n,k){return(window.IMGS||{})['tex/'+n+'_'+k]||'img/tex/'+n+'_'+k+'.jpg'},
   /* the three pictures of a set, loaded once. `on` is shared by every surface that uses them, so all switch over together */
   set(n){let s=this.sets[n];if(s)return s;if(!TEXSET[n])throw new Error('no texture '+n);
-    const L=this.L||(this.L=new THREE.TextureLoader()),an=Math.min(8,G.renderer.capabilities.getMaxAnisotropy());let left=3;
+    const L=this.L||(this.L=new THREE.TextureLoader()),an=Math.min(8,G.renderer.capabilities.getMaxAnisotropy());let left=3;this.pend++;
     s=this.sets[n]={on:{value:0},m:{value:new THREE.Color(TEXSET[n][1])}};
-    const mk=(k,srgb)=>{const t=L.load(this.url(n,k),()=>{if(--left===0){s.on.value=1;G.shadowDirty=2}},undefined,()=>console.warn('texture '+n+'_'+k+' did not load'));
+    const fin=()=>{if(--left===0){this.pend--;if(!s.bad){s.on.value=1;G.shadowDirty=2}}};
+    const mk=(k,srgb)=>{const t=L.load(this.url(n,k),fin,undefined,()=>{s.bad=1;fin();console.warn('texture '+n+'_'+k+' did not load')});
       t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=an;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t};
     s.c=mk('c',1);s.n=mk('n');s.a=mk('a');TEX_U.uTSun.value=SKY.sun;return s},
   /* a new surface. o: mode (top, box, tri, uv, obj), size (cm one picture covers; uv mode: repeats), depth (cm the gaps sink in),
