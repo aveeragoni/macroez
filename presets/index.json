@@ -1,6 +1,19 @@
 {
   "presets": [
     {
+      "id": "get-beggar-wrap-on-all-weapons-overnight-8-min-per-2",
+      "name": "Get beggar wrap on all weapons overnight ~8 min per wrap",
+      "description": "Get beggar wrap on all weapons overnight ~8 min per wrap",
+      "mode": "image",
+      "author": "aveeragoni",
+      "items": 13,
+      "images": 14,
+      "warnings": [],
+      "size": 48093,
+      "added": "2026-12-25",
+      "issue": 2
+    },
+    {
       "id": "steady-clicker",
       "name": "Steady clicker",
       "description": "Clicks 10 times a second with a little natural variation. Press your start key to begin and again to stop.",
